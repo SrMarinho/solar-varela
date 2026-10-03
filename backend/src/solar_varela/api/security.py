@@ -35,7 +35,7 @@ def rate_limit_key(request: Request) -> str:
     return "ip:" + get_remote_address(request)
 
 
-limiter = Limiter(key_func=rate_limit_key, headers_enabled=True)
+limiter = Limiter(key_func=rate_limit_key, headers_enabled=False)
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
