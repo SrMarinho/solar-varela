@@ -1,73 +1,39 @@
-# web
+# Solar Varela — cliente web
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3 + TypeScript + Vite. O cliente **só renderiza** a projeção recebida do servidor.
 
-## Recommended IDE Setup
+| Lib | Uso |
+|---|---|
+| PixiJS v8 + pixi-viewport + pixi-filters | Tabuleiro WebGL (zoom/pan/pinch, glow nas casas alcançáveis), chuva do menu |
+| GSAP | Fila de animação: peões casa a casa, peças convocadas, dados, virada de carta, revelação |
+| @tanstack/vue-query | Polling de 1 s (`/view?since=versão`) com retry/backoff |
+| Pinia + @vueuse/core | Stores (sessão, partida, animação, bloco, preferências) e utilitários |
+| Reka UI | Dialog/Tabs/Tooltip acessíveis, estilizados com os tokens |
+| openapi-typescript + openapi-fetch + Zod | Cliente tipado do `contracts/openapi.json` + validação em runtime |
+| Vitest / Playwright | Unidade / E2E com 3 jogadores reais |
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Estrutura
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-pnpm install
+```
+src/
+  api/            cliente HTTP tipado, tipos gerados, validação Zod
+  board/          renderer Pixi isolado do Vue + GameBoard.vue
+  design-system/  componentes base (botão, carta, modal, timer, dados, avatar…)
+  domain/         lógica de cliente pura (auto-marcação do bloco)
+  features/       menu, lobby, partida, palpite, refutação, acusação, resultado, regras, config
+  stores/         Pinia
+  styles/         tokens.css (tema escuro/claro) e base
 ```
 
-### Compile and Hot-Reload for Development
+## Scripts
 
-```sh
-pnpm dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
-pnpm build
-```
-
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-pnpm test:unit
-```
-
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
-
-```sh
-# Install browsers for the first run
-npx playwright install
-
-# When testing on CI, must build the project first
-pnpm build
-
-# Runs the end-to-end tests
-pnpm test:e2e
-# Runs the tests only on Chromium
-pnpm test:e2e --project=chromium
-# Runs the tests of a specific file
-pnpm test:e2e tests/example.spec.ts
-# Runs the tests in debug mode
-pnpm test:e2e --debug
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
+```bash
+pnpm dev             # :5173 com proxy /api -> :8000
+pnpm gen:api         # regenera src/api/schema.d.ts a partir de ../../contracts/openapi.json
+pnpm assets:import   # importa a arte (ASSETS_SRC=pasta do pacote) para public/assets em webp
+pnpm test            # vitest
+pnpm type-check
 pnpm lint
+pnpm e2e             # playwright (backend rodando em :8000)
+pnpm build           # build de produção com CSP estrita
 ```
