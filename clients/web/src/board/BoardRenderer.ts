@@ -88,6 +88,9 @@ export class BoardRenderer {
   private viewport!: Viewport
   private world = new Container()
   private tilesLayer = new Graphics()
+  /** Corridor squares: sprites sharing one texture, cached as a single texture. */
+  private corridorLayer = new Container()
+  private startsLayer = new Graphics()
   private roomsLayer = new Container()
   private highlightLayer = new Graphics()
   private pathLayer = new Graphics()
@@ -175,6 +178,8 @@ export class BoardRenderer {
     ]
     this.world.addChild(
       this.tilesLayer,
+      this.corridorLayer,
+      this.startsLayer,
       this.roomsLayer,
       this.highlightLayer,
       this.pathLayer,
@@ -201,6 +206,7 @@ export class BoardRenderer {
       for (const state of ['default', 'active', 'inactive'])
         urls[`pawn:${s}:${state}`] = `/assets/ui/pawns/${s}-${state}.svg`
     for (const w of WEAPON_ORDER) urls[`weapon:${w}`] = `/assets/weapons/token-${w}.webp`
+    urls['corridor'] = '/assets/board/corridor-tile.webp'
     await Promise.all(
       Object.entries(urls).map(async ([key, src]) => {
         try {
@@ -252,17 +258,13 @@ export class BoardRenderer {
     const g = this.tilesLayer
     g.clear()
     g.rect(-12, -12, this.worldWidth + 24, this.worldHeight + 24).fill({ color: c.bg })
-    for (const [x, y] of this.board.tiles) {
-      g.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2).fill({ color: c.corridor, alpha: 0.9 })
-      g.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2).stroke({
-        color: c.corridorLine,
-        width: 1,
-      })
-    }
+    this.drawCorridor()
+    const starts = this.startsLayer
+    starts.clear()
     for (const [suspect, start] of Object.entries(this.board.starts)) {
       const id = SUSPECT_ORDER[Number(suspect.slice(1)) - 1] ?? ''
       const [x, y] = start
-      g.circle(x * TILE + TILE / 2, y * TILE + TILE / 2, TILE / 2 - 5).stroke({
+      starts.circle(x * TILE + TILE / 2, y * TILE + TILE / 2, TILE / 2 - 5).stroke({
         color: SUSPECT_COLORS[id] ?? c.accent,
         width: 2,
         alpha: 0.7,
@@ -274,6 +276,31 @@ export class BoardRenderer {
     for (const room of Object.keys(this.board.rooms)) this.drawRoom(room)
     this.drawDoors()
     this.drawPassages()
+  }
+
+  /** Every corridor square reuses the same loaded texture (one GPU upload). */
+  private drawCorridor() {
+    const c = this.colors
+    this.corridorLayer.cacheAsTexture(false)
+    for (const child of this.corridorLayer.removeChildren()) child.destroy()
+    const texture = this.textures.get('corridor')
+    if (texture) {
+      for (const [x, y] of this.board.tiles) {
+        const sprite = new Sprite(texture)
+        sprite.position.set(x * TILE, y * TILE)
+        sprite.setSize(TILE, TILE)
+        this.corridorLayer.addChild(sprite)
+      }
+    } else {
+      const g = new Graphics()
+      for (const [x, y] of this.board.tiles) {
+        g.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2)
+          .fill({ color: c.corridor, alpha: 0.9 })
+          .stroke({ color: c.corridorLine, width: 1 })
+      }
+      this.corridorLayer.addChild(g)
+    }
+    this.corridorLayer.cacheAsTexture({ resolution: 2 })
   }
 
   private fitSprite(texture: Texture | undefined, rect: Rect, container: Container) {

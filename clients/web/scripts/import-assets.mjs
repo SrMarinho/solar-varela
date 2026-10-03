@@ -98,10 +98,18 @@ async function main() {
   for (const [id, src] of Object.entries(suspectScenes)) jobs.push(image(src, `suspects/scene-${id}`, 900))
   for (const [id, src] of Object.entries(weapons)) jobs.push(image(src, `weapons/${id}`, 720))
   for (const [id, src] of Object.entries(weaponTokens))
-    jobs.push(image(src, `weapons/token-${id}`, 256, { alpha: true }))
+    jobs.push(image(src, `weapons/token-${id}`, 512, { alpha: true }))
   for (const [id, src] of Object.entries(rooms)) jobs.push(image(src, `rooms/${id}`, 900))
   for (const [id, src] of Object.entries(roomTiles)) jobs.push(image(src, `board/${id}`, 768))
   for (const [dest, [src, width]] of Object.entries(misc)) jobs.push(image(src, dest, width))
+  // Corridor tile: trim the transparent margin so it fills one board square exactly.
+  jobs.push(
+    sharp(join(SRC, 'Ladrilho quadrado de pedra Art Déco.png'))
+      .trim()
+      .resize(128, 128, { fit: 'fill' })
+      .webp({ quality: 82, effort: 5 })
+      .toFile(join(OUT, 'board/corridor-tile.webp')),
+  )
   await Promise.all(jobs)
 
   const ui = join(OUT, 'ui')
