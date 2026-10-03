@@ -4,8 +4,11 @@ import asyncio
 from typing import Any
 
 import httpx
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
 
-from tests.api.test_match_flow import Player, create
+from solar_varela.application.ports import ChangeKind, Notifier
+from tests.api.test_match_flow import Player, create, started_match
 
 WAIT_SECONDS = 15.0
 
@@ -87,3 +90,45 @@ class TestBotsOverHttp:
                     or v["affordances"]["must_show_card"] is not None
                 ),
             )
+
+
+class TestTakeover:
+    async def test_bot_stands_in_for_a_dropped_player_until_they_return(
+        self, client: httpx.AsyncClient, app: Any, database_url: str
+    ) -> None:
+        players = await started_match(client, 3)
+        host = players[0]
+        # The option is a lobby setting; flip it in the stored state for this test.
+        engine = create_async_engine(database_url)
+        dropped = players[1]
+        async with engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "UPDATE matches SET state = jsonb_set(state, '{settings,bot_on_disconnect}', "
+                    "'true') WHERE id = :id"
+                ),
+                {"id": host.match_id},
+            )
+            await conn.execute(
+                text("UPDATE players SET last_seen = last_seen - 600 WHERE id = :id"),
+                {"id": dropped.player_id},
+            )
+        await engine.dispose()
+        notifier = await app.state.dishka_container.get(Notifier)
+
+        await notifier.publish(host.match_id, ChangeKind.STATE)
+        view = await wait_for(
+            host,
+            lambda v: next(p for p in v["players"] if p["player_id"] == dropped.player_id)[
+                "controlled_by_bot"
+            ],
+        )
+        assert any(p["controlled_by_bot"] for p in view["players"])
+
+        # Coming back (any request touches presence) hands the seat back.
+        assert (await dropped.poll()).status_code == 200
+        await notifier.publish(host.match_id, ChangeKind.STATE)
+        await wait_for(
+            dropped,
+            lambda v: not v["me"]["controlled_by_bot"],
+        )
