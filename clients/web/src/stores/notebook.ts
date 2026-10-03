@@ -4,7 +4,13 @@ import { computed, ref, watch } from 'vue'
 
 import { api } from '@/api/client'
 import type { Mark, NotebookData } from '@/api/types'
-import { deriveAutoMarks, ENVELOPE } from '@/domain/notebook'
+import {
+  collectOneOfs,
+  deriveAutoMarks,
+  ENVELOPE,
+  resolveNotebook,
+  type MarkGrid,
+} from '@/domain/notebook'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -34,39 +40,65 @@ export const useNotebookStore = defineStore('notebook', () => {
     match.view?.turn_order.length ? match.view.turn_order : match.players.map((p) => p.player_id),
   )
 
-  const auto = computed(() => {
-    const view = match.view
-    if (!view || !preferences.notebookAutoMark || view.phase === 'lobby') return {}
-    return deriveAutoMarks(match.events, view.me.player_id, columns.value, view.public_cards)
-  })
-
-  function baseCell(card: string, column: string): CellView {
-    const own = manual.value[card]?.[column]
-    if (own && own !== 'vazio') return { mark: own, auto: false }
-    const derived = auto.value[card]?.[column]
-    return derived ? { mark: derived, auto: true } : { mark: 'vazio', auto: false }
-  }
-
   /** Card groups (suspects, weapons, rooms) used to deduce the envelope by elimination. */
   const groups = computed(() =>
     [catalog.suspects, catalog.weapons, catalog.rooms].map((cards) => cards.map((c) => c.id)),
   )
 
-  function cell(card: string, column: string): CellView {
-    const base = baseCell(card, column)
-    if (column !== ENVELOPE || base.mark !== 'vazio' || !preferences.notebookAutoMark) return base
-    // Only card of its group not ruled out -> it must be in the envelope.
-    const group = groups.value.find((g) => g.includes(card))
-    const ruledOutOthers = group?.every(
-      (other) => other === card || baseCell(other, ENVELOPE).mark === 'nao_tem',
+  /** Event-derived marks, overridden by the player's own, then chained to a fixpoint. */
+  const resolved = computed(() => {
+    const view = match.view
+    const own: MarkGrid = {}
+    for (const [card, row] of Object.entries(manual.value)) {
+      for (const [column, mark] of Object.entries(row)) {
+        if (mark !== 'vazio') (own[card] ??= {})[column] = mark
+      }
+    }
+    if (!view || !preferences.notebookAutoMark || view.phase === 'lobby')
+      return { grid: own, pending: [] }
+    const base = deriveAutoMarks(match.events, view.me.player_id, columns.value, view.public_cards)
+    for (const [card, row] of Object.entries(own)) base[card] = { ...base[card], ...row }
+    const handSizes = Object.fromEntries(view.players.map((p) => [p.player_id, p.hand_size]))
+    return resolveNotebook(
+      base,
+      collectOneOfs(match.events, view.me.player_id),
+      columns.value,
+      groups.value,
+      handSizes,
     )
-    return ruledOutOthers ? { mark: 'tem', auto: true } : base
+  })
+
+  function cell(card: string, column: string): CellView {
+    const own = manual.value[card]?.[column]
+    if (own && own !== 'vazio') return { mark: own, auto: false }
+    const derived = resolved.value.grid[card]?.[column]
+    return derived ? { mark: derived, auto: true } : { mark: 'vazio', auto: false }
   }
 
-  /** Player known to hold the card (auto-marked or noted by hand), if any. */
+  /** Player known to hold the card (deduced or noted by hand), if any. */
   function holder(card: string): string | null {
     return columns.value.find((column) => cell(card, column).mark === 'tem') ?? null
   }
+
+  /** Players known not to hold the card. */
+  function nonHolders(card: string): string[] {
+    return columns.value.filter((column) => cell(card, column).mark === 'nao_tem')
+  }
+
+  /** Manually set who holds a card: cycles none -> each other player -> none. */
+  function cycleHolder(card: string) {
+    const me = match.view?.me.player_id
+    const others = columns.value.filter((c) => c !== me)
+    const current = others.find((c) => manual.value[card]?.[c] === 'tem')
+    const next = others[(current ? others.indexOf(current) : -1) + 1] ?? null
+    const row = { ...(manual.value[card] ?? {}) }
+    if (current) delete row[current]
+    if (next) row[next] = 'tem'
+    manual.value = { ...manual.value, [card]: row }
+    persist()
+  }
+
+  const pending = computed(() => resolved.value.pending)
 
   function cycle(card: string, column: string) {
     const current = cell(card, column).mark
@@ -163,6 +195,9 @@ export const useNotebookStore = defineStore('notebook', () => {
     saving,
     cell,
     holder,
+    nonHolders,
+    cycleHolder,
+    pending,
     cycle,
     setMark,
     setNote,

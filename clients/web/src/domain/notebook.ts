@@ -80,3 +80,95 @@ export function deriveAutoMarks(
   }
   return grid
 }
+
+/** "player holds at least one of cards": public knowledge from a card shown to someone else. */
+export interface OneOf {
+  player: string
+  cards: string[]
+}
+
+/** Constraints from suggestions refuted in front of me but not to me (GDD 3.10). */
+export function collectOneOfs(events: readonly EventView[], myId: string): OneOf[] {
+  const result: OneOf[] = []
+  let suggestion: string[] | null = null
+  for (const event of events) {
+    const d = event.data
+    if (event.type === 'SuggestionMade') {
+      suggestion = [d.suspect_id, d.weapon_id, d.room_id] as string[]
+    } else if (event.type === 'CardShown' && suggestion) {
+      const refuter = d.refuter_id as string
+      if (d.suggester_id !== myId && refuter !== myId)
+        result.push({ player: refuter, cards: suggestion })
+    }
+  }
+  return result
+}
+
+export interface Resolved {
+  grid: MarkGrid
+  /** Constraints not yet narrowed down to a single card. */
+  pending: OneOf[]
+}
+
+/**
+ * Chains deductions until nothing changes. Only empty cells are filled, so the
+ * player's own marks (already in ``base``) always win.
+ * - a card held by someone is in no other hand nor in the envelope;
+ * - a card nobody holds is in the envelope;
+ * - the only envelope candidate left in a group is in the envelope;
+ * - "one of {A,B,C}" with a single possible card left resolves to that card;
+ * - a player whose known cards fill the hand holds nothing else.
+ */
+export function resolveNotebook(
+  base: MarkGrid,
+  oneOfs: readonly OneOf[],
+  columns: readonly string[],
+  groups: readonly (readonly string[])[],
+  handSizes: Readonly<Record<string, number>> = {},
+): Resolved {
+  const grid: MarkGrid = {}
+  for (const [card, row] of Object.entries(base)) grid[card] = { ...row }
+  const cards = groups.flat()
+  const get = (card: string, column: string): Mark => grid[card]?.[column] ?? 'vazio'
+  let changed = true
+  const fill = (card: string, column: string, mark: Mark) => {
+    if (get(card, column) !== 'vazio') return
+    set(grid, card, column, mark)
+    changed = true
+  }
+
+  let pending: OneOf[] = [...oneOfs]
+  for (let pass = 0; changed && pass < 20; pass++) {
+    changed = false
+    for (const card of cards) {
+      const holder = columns.find((c) => get(card, c) === 'tem')
+      if (holder) {
+        for (const column of [...columns, ENVELOPE])
+          if (column !== holder) fill(card, column, 'nao_tem')
+      } else if (columns.every((c) => get(card, c) === 'nao_tem')) {
+        fill(card, ENVELOPE, 'tem')
+      }
+      if (get(card, ENVELOPE) === 'tem') for (const column of columns) fill(card, column, 'nao_tem')
+    }
+    for (const group of groups) {
+      const open = group.filter((card) => get(card, ENVELOPE) !== 'nao_tem')
+      if (open.length === 1) fill(open[0]!, ENVELOPE, 'tem')
+    }
+    pending = pending.filter((constraint) => {
+      if (constraint.cards.some((card) => get(card, constraint.player) === 'tem')) return false
+      const possible = constraint.cards.filter((card) => get(card, constraint.player) !== 'nao_tem')
+      if (possible.length === 1) {
+        fill(possible[0]!, constraint.player, 'tem')
+        return false
+      }
+      return true
+    })
+    for (const column of columns) {
+      const size = handSizes[column]
+      if (!size) continue
+      const held = cards.filter((card) => get(card, column) === 'tem').length
+      if (held >= size) for (const card of cards) fill(card, column, 'nao_tem')
+    }
+  }
+  return { grid, pending }
+}

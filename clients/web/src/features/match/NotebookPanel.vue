@@ -22,6 +22,32 @@ function holderOf(card: string) {
   return id ? match.playersById.get(id) : undefined
 }
 
+/** Players known not to hold the card, drawn as crossed-out minis while the holder is unknown. */
+function excluded(card: string) {
+  const me = match.myId
+  return notebook
+    .nonHolders(card)
+    .filter((id) => id !== me)
+    .map((id) => match.playersById.get(id))
+    .filter((p) => !!p)
+}
+
+function holderTitle(card: CardInfo) {
+  const holder = holderOf(card.id)
+  return holder
+    ? `${card.name} está com ${holder.name}. Clique para mudar.`
+    : `Quem tem ${card.name}? Clique para marcar.`
+}
+
+/** "Bia tem uma de: …" constraints still open. */
+const pendingClues = computed(() =>
+  notebook.pending.map((clue) => ({
+    key: `${clue.player}:${clue.cards.join(',')}`,
+    player: match.playersById.get(clue.player),
+    cards: clue.cards.map((id) => catalog.card(id).shortName),
+  })),
+)
+
 const sections = computed(() => [
   { value: 'suspect', label: 'Suspeitos', cards: catalog.suspects },
   { value: 'weapon', label: 'Armas', cards: catalog.weapons },
@@ -47,7 +73,7 @@ function cellLabel(card: CardInfo) {
     <header class="notebook__header">
       <div>
         <h2 id="nb-title" class="label">Bloco do detetive</h2>
-        <p class="body-sm subtle">Anotações privadas · clique para alternar</p>
+        <p class="body-sm subtle">Privado · clique no envelope ou em "Com" para anotar</p>
       </div>
       <label class="auto">
         <input v-model="preferences.notebookAutoMark" type="checkbox" />
@@ -86,12 +112,27 @@ function cellLabel(card: CardInfo) {
                   </button>
                 </th>
                 <td class="holder">
-                  <SuspectAvatar
-                    v-if="holderOf(card.id)"
-                    :suspect-id="holderOf(card.id)!.suspect_id"
-                    :size="22"
-                    :label="`Está com ${holderOf(card.id)!.name}`"
-                  />
+                  <button
+                    class="holder__btn"
+                    :title="holderTitle(card)"
+                    :aria-label="holderTitle(card)"
+                    @click="notebook.cycleHolder(card.id)"
+                  >
+                    <SuspectAvatar
+                      v-if="holderOf(card.id)"
+                      :suspect-id="holderOf(card.id)!.suspect_id"
+                      :size="22"
+                    />
+                    <span v-else class="excluded" aria-hidden="true">
+                      <span
+                        v-for="p in excluded(card.id)"
+                        :key="p!.player_id"
+                        class="excluded__one"
+                      >
+                        <SuspectAvatar :suspect-id="p!.suspect_id" :size="14" dimmed />
+                      </span>
+                    </span>
+                  </button>
                 </td>
                 <td>
                   <button
@@ -125,6 +166,18 @@ function cellLabel(card: CardInfo) {
         </template>
       </table>
     </div>
+
+    <section v-if="pendingClues.length" class="clues" aria-label="Pistas pendentes">
+      <h3 class="label subtle">Pistas pendentes</h3>
+      <ul>
+        <li v-for="clue in pendingClues" :key="clue.key" class="body-sm">
+          <SuspectAvatar :suspect-id="clue.player?.suspect_id" :size="18" />
+          <span
+            ><b>{{ clue.player?.name }}</b> tem uma de: {{ clue.cards.join(', ') }}</span
+          >
+        </li>
+      </ul>
+    </section>
 
     <div class="legend body-sm" aria-hidden="true">
       <span><b class="mark--nao_tem">✗</b> Não está</span>
@@ -193,10 +246,59 @@ function cellLabel(card: CardInfo) {
   text-align: left !important;
 }
 .holder-head {
-  width: 40px;
+  width: 56px;
 }
 .holder {
-  width: 40px;
+  width: 56px;
+}
+.holder__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px dashed transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.holder__btn:hover {
+  border-color: var(--border-strong);
+}
+.excluded {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+.excluded__one {
+  position: relative;
+  display: inline-flex;
+  opacity: 0.6;
+}
+.excluded__one::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 50%;
+  border-top: 1.5px solid var(--danger);
+  transform: rotate(-45deg);
+}
+.clues ul {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.clues li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
 }
 .row-name {
   display: inline-flex;

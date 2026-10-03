@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { EventView } from '@/api/types'
 import { toKey, tileOf } from '@/board/positions'
-import { deriveAutoMarks, ENVELOPE } from '@/domain/notebook'
+import { collectOneOfs, deriveAutoMarks, ENVELOPE, resolveNotebook } from '@/domain/notebook'
 
 let version = 0
 const ev = (type: string, data: Record<string, unknown>): EventView => ({
@@ -101,5 +101,69 @@ describe('positions', () => {
     expect(toKey({ kind: 'room', room: 'adega' })).toBe('@adega')
     expect(toKey({ kind: 'tile', x: 3, y: 7 })).toBe('3,7')
     expect(tileOf('3,7')).toEqual([3, 7])
+  })
+})
+
+describe('resolveNotebook', () => {
+  const GROUPS = [
+    ['celeste', 'otavio', 'henrique'],
+    ['revolver', 'corda'],
+  ]
+
+  it('resolves "one of" once the other cards are ruled out for that player', () => {
+    const base = { otavio: { ana: 'nao_tem' as const }, revolver: { ana: 'nao_tem' as const } }
+    const { grid, pending } = resolveNotebook(
+      base,
+      [{ player: 'ana', cards: ['otavio', 'revolver', 'celeste'] }],
+      COLUMNS,
+      GROUPS,
+    )
+    expect(grid.celeste?.ana).toBe('tem')
+    expect(grid.celeste?.[ENVELOPE]).toBe('nao_tem')
+    expect(grid.celeste?.bia).toBe('nao_tem')
+    expect(pending).toEqual([])
+  })
+
+  it('puts a card nobody holds in the envelope and closes the group', () => {
+    const base = {
+      corda: { me: 'nao_tem' as const, ana: 'nao_tem' as const, bia: 'nao_tem' as const },
+    }
+    const { grid } = resolveNotebook(base, [], COLUMNS, GROUPS)
+    expect(grid.corda?.[ENVELOPE]).toBe('tem')
+    expect(grid.revolver?.[ENVELOPE]).toBeUndefined()
+  })
+
+  it('rules out the rest once a hand is full and keeps open clues pending', () => {
+    const base = { revolver: { bia: 'tem' as const } }
+    const clue = { player: 'ana', cards: ['celeste', 'otavio'] }
+    const { grid, pending } = resolveNotebook(base, [clue], COLUMNS, GROUPS, { bia: 1 })
+    expect(grid.celeste?.bia).toBe('nao_tem')
+    expect(grid.revolver?.[ENVELOPE]).toBe('nao_tem')
+    expect(grid.corda?.[ENVELOPE]).toBe('tem')
+    expect(pending).toEqual([clue])
+  })
+})
+
+describe('collectOneOfs', () => {
+  it('records cards shown between other players only', () => {
+    const events = [
+      ev('SuggestionMade', {
+        player_id: 'ana',
+        suspect_id: 'celeste',
+        weapon_id: 'corda',
+        room_id: 'adega',
+      }),
+      ev('CardShown', { refuter_id: 'bia', suggester_id: 'ana' }),
+      ev('SuggestionMade', {
+        player_id: ME,
+        suspect_id: 'otavio',
+        weapon_id: 'corda',
+        room_id: 'adega',
+      }),
+      ev('CardShown', { refuter_id: 'bia', suggester_id: ME }),
+    ]
+    expect(collectOneOfs(events, ME)).toEqual([
+      { player: 'bia', cards: ['celeste', 'corda', 'adega'] },
+    ])
   })
 })
