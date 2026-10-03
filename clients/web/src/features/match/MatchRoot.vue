@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import BaseButton from '@/design-system/BaseButton.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
+import { useAttentionTitle } from '@/composables/useAttentionTitle'
 import { useMatchPolling } from '@/composables/useMatchPolling'
 import LobbyView from '@/features/lobby/LobbyView.vue'
 import SetupTransition from '@/features/setup/SetupTransition.vue'
@@ -25,6 +26,14 @@ const animation = useAnimationStore()
 const matchIdRef = computed(() => props.matchId)
 const { connectionLost } = useMatchPolling(matchIdRef)
 const phase = computed(() => match.view?.phase ?? null)
+
+useAttentionTitle(
+  computed(() => {
+    if (match.affordances?.must_show_card) return 'Sua vez de refutar!'
+    if (match.isMyTurn && phase.value === 'em_andamento') return 'Sua vez!'
+    return null
+  }),
+)
 
 watch(
   () => [phase.value, props.matchId] as const,

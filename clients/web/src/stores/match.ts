@@ -82,8 +82,11 @@ export const useMatchStore = defineStore('match', () => {
         event.type === 'CardRevealed' &&
         event.data.automatic === true &&
         event.data.refuter_id === myId.value
-      announcer.say(event.text, urgent || autoShown)
-      if (autoShown) toasts.push(event.text, 'alerta', 6000)
+      // Someone else's suggestion dragged my pawn into their room.
+      const summoned =
+        event.type === 'PawnSummoned' && event.data.suspect_id === view.value?.me.suspect_id
+      announcer.say(event.text, urgent || autoShown || summoned)
+      if (autoShown || summoned) toasts.push(event.text, 'alerta', 6000)
       else if (urgent) toasts.push(event.text, 'info', 2500)
     }
   }

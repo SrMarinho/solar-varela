@@ -15,7 +15,7 @@ REFUTE_TIMER_OPTIONS: tuple[int, ...] = (15, 30, 60)
 class RoomSettings:
     turn_timer: int | None = 90
     refute_timer: int = 30
-    auto_refute_single: bool = False
+    auto_refute_single: bool = True
     public_failed_accusation: bool = True
     last_standing_wins: bool = False
 

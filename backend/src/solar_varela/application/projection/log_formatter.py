@@ -66,6 +66,9 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ev.PawnMoved: lambda e, c: (
         f"{_suspect(e.suspect_id)} foi para {_room(r)}." if (r := room_of(e.to)) else None
     ),
+    ev.PawnSummoned: lambda e, c: (
+        f"{_suspect(e.suspect_id)} foi levado(a) até {_room(e.to_room)} pelo palpite."
+    ),
     ev.SecretPassageUsed: lambda e, c: (
         f"{c.who(e.player_id)} usou a passagem secreta para {_room(e.to_room)}."
     ),
