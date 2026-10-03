@@ -28,9 +28,37 @@ Novo comando = novo handler num *system* (o engine não muda).
 | POST | `/api/matches/join` | Entra com código |
 | POST | `/api/matches/{id}/commands?since=v` | Envia comando `{command, client_seq, expected_version?}` |
 | GET | `/api/matches/{id}/view?since=v` | Polling: `{view, events}` ou 204 |
+| WS | `/api/matches/{id}/ws` | Push da view a cada mudança (alternativa ao polling) |
 | GET/PUT | `/api/matches/{id}/notebook` | Bloco do detetive (privado) |
 
 Autenticação: `Authorization: Bearer <token>`.
+
+Comandos de sala: `AddBot {difficulty: "facil"|"normal"}` e `RemoveBot {bot_id}` (anfitrião,
+no lobby). Bots não têm token: só o servidor joga por eles (`application/bots`).
+
+## Tempo real (WebSocket)
+
+Somente leitura; comandos continuam no `POST /commands`.
+
+```
+cliente → {"type":"auth","token":"…","since":12}   primeira mensagem, em até 5 s (token fora da URL)
+cliente → {"type":"ping"}                            a cada ~5 s
+cliente → {"type":"resync","since":12}
+servidor → {"type":"update","data":ViewUpdate}       mesmo formato do GET /view
+servidor → {"type":"pong","server_time":…,"version":12}
+```
+
+Códigos de fechamento: `4401` sem acesso/saiu, `4403` origem não permitida, `4404` partida
+inexistente, `4408` não autenticou a tempo, `4409` substituído por conexão mais nova do mesmo
+jogador, `4413` mensagem grande, `4429` flood, `1013` servidor cheio.
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `SV_NOTIFIER` | `postgres` | `postgres` (LISTEN/NOTIFY, vários workers) ou `memory` (um processo) |
+| `SV_WS_ENABLED` | `true` | Desliga a rota WebSocket (clientes caem no polling) |
+| `SV_WS_EXTRA_ORIGINS` | `[]` | Origens extras aceitas no socket (ex.: URL do ngrok) |
+| `SV_WS_MAX_CONNECTIONS` | `500` | Limite de sockets por processo |
+| `SV_BOT_THINK_SECONDS` | `[0.8, 2.0]` | Pausa dos bots antes de agir |
 
 ## Banco local (cluster do projeto, sem Docker)
 

@@ -1,8 +1,9 @@
 # Cliente Godot (desktop) — futuro
 
 Este cliente ainda não existe. O backend já foi desenhado para ele: toda regra fica no
-servidor e a comunicação é HTTP + JSON simples (sem WebSocket), fácil de consumir com
-`HTTPRequest` do Godot 4.
+servidor e a comunicação é HTTP + JSON simples, fácil de consumir com `HTTPRequest` do
+Godot 4. Para receber mudanças sem polling há um WebSocket opcional (`WebSocketPeer`), com o
+protocolo descrito em `backend/README.md`; o polling abaixo continua válido.
 
 ## Contrato
 
@@ -29,7 +30,8 @@ servidor e a comunicação é HTTP + JSON simples (sem WebSocket), fácil de con
 
 ## Tipos de comando
 
-`PickSuspect`, `SetReady`, `UpdateSettings`, `StartMatch`, `LeaveMatch`, `RollDice`, `MoveTo`,
+`PickSuspect`, `SetReady`, `UpdateSettings`, `StartMatch`, `LeaveMatch`, `AddBot`, `RemoveBot`,
+`RollDice`, `MoveTo`,
 `UseSecretPassage`, `StayInRoom`, `MakeSuggestion`, `ShowCard`, `OpenAccusation`,
 `ConfirmAccusation`, `CancelAccusation`, `EndTurn`, `ReturnFromAway`.
 

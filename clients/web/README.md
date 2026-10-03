@@ -6,7 +6,7 @@ Vue 3 + TypeScript + Vite. O cliente **só renderiza** a projeção recebida do 
 |---|---|
 | PixiJS v8 + pixi-viewport + pixi-filters | Tabuleiro WebGL (zoom/pan/pinch, glow nas casas alcançáveis), chuva do menu |
 | GSAP | Fila de animação: peões casa a casa, peças convocadas, dados, virada de carta, revelação |
-| @tanstack/vue-query | Polling de 1 s (`/view?since=versão`) com retry/backoff |
+| `src/sync` (próprio) | Transportes plugáveis: WebSocket com reconexão + fallback para polling 1 s (`VITE_SYNC_TRANSPORT`) |
 | Pinia + @vueuse/core | Stores (sessão, partida, animação, bloco, preferências) e utilitários |
 | Reka UI | Dialog/Tabs/Tooltip acessíveis, estilizados com os tokens |
 | openapi-typescript + openapi-fetch + Zod | Cliente tipado do `contracts/openapi.json` + validação em runtime |

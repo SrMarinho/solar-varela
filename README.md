@@ -22,11 +22,12 @@ flowchart LR
     end
     subgraph Backend
         API[FastAPI: rotas, auth, rate limit]
-        APP[Casos de uso + projeção por jogador + timeouts preguiçosos]
+        APP[Casos de uso + projeção por jogador + relógio do servidor + bots]
         ENG[Motor puro ECS: decide/apply]
-        DB[(Postgres: snapshot + event store)]
+        DB[(Postgres: snapshot + event store + LISTEN/NOTIFY)]
     end
-    WEB -- "POST /commands, GET /view?since=v (polling 1 s)" --> API
+    WEB -- "POST /commands" --> API
+    API -- "WebSocket /ws (push da view) ou GET /view?since=v (polling)" --> WEB
     GD -. mesma API .-> API
     API --> APP --> ENG
     APP --> DB
@@ -39,9 +40,19 @@ flowchart LR
 - **Projeção segura:** o cliente nunca recebe o estado completo. Cada jogador recebe um
   `PlayerView` filtrado + os eventos que pode ver (matriz de visibilidade do GDD 5.3).
   Há testes de vazamento.
-- **Sem WebSocket:** polling curto `GET /view?since=version` a cada 1 s (204 = sem mudanças).
-  Os prazos (turno, refutação, acusação) disparam de forma preguiçosa na próxima requisição,
-  sob lock da partida — o servidor sempre decide o timeout.
+- **Transporte plugável (adapters):** comandos sempre por `POST /commands`; a leitura chega por
+  WebSocket (push) ou por polling `GET /view?since=version`. No web, `VITE_SYNC_TRANSPORT`
+  escolhe `auto` (WebSocket com fallback para polling, padrão), `websocket` ou `polling` —
+  stores e telas não sabem qual está em uso. O WebSocket reconecta sozinho (backoff com jitter,
+  heartbeat, retomada por `since`). No servidor, a porta `ChangeBus` tem adaptadores Postgres
+  (`LISTEN/NOTIFY`, vários workers) e em memória (`SV_NOTIFIER`).
+- **Relógio no servidor:** um supervisor arma um timer por partida viva e dispara os prazos
+  (turno, refutação, acusação) sob lock da partida, mesmo sem ninguém fazendo polling. O polling
+  continua disparando prazos vencidos de forma preguiçosa.
+- **Bots:** o anfitrião adiciona bots (Fácil/Normal) no lobby. Eles jogam no servidor usando
+  só a própria `PlayerView` e os eventos que podem ver (mesma projeção de uma pessoa), pelos
+  mesmos comandos validados. Opção de sala `bot_on_disconnect`: após 2 min desconectado, um bot
+  joga pela pessoa até ela voltar.
 - **Clientes só renderizam:** a UI usa `affordances` (ações permitidas + motivo quando negado)
   vindas do servidor; não reimplementa regra.
 
@@ -65,7 +76,22 @@ pnpm dev                        # http://127.0.0.1:5173 (proxy /api -> :8000)
 ```
 
 Abra 3 abas (cada aba é um jogador — as credenciais ficam no `sessionStorage`), crie a sala
-numa, entre com o código nas outras.
+numa, entre com o código nas outras — ou jogue sozinho adicionando bots no lobby.
+
+### Jogar pela internet (ngrok)
+
+Um túnel só basta: o Vite repassa `/api` e o WebSocket para o backend.
+
+```bash
+ngrok http 5173                                   # anote a URL https://xxxx.ngrok-free.app
+# clients/web/.env.local
+VITE_ALLOWED_HOSTS=.ngrok-free.app
+# backend/.env (origem do navegador liberada para o WebSocket)
+SV_WS_EXTRA_ORIGINS=["https://xxxx.ngrok-free.app"]
+```
+
+Reinicie backend e `pnpm dev`. O cliente usa `wss://` automaticamente quando a página é HTTPS;
+o token vai na primeira mensagem do socket, nunca na URL.
 
 ## Testes
 
@@ -79,13 +105,14 @@ cd clients/web && pnpm e2e                             # Playwright: 3 jogadores
 
 | Tema | Decisão |
 |---|---|
-| Sincronização | Polling curto 1 s, versão incremental, 204 sem mudança |
-| Escopo | MVP: sem bots, tutorial interativo, som, espectadores, pausa |
+| Sincronização | Adapters: WebSocket (push) com fallback para polling 1 s; versão incremental, retomada por `since` |
+| Bots | Fácil/Normal no servidor, só com a projeção do próprio assento; substituto opcional de quem cai |
+| Escopo | Sem tutorial interativo, som, espectadores, pausa |
 | Identidade | Anônima: token Bearer aleatório (256 bits) por jogador; só o hash SHA-256 é salvo |
 | Passagens secretas | GDD literal: Biblioteca ↔ Adega, Estufa ↔ Observatório |
 | Movimento | BFS até o valor dos dados (GDD 3.4 "BFS limitado"); pode parar antes em qualquer casa |
 | Tabuleiro | 24×25, layout do mockup; servido em `GET /api/catalog` (fonte única p/ todos os clientes) |
-| Timeouts | Preguiçosos (disparados na próxima requisição); refutação pausa o relógio do turno (mín. 30 s após) |
+| Timeouts | Timer no servidor por partida + disparo preguiçoso no polling; refutação pausa o relógio do turno (mín. 30 s após) |
 | Acusação | Duas etapas: abrir (timer 20 s) → confirmar segurando 1,2 s ou digitando "ACUSAR" |
 
 ## Segurança (resumo)
@@ -102,5 +129,5 @@ cd clients/web && pnpm e2e                             # Playwright: 3 jogadores
 
 ## Próximos passos sugeridos
 
-Bots, tutorial interativo contra bots, som/trilha, pausa e espectadores, revanche no mesmo lobby,
+Tutorial interativo contra bots, som/trilha, pausa e espectadores, revanche no mesmo lobby,
 cliente Godot (ver `clients/godot/README.md`), storage de rate limit em Redis.

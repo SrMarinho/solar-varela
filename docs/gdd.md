@@ -830,6 +830,11 @@ flowchart TB
 ### 10.3 Itens em aberto
 
 - Layout exato do tabuleiro (coordenadas das casas, portas e casas iniciais).
-- Comportamento dos bots (níveis de dificuldade e estratégia de dedução).
+- ~~Comportamento dos bots (níveis de dificuldade e estratégia de dedução).~~ Decidido: dois
+  níveis. **Normal** usa a dedução encadeada do bloco (cartas vistas, quem não refutou, "tem uma
+  de {A,B,C}", tamanho da mão, eliminação por grupo), anda até o cômodo ainda possível mais
+  próximo, pergunta por cartas desconhecidas e só acusa com o envelope fechado. **Fácil** usa só
+  deduções diretas, às vezes escolhe destino ao acaso (30%) ou não dá palpite (15%). Ao refutar,
+  ambos preferem repetir uma carta que o palpitador já viu. Bots veem apenas a própria projeção.
 - Ranking, histórico de partidas e replays.
 - Variante "dois envelopes" ou modos alternativos.
