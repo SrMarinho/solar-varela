@@ -121,6 +121,7 @@ class SettingsView(ViewModel):
     auto_refute_single: bool
     public_failed_accusation: bool
     last_standing_wins: bool
+    bot_on_disconnect: bool = False
 
 
 class BoardView(ViewModel):
