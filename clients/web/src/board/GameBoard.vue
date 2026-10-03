@@ -217,7 +217,7 @@ function onKeydown(event: KeyboardEvent) {
 
 function stepsText(item: Destination) {
   const steps = `${item.steps} ${item.steps === 1 ? 'passo' : 'passos'}`
-  return item.remaining != null ? `${steps}, depois faltam ${item.remaining}` : steps
+  return item.remaining != null ? `${item.steps} → faltam ${item.remaining}` : steps
 }
 
 const focusedLabel = computed(() => {
