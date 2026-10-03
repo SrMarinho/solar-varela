@@ -11,6 +11,9 @@ from typing import Any, Protocol
 from solar_varela.domain.events import RecordedEvent
 from solar_varela.domain.state import MatchState
 
+# ``events_since`` returns at most this many events per call (page with ``since``).
+MAX_EVENTS_PER_READ = 2000
+
 
 @dataclass(frozen=True, slots=True)
 class PlayerRecord:

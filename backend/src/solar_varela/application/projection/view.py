@@ -70,6 +70,7 @@ class MeView(ViewModel):
     hand: list[str]
     seen_cards: list[SeenCardView]
     envelope: SolutionView | None
+    controlled_by_bot: bool = False
 
 
 class PublicPlayerView(ViewModel):
@@ -83,6 +84,10 @@ class PublicPlayerView(ViewModel):
     connection: Literal["conectado", "reconectando", "desconectado"]
     hand_size: int
     has_accused: bool
+    # Seat added as a bot in the lobby (its level), or None for people.
+    bot: Literal["facil", "normal"] | None = None
+    # A bot is playing for this person while they are disconnected.
+    controlled_by_bot: bool = False
 
 
 class TurnView(ViewModel):

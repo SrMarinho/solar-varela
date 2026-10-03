@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from dishka import Provider, Scope, from_context, provide
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from solar_varela.application.bots.runner import BotRunner
 from solar_varela.application.ports import (
     ChangeBus,
     Clock,
@@ -86,6 +87,20 @@ class AppProvider(Provider):
         return RealtimeHub(settings.ws_max_connections)
 
     supervisor = provide(MatchSupervisor, scope=Scope.APP)
+
+    @provide(scope=Scope.APP)
+    def bots(
+        self,
+        settings: Settings,
+        uows: UnitOfWorkFactory,
+        engine: GameEngine,
+        projector: Projector,
+        clock: Clock,
+        supervisor: MatchSupervisor,
+    ) -> BotRunner:
+        return BotRunner(
+            uows, engine, projector, clock, supervisor, think_seconds=settings.bot_think_seconds
+        )
 
 
 class RequestProvider(Provider):

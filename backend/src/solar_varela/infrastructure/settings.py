@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     ws_extra_origins: list[str] = Field(default_factory=list)
     ws_max_connections: int = 500
     ws_auth_timeout: float = 5.0
+    # Bots wait this long (min, max seconds) before acting, so people can follow them.
+    bot_think_seconds: tuple[float, float] = (0.8, 2.0)
 
     @property
     def ws_origins(self) -> set[str]:

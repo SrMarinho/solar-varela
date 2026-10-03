@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from solar_varela.domain import commands as dc
 
 Id = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[a-z_]+$")]
+PlayerId = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 PosKey = Annotated[str, Field(min_length=2, max_length=24, pattern=r"^(@[a-z_]+|\d{1,2},\d{1,2})$")]
 
 
@@ -47,6 +48,7 @@ class SettingsPatch(BaseModel):
     auto_refute_single: bool | None = None
     public_failed_accusation: bool | None = None
     last_standing_wins: bool | None = None
+    bot_on_disconnect: bool | None = None
 
 
 class UpdateSettingsIn(_Base):
@@ -70,6 +72,22 @@ class StartMatchIn(_Base):
 
     def to_domain(self, player_id: str, now: float) -> dc.Command:
         return dc.StartMatch(player_id=player_id, now=now)
+
+
+class AddBotIn(_Base):
+    type: Literal["AddBot"]
+    difficulty: Literal["facil", "normal"]
+
+    def to_domain(self, player_id: str, now: float) -> dc.Command:
+        return dc.AddBot(player_id=player_id, now=now, difficulty=self.difficulty)
+
+
+class RemoveBotIn(_Base):
+    type: Literal["RemoveBot"]
+    bot_id: PlayerId
+
+    def to_domain(self, player_id: str, now: float) -> dc.Command:
+        return dc.RemoveBot(player_id=player_id, now=now, bot_id=self.bot_id)
 
 
 class RollDiceIn(_Base):
@@ -170,6 +188,8 @@ ClientCommand = Annotated[
     | UpdateSettingsIn
     | LeaveMatchIn
     | StartMatchIn
+    | AddBotIn
+    | RemoveBotIn
     | RollDiceIn
     | MoveToIn
     | UseSecretPassageIn

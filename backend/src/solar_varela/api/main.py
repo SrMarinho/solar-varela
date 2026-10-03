@@ -17,6 +17,7 @@ from solar_varela.api.di import AppProvider, RequestProvider
 from solar_varela.api.errors import install_error_handlers
 from solar_varela.api.routers import catalog, matches, realtime
 from solar_varela.api.security import limiter, security_headers
+from solar_varela.application.bots.runner import BotRunner
 from solar_varela.application.ports import ChangeBus
 from solar_varela.application.realtime.hub import RealtimeHub
 from solar_varela.application.realtime.supervisor import MatchSupervisor
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         bus = await container.get(ChangeBus)
         hub = await container.get(RealtimeHub)
         supervisor = await container.get(MatchSupervisor)
+        supervisor.add_hook(await container.get(BotRunner))
         bus.subscribe(hub.on_change)
         bus.subscribe(supervisor.on_change)
         await bus.start()

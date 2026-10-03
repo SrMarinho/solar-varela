@@ -10,13 +10,17 @@ import structlog
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from solar_varela.application.ports import ChangeKind, Notifier, PlayerRecord
+from solar_varela.application.ports import (
+    MAX_EVENTS_PER_READ,
+    ChangeKind,
+    Notifier,
+    PlayerRecord,
+)
 from solar_varela.domain.events import Event, RecordedEvent
 from solar_varela.domain.state import MatchPhase, MatchState
 from solar_varela.infrastructure.db.models import MatchEventRow, MatchRow, NotebookRow, PlayerRow
 from solar_varela.infrastructure.json import to_jsonable
 
-MAX_EVENTS_PER_READ = 2000
 LIVE_PHASES = (MatchPhase.LOBBY.value, MatchPhase.EM_ANDAMENTO.value)
 
 log = structlog.get_logger(__name__)

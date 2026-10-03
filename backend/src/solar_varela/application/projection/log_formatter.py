@@ -49,7 +49,18 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ev.PlayerJoined: lambda e, c: (
         f"{c.who(e.player_id)} {_verb(c, e.player_id, 'entrou', 'entrou')} na sala."
     ),
+    ev.BotJoined: lambda e, c: f"{e.name} entrou na sala.",
     ev.PlayerLeft: lambda e, c: f"{c.who(e.player_id)} saiu da sala.",
+    ev.BotTookOver: lambda e, c: (
+        "Você caiu; um bot está jogando por você."
+        if e.player_id == c.viewer_id
+        else f"{c.who(e.player_id)} caiu; um bot assumiu a vez."
+    ),
+    ev.PlayerResumedControl: lambda e, c: (
+        "Você voltou ao controle."
+        if e.player_id == c.viewer_id
+        else f"{c.who(e.player_id)} voltou ao controle."
+    ),
     ev.HostChanged: lambda e, c: f"{c.who(e.player_id)} agora é o anfitrião.",
     ev.MatchStarted: lambda e, c: "A partida começou.",
     ev.HandDealt: lambda e, c: f"Você recebeu {len(e.cards)} cartas.",

@@ -39,6 +39,7 @@ from solar_varela.domain.engine import GameEngine
 from solar_varela.domain.events import RecordedEvent
 from solar_varela.domain.state import MatchPhase, MatchState
 from solar_varela.domain.systems.accusation import envelope
+from solar_varela.domain.systems.bots import BotSystem
 
 CONNECTED_WINDOW_SECONDS = 10
 
@@ -156,6 +157,7 @@ class Projector:
                 for card, giver, turn in seen.entries
             ],
             envelope=solution,
+            controlled_by_bot=BotSystem.under_takeover(state, viewer_id),
         )
 
     @staticmethod
@@ -167,8 +169,9 @@ class Projector:
         for info in state.players():
             seat = state.lobby_seat(info.player_id)
             status = state.status(info.player_id)
+            bot = state.bot_of(info.player_id)
             idle = now - last_seen.get(info.player_id, now)
-            if idle <= CONNECTED_WINDOW_SECONDS:
+            if (bot is not None and not bot.takeover) or idle <= CONNECTED_WINDOW_SECONDS:
                 connection = "conectado"
             elif idle <= RECONNECT_GRACE_SECONDS:
                 connection = "reconectando"
@@ -186,6 +189,8 @@ class Projector:
                     connection=connection,
                     hand_size=len(state.hand(info.player_id)) if started else 0,
                     has_accused=status.has_accused,
+                    bot=bot.difficulty.value if bot is not None and not bot.takeover else None,
+                    controlled_by_bot=bot is not None and bot.takeover,
                 )
             )
         return result
