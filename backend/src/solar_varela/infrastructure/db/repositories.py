@@ -2,24 +2,31 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from typing import Any
 
+import structlog
 from sqlalchemy import delete, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from solar_varela.application.ports import PlayerRecord
+from solar_varela.application.ports import ChangeKind, Notifier, PlayerRecord
 from solar_varela.domain.events import Event, RecordedEvent
-from solar_varela.domain.state import MatchState
+from solar_varela.domain.state import MatchPhase, MatchState
 from solar_varela.infrastructure.db.models import MatchEventRow, MatchRow, NotebookRow, PlayerRow
 from solar_varela.infrastructure.json import to_jsonable
 
 MAX_EVENTS_PER_READ = 2000
+LIVE_PHASES = (MatchPhase.LOBBY.value, MatchPhase.EM_ANDAMENTO.value)
+
+log = structlog.get_logger(__name__)
 
 
 class SqlMatchRepository:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, changed: set[str] | None = None) -> None:
         self._session = session
+        # Matches written in this unit of work; announced after commit.
+        self._changed = changed if changed is not None else set()
 
     async def add(self, state: MatchState, code: str, events: Sequence[RecordedEvent]) -> None:
         self._session.add(
@@ -35,6 +42,7 @@ class SqlMatchRepository:
         )
         await self._session.flush()
         self._append(state.match_id, events)
+        self._changed.add(state.match_id)
 
     async def get(self, match_id: str) -> MatchState | None:
         row = await self._session.get(MatchRow, match_id)
@@ -65,6 +73,7 @@ class SqlMatchRepository:
             )
         )
         self._append(state.match_id, events)
+        self._changed.add(state.match_id)
 
     def _append(self, match_id: str, events: Sequence[RecordedEvent]) -> None:
         for record in events:
@@ -100,6 +109,12 @@ class SqlMatchRepository:
             RecordedEvent(row.version, row.at, Event.from_payload(row.type, row.payload))
             for row in result.scalars()
         ]
+
+    async def live_match_ids(self) -> list[str]:
+        result = await self._session.execute(
+            select(MatchRow.id).where(MatchRow.phase.in_(LIVE_PHASES))
+        )
+        return list(result.scalars())
 
 
 class SqlPlayerRepository:
@@ -173,14 +188,43 @@ class SqlNotebookRepository:
 
 
 class SqlUnitOfWork:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, notifier: Notifier | None = None) -> None:
         self._session = session
-        self.matches = SqlMatchRepository(session)
+        self._notifier = notifier
+        self._changed: set[str] = set()
+        self.matches = SqlMatchRepository(session, self._changed)
         self.players = SqlPlayerRepository(session)
         self.notebooks = SqlNotebookRepository(session)
 
     async def commit(self) -> None:
         await self._session.commit()
+        changed = sorted(self._changed)
+        self._changed.clear()
+        if self._notifier is None:
+            return
+        for match_id in changed:
+            # Only after the commit: listeners must never see uncommitted state.
+            try:
+                await self._notifier.publish(match_id, ChangeKind.STATE)
+            except Exception:
+                # Push is best effort; clients still resync by version.
+                log.warning("notify_failed", match_id=match_id, exc_info=True)
 
     async def rollback(self) -> None:
         await self._session.rollback()
+        self._changed.clear()
+
+
+class SqlUnitOfWorkFactory:
+    """Opens a session-backed unit of work outside the request scope."""
+
+    def __init__(
+        self, sessions: async_sessionmaker[AsyncSession], notifier: Notifier | None = None
+    ) -> None:
+        self._sessions = sessions
+        self._notifier = notifier
+
+    @asynccontextmanager
+    async def __call__(self) -> AsyncIterator[SqlUnitOfWork]:
+        async with self._sessions() as session:
+            yield SqlUnitOfWork(session, self._notifier)

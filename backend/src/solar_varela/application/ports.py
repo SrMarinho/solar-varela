@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Protocol
 
 from solar_varela.domain.events import RecordedEvent
@@ -55,6 +57,10 @@ class MatchRepository(Protocol):
 
     async def events_since(self, match_id: str, version: int) -> list[RecordedEvent]: ...
 
+    async def live_match_ids(self) -> list[str]:
+        """Matches still in the lobby or in progress."""
+        ...
+
 
 class PlayerRepository(Protocol):
     async def add(self, player_id: str, match_id: str, token_hash: str, now: float) -> None: ...
@@ -89,3 +95,41 @@ class UnitOfWork(Protocol):
     async def commit(self) -> None: ...
 
     async def rollback(self) -> None: ...
+
+
+class UnitOfWorkFactory(Protocol):
+    """Opens a fresh unit of work outside a request (realtime push, scheduler, bots)."""
+
+    def __call__(self) -> AbstractAsyncContextManager[UnitOfWork]: ...
+
+
+# -- realtime ----------------------------------------------------------------
+ALL_MATCHES = "*"
+
+
+class ChangeKind(StrEnum):
+    STATE = "state"  # the match advanced (new version)
+    PRESENCE = "presence"  # someone (dis)connected; version unchanged
+
+
+ChangeListener = Callable[[str, ChangeKind], Awaitable[None]]
+
+
+class Notifier(Protocol):
+    """Publishes "match changed" signals. Delivery is at-most-once; subscribers resync."""
+
+    async def publish(self, match_id: str, kind: ChangeKind) -> None: ...
+
+
+class ChangeBus(Notifier, Protocol):
+    """A notifier that also delivers signals (possibly from other processes) to listeners.
+
+    ``match_id == ALL_MATCHES`` asks listeners to refresh everything (e.g. the bus
+    reconnected and may have missed signals).
+    """
+
+    def subscribe(self, listener: ChangeListener) -> None: ...
+
+    async def start(self) -> None: ...
+
+    async def stop(self) -> None: ...
