@@ -85,10 +85,11 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  /* Corners: Déco 45° bevels (corner-shape: bevel in base.css), not rounded. */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-card: 12px;
   --radius-full: 9999px;
 
   /* Glow */
@@ -104,7 +105,6 @@
 
   /* Layout */
   --touch: 44px;
-  --chamfer: 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {

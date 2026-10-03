@@ -244,6 +244,7 @@ async function openAccusation() {
   height: 48px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--surface-2);
   color: var(--text);
   box-shadow: var(--shadow-2);

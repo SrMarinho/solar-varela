@@ -4,6 +4,23 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  /* Every radius is a 45° cut whose border follows the bevel (design system: chamfers). */
+  corner-shape: bevel;
+}
+
+/* Circles (avatars, badges) stay round. */
+.round {
+  corner-shape: round;
+}
+
+/* Browsers without corner-shape get square corners instead of rounded ones. */
+@supports not (corner-shape: bevel) {
+  :root {
+    --radius-sm: 0;
+    --radius-md: 0;
+    --radius-lg: 0;
+    --radius-card: 0;
+  }
 }
 
 html,
@@ -121,10 +138,6 @@ img {
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-}
-
-.chamfer {
-  clip-path: polygon(0 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% 100%, 0 100%);
 }
 
 .scroll {

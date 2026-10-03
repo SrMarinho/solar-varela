@@ -40,7 +40,7 @@ const hintLabel = computed(() =>
   <component
     :is="interactive ? 'button' : 'div'"
     :type="interactive ? 'button' : undefined"
-    class="card chamfer"
+    class="card"
     :class="[
       `card--${size}`,
       `card--${card.kind}`,
@@ -89,7 +89,7 @@ const hintLabel = computed(() =>
   aspect-ratio: 5 / 7;
   padding: 0;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--surface-2);
   color: var(--text);
   text-align: left;
@@ -185,6 +185,7 @@ const hintLabel = computed(() =>
   width: 24px;
   height: 24px;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   font-weight: 700;

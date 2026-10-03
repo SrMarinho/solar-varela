@@ -3,7 +3,7 @@ withDefaults(defineProps<{ size?: 'xs' | 'sm' | 'md' | 'lg' }>(), { size: 'md' }
 </script>
 
 <template>
-  <div class="back chamfer" :class="`back--${size}`" role="img" aria-label="Verso de carta">
+  <div class="back" :class="`back--${size}`" role="img" aria-label="Verso de carta">
     <img src="/assets/ui/cards/back-dark.svg" alt="" draggable="false" />
   </div>
 </template>
@@ -13,7 +13,7 @@ withDefaults(defineProps<{ size?: 'xs' | 'sm' | 'md' | 'lg' }>(), { size: 'md' }
   --w: 132px;
   width: var(--w);
   aspect-ratio: 5 / 7;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   overflow: hidden;
   border: 1px solid var(--border-strong);
   background: var(--surface-2);

@@ -43,6 +43,7 @@ const initial = computed(() => card.value?.shortName.charAt(0) ?? '?')
   width: var(--size);
   height: var(--size);
   border-radius: var(--radius-full);
+  corner-shape: round;
   box-shadow:
     0 0 0 2px var(--ring),
     0 0 0 4px var(--surface-1);
@@ -75,6 +76,7 @@ const initial = computed(() => card.value?.shortName.charAt(0) ?? '?')
   min-width: 16px;
   min-height: 16px;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--ring);
   border: 2px solid var(--surface-1);
 }
