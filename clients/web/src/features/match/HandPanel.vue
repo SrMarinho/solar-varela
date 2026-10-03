@@ -4,9 +4,11 @@ import { computed, ref } from 'vue'
 import EmptyState from '@/design-system/EmptyState.vue'
 import GameCard from '@/design-system/GameCard.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
+import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
 const match = useMatchStore()
+const catalog = useCatalogStore()
 /** Starts collapsed so the board gets the space; the header toggles it. */
 const open = ref(false)
 const hand = computed(() => match.me?.hand ?? [])
@@ -29,7 +31,12 @@ function tilt(index: number, total: number) {
       @click="open = !open"
     >
       <h2 id="hand-title" class="label muted">Sua mão · {{ hand.length }} cartas</h2>
-      <p class="body-sm subtle">{{ open ? 'Só você pode ver' : 'Clique para ver' }}</p>
+      <p v-if="open" class="body-sm subtle">Só você pode ver</p>
+      <ul v-else class="chips" aria-label="Suas cartas">
+        <li v-for="card in hand" :key="card" :class="`chip chip--${catalog.card(card).kind}`">
+          {{ catalog.card(card).shortName }}
+        </li>
+      </ul>
       <SvIcon class="chevron" :name="open ? 'panel-collapse' : 'panel-expand'" :size="18" />
     </button>
     <div v-show="open" id="hand-body" class="hand__body">
@@ -80,6 +87,34 @@ function tilt(index: number, total: number) {
 }
 .hand__header:hover .label {
   color: var(--text);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--chip, var(--border-strong));
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.chip--suspect {
+  --chip: var(--accuse);
+}
+.chip--weapon {
+  --chip: var(--text-muted);
+}
+.chip--room {
+  --chip: var(--info);
 }
 .chevron {
   margin-left: auto;
