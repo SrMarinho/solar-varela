@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import EmptyState from '@/design-system/EmptyState.vue'
 import GameCard from '@/design-system/GameCard.vue'
+import SvIcon from '@/design-system/SvIcon.vue'
 import { useMatchStore } from '@/stores/match'
 
 const match = useMatchStore()
+/** Starts collapsed so the board gets the space; the header toggles it. */
+const open = ref(false)
 const hand = computed(() => match.me?.hand ?? [])
 const publicCards = computed(() => match.view?.public_cards ?? [])
 const mustShow = computed(() => new Set(match.affordances?.must_show_card?.options ?? []))
@@ -19,11 +22,17 @@ function tilt(index: number, total: number) {
 
 <template>
   <section class="hand" aria-labelledby="hand-title">
-    <header class="hand__header">
+    <button
+      class="hand__header"
+      :aria-expanded="open"
+      aria-controls="hand-body"
+      @click="open = !open"
+    >
       <h2 id="hand-title" class="label muted">Sua mão · {{ hand.length }} cartas</h2>
-      <p class="body-sm subtle">Só você pode ver</p>
-    </header>
-    <div class="hand__body">
+      <p class="body-sm subtle">{{ open ? 'Só você pode ver' : 'Clique para ver' }}</p>
+      <SvIcon class="chevron" :name="open ? 'panel-collapse' : 'panel-expand'" :size="18" />
+    </button>
+    <div v-show="open" id="hand-body" class="hand__body">
       <ul v-if="hand.length" class="fan" data-testid="hand" :class="{ 'is-locked': locked }">
         <li v-for="(card, i) in hand" :key="card" :style="tilt(i, hand.length)">
           <GameCard
@@ -54,10 +63,27 @@ function tilt(index: number, total: number) {
   padding: var(--space-2) var(--space-4) 0;
   min-width: 0;
 }
+.hand {
+  padding-bottom: var(--space-2);
+}
 .hand__header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-3);
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.hand__header:hover .label {
+  color: var(--text);
+}
+.chevron {
+  margin-left: auto;
+  color: var(--text-muted);
 }
 .hand__body {
   display: flex;
