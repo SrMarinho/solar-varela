@@ -29,6 +29,23 @@ class PlayerInfo(Component):
     seat: int
 
 
+class BotDifficulty(StrEnum):
+    FACIL = "facil"
+    NORMAL = "normal"
+
+
+@dataclass(slots=True)
+class BotControl(Component):
+    """The server plays this seat: a bot added in the lobby, or one standing in for a
+    disconnected player (``takeover``) until they come back."""
+
+    difficulty: BotDifficulty = BotDifficulty.NORMAL
+    takeover: bool = False
+
+    def __post_init__(self) -> None:
+        self.difficulty = BotDifficulty(self.difficulty)
+
+
 @dataclass(slots=True)
 class LobbySeat(Component):
     suspect_id: str | None = None

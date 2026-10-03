@@ -13,6 +13,8 @@ from typing import Any
 class Command:
     player_id: str
     now: float
+    # Set by the server when a bot acts for this seat; never settable by clients.
+    by_bot: bool = False
 
 
 # -- lobby -------------------------------------------------------------------
@@ -52,6 +54,16 @@ class UpdateSettings(Command):
 @dataclass(frozen=True, kw_only=True)
 class StartMatch(Command):
     pass
+
+
+@dataclass(frozen=True, kw_only=True)
+class AddBot(Command):
+    difficulty: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class RemoveBot(Command):
+    bot_id: str
 
 
 # -- turn --------------------------------------------------------------------
@@ -122,3 +134,19 @@ class TimeoutExpired(Command):
     """Issued by the application layer when a deadline has passed."""
 
     player_id: str = SYSTEM_PLAYER
+
+
+@dataclass(frozen=True, kw_only=True)
+class TakeOverPlayer(Command):
+    """A bot starts playing for a player who stayed disconnected (``bot_on_disconnect``)."""
+
+    player_id: str = SYSTEM_PLAYER
+    target_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class ResumeControl(Command):
+    """The player reconnected: hand the seat back from the bot."""
+
+    player_id: str = SYSTEM_PLAYER
+    target_id: str

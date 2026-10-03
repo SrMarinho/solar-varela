@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Any
 
 from solar_varela.domain.components import (
+    BotControl,
     CardLocation,
     CardPlace,
     LobbySeat,
@@ -148,6 +149,17 @@ class MatchState:
             for entity, loc in self.world.query(CardLocation)
             if loc.place == place
         ]
+
+    def bot_of(self, player_id: str) -> BotControl | None:
+        return self.world.try_get(self.player_entity(player_id), BotControl)
+
+    def is_bot(self, player_id: str) -> bool:
+        """A pure bot seat (added in the lobby), not a human under takeover."""
+        bot = self.bot_of(player_id)
+        return bot is not None and not bot.takeover
+
+    def humans(self) -> list[PlayerInfo]:
+        return [p for p in self.players() if not self.is_bot(p.player_id)]
 
     def is_active_participant(self, player_id: str) -> bool:
         return self.status(player_id).state in (PlayerState.ATIVO, PlayerState.AUSENTE)

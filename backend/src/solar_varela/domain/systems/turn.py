@@ -42,9 +42,16 @@ class TurnSystem(System):
         self.end_turn(d, "manual")
 
     def _return_from_away(self, d: Decision, c: cmd.ReturnFromAway) -> None:
-        if d.state.status(c.player_id).state is not PlayerState.AUSENTE:
+        if d.state.status(c.player_id).state is PlayerState.AUSENTE:
+            d.emit(ev.PlayerReturned(player_id=c.player_id))
+            return
+        # The engine already handed a bot-controlled seat back for this command.
+        resumed = any(
+            isinstance(r.event, ev.PlayerResumedControl) and r.event.player_id == c.player_id
+            for r in d.recorded
+        )
+        if not resumed:
             raise fail(ErrorCode.NOT_ALLOWED, "Você não está ausente.")
-        d.emit(ev.PlayerReturned(player_id=c.player_id))
 
     # -- services used by other systems ----------------------------------------
     def start_first_turn(self, d: Decision, player_id: str) -> None:

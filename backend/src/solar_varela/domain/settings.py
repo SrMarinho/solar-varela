@@ -18,6 +18,8 @@ class RoomSettings:
     auto_refute_single: bool = True
     public_failed_accusation: bool = True
     last_standing_wins: bool = False
+    # A bot plays for whoever stays disconnected past the reconnect grace (GDD 3.9).
+    bot_on_disconnect: bool = False
 
     def __post_init__(self) -> None:
         if self.turn_timer not in TURN_TIMER_OPTIONS:

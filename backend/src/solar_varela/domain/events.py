@@ -68,6 +68,14 @@ class PlayerJoined(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class BotJoined(Event):
+    player_id: str
+    name: str
+    seat: int
+    difficulty: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class PlayerLeft(Event):
     player_id: str
 
@@ -168,6 +176,16 @@ class PlayerWentAway(Event):
 
 @dataclass(frozen=True, kw_only=True)
 class PlayerReturned(Event):
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class BotTookOver(Event):
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlayerResumedControl(Event):
     player_id: str
 
 

@@ -19,6 +19,7 @@ from solar_varela.domain.state import MatchPhase, MatchState
 from solar_varela.domain.systems.accusation import AccusationSystem
 from solar_varela.domain.systems.affordances import AffordanceCalculator, Affordances
 from solar_varela.domain.systems.base import Decision, Handler, System
+from solar_varela.domain.systems.bots import BotSystem
 from solar_varela.domain.systems.lobby import LobbySystem
 from solar_varela.domain.systems.movement import MovementRules, MovementSystem
 from solar_varela.domain.systems.suggestion import SuggestionRules, SuggestionSystem
@@ -29,6 +30,8 @@ MEMBERSHIP_EXEMPT: tuple[type[cmd.Command], ...] = (
     cmd.CreateMatch,
     cmd.JoinLobby,
     cmd.TimeoutExpired,
+    cmd.TakeOverPlayer,
+    cmd.ResumeControl,
 )
 
 
@@ -67,10 +70,17 @@ class GameEngine:
 
     @staticmethod
     def _mark_present(d: Decision, command: cmd.Command) -> None:
-        """An away player returns to active by performing any action (GDD 3.9)."""
-        if isinstance(command, (*MEMBERSHIP_EXEMPT, cmd.ReturnFromAway)):
+        """An away player returns to active by performing any action (GDD 3.9).
+
+        A human acting on a seat a bot took over takes it back first.
+        """
+        if isinstance(command, MEMBERSHIP_EXEMPT):
             return
         state = d.state
+        if not command.by_bot and BotSystem.under_takeover(state, command.player_id):
+            d.emit(ev.PlayerResumedControl(player_id=command.player_id))
+        if isinstance(command, cmd.ReturnFromAway):
+            return
         if state.phase is MatchPhase.EM_ANDAMENTO and (
             state.status(command.player_id).state is PlayerState.AUSENTE
         ):
@@ -105,5 +115,6 @@ def build_engine() -> GameEngine:
         suggestions,
         accusations,
         TimeoutSystem(turns, suggestions, accusations),
+        BotSystem(),
     ]
     return GameEngine(systems, AffordanceCalculator(movement_rules, suggestion_rules))

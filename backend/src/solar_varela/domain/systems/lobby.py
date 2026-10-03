@@ -17,6 +17,7 @@ from solar_varela.domain.catalog import (
     SUSPECTS_BY_ID,
     WEAPON_IDS,
 )
+from solar_varela.domain.components import BotDifficulty
 from solar_varela.domain.errors import ErrorCode
 from solar_varela.domain.settings import RoomSettings
 from solar_varela.domain.state import MatchPhase
@@ -54,6 +55,8 @@ class LobbySystem(System):
             cmd.SetReady: self._set_ready,
             cmd.UpdateSettings: self._update_settings,
             cmd.StartMatch: self._start,
+            cmd.AddBot: self._add_bot,
+            cmd.RemoveBot: self._remove_bot,
         }
 
     # -- commands -----------------------------------------------------------
@@ -82,11 +85,12 @@ class LobbySystem(System):
         require_member(state, c.player_id)
         require_phase(state, MatchPhase.LOBBY)
         d.emit(ev.PlayerLeft(player_id=c.player_id))
-        remaining = state.players()
-        if not remaining:
+        humans = state.humans()
+        if not humans:
+            # Bots never keep a room alive on their own.
             d.emit(ev.MatchClosed(reason="empty"))
         elif state.host_id == c.player_id:
-            d.emit(ev.HostChanged(player_id=remaining[0].player_id))
+            d.emit(ev.HostChanged(player_id=humans[0].player_id))
 
     def _pick_suspect(self, d: Decision, c: cmd.PickSuspect) -> None:
         state = d.state
@@ -118,6 +122,43 @@ class LobbySystem(System):
             raise fail(ErrorCode.INVALID_SETTINGS, "Configuração desconhecida.")
         merged = RoomSettings.from_dict({**state.settings.to_dict(), **c.settings})
         d.emit(ev.SettingsUpdated(settings=merged.to_dict()))
+
+    def _add_bot(self, d: Decision, c: cmd.AddBot) -> None:
+        state = d.state
+        require_member(state, c.player_id)
+        require_phase(state, MatchPhase.LOBBY)
+        require_host(state, c.player_id)
+        try:
+            difficulty = BotDifficulty(c.difficulty)
+        except ValueError as exc:
+            raise fail(ErrorCode.NOT_ALLOWED, "Dificuldade desconhecida.") from exc
+        if len(state.players()) >= MAX_PLAYERS:
+            raise fail(ErrorCode.LOBBY_FULL, "A sala está cheia.")
+        free = [s.id for s in SUSPECTS if state.controller_of(s.id) is None]
+        if not free:
+            raise fail(ErrorCode.SUSPECT_TAKEN, "Não há suspeito livre para o bot.")
+        suspect_id = d.rng.choice(free)
+        bot_id = f"{d.rng.getrandbits(128):032x}"
+        name = f"Bot · {SUSPECTS_BY_ID[suspect_id].short_name}"
+        d.emit(
+            ev.BotJoined(
+                player_id=bot_id,
+                name=name[:NAME_MAX],
+                seat=state.next_seat,
+                difficulty=difficulty.value,
+            ),
+            ev.SuspectPicked(player_id=bot_id, suspect_id=suspect_id),
+            ev.ReadyChanged(player_id=bot_id, ready=True),
+        )
+
+    def _remove_bot(self, d: Decision, c: cmd.RemoveBot) -> None:
+        state = d.state
+        require_member(state, c.player_id)
+        require_phase(state, MatchPhase.LOBBY)
+        require_host(state, c.player_id)
+        if not state.has_player(c.bot_id) or not state.is_bot(c.bot_id):
+            raise fail(ErrorCode.NOT_ALLOWED, "Este jogador não é um bot.")
+        d.emit(ev.PlayerLeft(player_id=c.bot_id))
 
     def _start(self, d: Decision, c: cmd.StartMatch) -> None:
         state = d.state

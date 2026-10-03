@@ -13,6 +13,8 @@ from solar_varela.domain import events as ev
 from solar_varela.domain.board import room_pos
 from solar_varela.domain.catalog import ALL_CARD_IDS, SUSPECT_IDS, card_kind
 from solar_varela.domain.components import (
+    BotControl,
+    BotDifficulty,
     Card,
     CardLocation,
     CardPlace,
@@ -60,6 +62,9 @@ class StateEvolver:
     def _register_all(self) -> None:
         self.on(ev.MatchCreated, _match_created)
         self.on(ev.PlayerJoined, _player_joined)
+        self.on(ev.BotJoined, _bot_joined)
+        self.on(ev.BotTookOver, _bot_took_over)
+        self.on(ev.PlayerResumedControl, _player_resumed_control)
         self.on(ev.PlayerLeft, lambda s, e: s.world.destroy(s.player_entity(e.player_id)))
         self.on(ev.HostChanged, _host_changed)
         self.on(ev.SuspectPicked, _suspect_picked)
@@ -120,6 +125,27 @@ def _player_joined(state: MatchState, e: ev.PlayerJoined) -> None:
         SeenCards(),
     )
     state.next_seat = max(state.next_seat, e.seat + 1)
+
+
+def _bot_joined(state: MatchState, e: ev.BotJoined) -> None:
+    _player_joined(state, ev.PlayerJoined(player_id=e.player_id, name=e.name, seat=e.seat))
+    state.world.add(
+        state.player_entity(e.player_id), BotControl(difficulty=BotDifficulty(e.difficulty))
+    )
+
+
+def _bot_took_over(state: MatchState, e: ev.BotTookOver) -> None:
+    entity = state.player_entity(e.player_id)
+    state.world.add(entity, BotControl(difficulty=BotDifficulty.NORMAL, takeover=True))
+    status = state.status(e.player_id)
+    if status.state is PlayerState.AUSENTE:
+        # The bot keeps the seat in play, so its turns are no longer skipped.
+        status.state = PlayerState.ATIVO
+    status.consecutive_timeouts = 0
+
+
+def _player_resumed_control(state: MatchState, e: ev.PlayerResumedControl) -> None:
+    state.world.remove(state.player_entity(e.player_id), BotControl)
 
 
 def _host_changed(state: MatchState, e: ev.HostChanged) -> None:

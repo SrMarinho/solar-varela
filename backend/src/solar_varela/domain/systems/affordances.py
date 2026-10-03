@@ -80,7 +80,10 @@ class AffordanceCalculator:
 
     def _running(self, state: MatchState, player_id: str, a: Affordances) -> None:
         status = state.status(player_id)
-        a.can_return_from_away = status.state is PlayerState.AUSENTE
+        bot = state.bot_of(player_id)
+        a.can_return_from_away = status.state is PlayerState.AUSENTE or (
+            bot is not None and bot.takeover
+        )
         refutation = state.refutation
         if refutation is not None and refutation.refuter_id == player_id:
             a.must_show_card = ShowCardRequest(refutation.options, refutation.deadline)
