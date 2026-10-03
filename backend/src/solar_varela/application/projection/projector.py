@@ -1,0 +1,276 @@
+"""Builds a ``PlayerView`` per player (GDD 5.3, 7.2).
+
+Security rule: the full state never leaves the server. Everything here is filtered
+for the viewer; the leak tests in ``tests/application`` guard this module.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+
+from solar_varela.application.projection.log_formatter import LogContext, format_event
+from solar_varela.application.projection.view import (
+    AffordancesView,
+    BoardPosition,
+    BoardView,
+    EventView,
+    MeView,
+    OutcomeView,
+    PlayerView,
+    PublicPlayerView,
+    ReachableTarget,
+    RefutationView,
+    SeenCardView,
+    SettingsView,
+    ShowCardRequestView,
+    SolutionView,
+    TurnView,
+)
+from solar_varela.domain.board import Pos, coords, room_of
+from solar_varela.domain.catalog import RECONNECT_GRACE_SECONDS
+from solar_varela.domain.components import (
+    CardPlace,
+    KnownEnvelope,
+    Position,
+    SeenCards,
+    WeaponToken,
+)
+from solar_varela.domain.engine import GameEngine
+from solar_varela.domain.events import RecordedEvent
+from solar_varela.domain.state import MatchPhase, MatchState
+from solar_varela.domain.systems.accusation import envelope
+
+CONNECTED_WINDOW_SECONDS = 10
+
+
+def position_view(pos: Pos) -> BoardPosition:
+    room = room_of(pos)
+    if room is not None:
+        return BoardPosition(kind="room", room=room)
+    x, y = coords(pos)
+    return BoardPosition(kind="tile", x=x, y=y)
+
+
+def position_key(position: BoardPosition) -> Pos:
+    if position.kind == "room":
+        return f"@{position.room}"
+    return f"{position.x},{position.y}"
+
+
+def is_visible(record: RecordedEvent, viewer_id: str) -> bool:
+    audience = record.event.audience()
+    return audience is None or viewer_id in audience
+
+
+class Projector:
+    def __init__(self, engine: GameEngine) -> None:
+        self._engine = engine
+
+    def view(
+        self,
+        state: MatchState,
+        viewer_id: str,
+        code: str,
+        now: float,
+        last_seen: Mapping[str, float],
+    ) -> PlayerView:
+        return PlayerView(
+            match_id=state.match_id,
+            code=code,
+            version=state.version,
+            server_time=now,
+            phase=state.phase.value,
+            host_id=state.host_id,
+            settings=SettingsView(**state.settings.to_dict()),
+            turn_order=list(state.turn_order),
+            turn=self._turn(state),
+            me=self._me(state, viewer_id),
+            players=self._players(state, now, last_seen),
+            public_cards=sorted(state.cards_at(CardPlace.PUBLIC)),
+            board=self._board(state),
+            affordances=self._affordances(state, viewer_id),
+            refutation=self._refutation(state),
+            outcome=self._outcome(state),
+        )
+
+    def events(
+        self, state: MatchState, records: Iterable[RecordedEvent], viewer_id: str
+    ) -> list[EventView]:
+        ctx = LogContext(state, viewer_id)
+        views: list[EventView] = []
+        for record in records:
+            if not is_visible(record, viewer_id):
+                continue
+            audience = record.event.audience()
+            views.append(
+                EventView(
+                    version=record.version,
+                    at=record.at,
+                    type=record.event.type,
+                    data=_jsonable(record.event.payload()),
+                    private=audience is not None,
+                    text=format_event(record.event, ctx),
+                )
+            )
+        return views
+
+    # ----------------------------------------------------------------------
+    @staticmethod
+    def _turn(state: MatchState) -> TurnView | None:
+        turn = state.turn
+        if turn is None:
+            return None
+        return TurnView(
+            active_player_id=turn.active_player_id,
+            number=turn.number,
+            state=turn.state.value,
+            deadline=turn.deadline,
+            accusation_deadline=turn.accusation_deadline,
+            dice=list(turn.dice) if turn.dice else None,
+            started_in_room=turn.started_in_room,
+        )
+
+    @staticmethod
+    def _me(state: MatchState, viewer_id: str) -> MeView:
+        entity = state.player_entity(viewer_id)
+        info = state.player(viewer_id)
+        seat = state.lobby_seat(viewer_id)
+        status = state.status(viewer_id)
+        seen = state.world.get(entity, SeenCards)
+        known = state.world.try_get(entity, KnownEnvelope)
+        solution: SolutionView | None = None
+        if known is not None:
+            solution = SolutionView(
+                suspect_id=known.suspect_id, weapon_id=known.weapon_id, room_id=known.room_id
+            )
+        return MeView(
+            player_id=viewer_id,
+            name=info.name,
+            suspect_id=seat.suspect_id,
+            status=status.state.value,
+            is_host=state.host_id == viewer_id,
+            ready=seat.ready,
+            hand=sorted(state.hand(viewer_id)),
+            seen_cards=[
+                SeenCardView(card_id=card, from_player_id=giver, turn=turn)
+                for card, giver, turn in seen.entries
+            ],
+            envelope=solution,
+        )
+
+    @staticmethod
+    def _players(
+        state: MatchState, now: float, last_seen: Mapping[str, float]
+    ) -> list[PublicPlayerView]:
+        result: list[PublicPlayerView] = []
+        started = state.phase is not MatchPhase.LOBBY
+        for info in state.players():
+            seat = state.lobby_seat(info.player_id)
+            status = state.status(info.player_id)
+            idle = now - last_seen.get(info.player_id, now)
+            if idle <= CONNECTED_WINDOW_SECONDS:
+                connection = "conectado"
+            elif idle <= RECONNECT_GRACE_SECONDS:
+                connection = "reconectando"
+            else:
+                connection = "desconectado"
+            result.append(
+                PublicPlayerView(
+                    player_id=info.player_id,
+                    name=info.name,
+                    seat=info.seat,
+                    suspect_id=seat.suspect_id,
+                    ready=seat.ready,
+                    is_host=state.host_id == info.player_id,
+                    status=status.state.value,
+                    connection=connection,
+                    hand_size=len(state.hand(info.player_id)) if started else 0,
+                    has_accused=status.has_accused,
+                )
+            )
+        return result
+
+    @staticmethod
+    def _board(state: MatchState) -> BoardView | None:
+        if state.phase is MatchPhase.LOBBY or state.phase is MatchPhase.ENCERRADA:
+            return None
+        pawns = {sid: position_view(pos) for sid, pos in state.pawn_positions().items()}
+        weapons = {
+            token.weapon_id: position_view(pos.pos)
+            for _, token, pos in state.world.query2(WeaponToken, Position)
+        }
+        return BoardView(pawns=pawns, weapons=weapons)
+
+    def _affordances(self, state: MatchState, viewer_id: str) -> AffordancesView:
+        a = self._engine.affordances(state, viewer_id)
+        reachable = None
+        if a.reachable is not None:
+            reachable = [
+                ReachableTarget(to=position_view(dest), path=[position_view(p) for p in path])
+                for dest, path in sorted(a.reachable.items())
+            ]
+        must_show = None
+        if a.must_show_card is not None:
+            must_show = ShowCardRequestView(
+                options=list(a.must_show_card.options), deadline=a.must_show_card.deadline
+            )
+        return AffordancesView(
+            can_roll=a.can_roll,
+            can_use_passage=a.can_use_passage,
+            can_stay=a.can_stay,
+            reachable=reachable,
+            can_suggest=a.can_suggest,
+            suggestion_room=a.suggestion_room,
+            can_accuse=a.can_accuse,
+            can_cancel_accusation=a.can_cancel_accusation,
+            can_confirm_accusation=a.can_confirm_accusation,
+            can_end_turn=a.can_end_turn,
+            must_show_card=must_show,
+            can_return_from_away=a.can_return_from_away,
+            can_pick_suspect=a.can_pick_suspect,
+            can_set_ready=a.can_set_ready,
+            can_update_settings=a.can_update_settings,
+            can_start=a.can_start,
+            reasons=dict(a.reasons),
+        )
+
+    @staticmethod
+    def _refutation(state: MatchState) -> RefutationView | None:
+        r = state.refutation
+        if r is None:
+            return None
+        # Public part only: options stay in the refuter's affordances.
+        return RefutationView(
+            suggester_id=r.suggester_id,
+            refuter_id=r.refuter_id,
+            suspect_id=r.suspect_id,
+            weapon_id=r.weapon_id,
+            room_id=r.room_id,
+            deadline=r.deadline,
+        )
+
+    @staticmethod
+    def _outcome(state: MatchState) -> OutcomeView | None:
+        if state.outcome is None:
+            return None
+        solution = None
+        if state.phase is MatchPhase.FINALIZADA:
+            s, w, r = envelope(state)
+            solution = SolutionView(suspect_id=s, weapon_id=w, room_id=r)
+        return OutcomeView(
+            winner_id=state.outcome.winner_id, reason=state.outcome.reason, envelope=solution
+        )
+
+
+def _jsonable(value: object) -> dict[str, object]:
+    def convert(item: object) -> object:
+        if isinstance(item, tuple | list):
+            return [convert(i) for i in item]
+        if isinstance(item, dict):
+            return {k: convert(v) for k, v in item.items()}
+        return item
+
+    result = convert(value)
+    if not isinstance(result, dict):
+        raise TypeError("event payload must be a mapping")
+    return result

@@ -1,0 +1,2338 @@
+{
+  "components": {
+    "schemas": {
+      "AffordancesView": {
+        "properties": {
+          "can_accuse": {
+            "title": "Can Accuse",
+            "type": "boolean"
+          },
+          "can_cancel_accusation": {
+            "title": "Can Cancel Accusation",
+            "type": "boolean"
+          },
+          "can_confirm_accusation": {
+            "title": "Can Confirm Accusation",
+            "type": "boolean"
+          },
+          "can_end_turn": {
+            "title": "Can End Turn",
+            "type": "boolean"
+          },
+          "can_pick_suspect": {
+            "title": "Can Pick Suspect",
+            "type": "boolean"
+          },
+          "can_return_from_away": {
+            "title": "Can Return From Away",
+            "type": "boolean"
+          },
+          "can_roll": {
+            "title": "Can Roll",
+            "type": "boolean"
+          },
+          "can_set_ready": {
+            "title": "Can Set Ready",
+            "type": "boolean"
+          },
+          "can_start": {
+            "title": "Can Start",
+            "type": "boolean"
+          },
+          "can_stay": {
+            "title": "Can Stay",
+            "type": "boolean"
+          },
+          "can_suggest": {
+            "title": "Can Suggest",
+            "type": "boolean"
+          },
+          "can_update_settings": {
+            "title": "Can Update Settings",
+            "type": "boolean"
+          },
+          "can_use_passage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Use Passage"
+          },
+          "must_show_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShowCardRequestView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReachableTarget"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reachable"
+          },
+          "reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "object"
+          },
+          "suggestion_room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion Room"
+          }
+        },
+        "required": [
+          "can_roll",
+          "can_use_passage",
+          "can_stay",
+          "reachable",
+          "can_suggest",
+          "suggestion_room",
+          "can_accuse",
+          "can_cancel_accusation",
+          "can_confirm_accusation",
+          "can_end_turn",
+          "must_show_card",
+          "can_return_from_away",
+          "can_pick_suspect",
+          "can_set_ready",
+          "can_update_settings",
+          "can_start",
+          "reasons"
+        ],
+        "title": "AffordancesView",
+        "type": "object"
+      },
+      "BoardOut": {
+        "properties": {
+          "doors": {
+            "items": {
+              "$ref": "#/components/schemas/DoorOut"
+            },
+            "title": "Doors",
+            "type": "array"
+          },
+          "hall": {
+            "$ref": "#/components/schemas/RectOut"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "rooms": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RectOut"
+            },
+            "title": "Rooms",
+            "type": "object"
+          },
+          "starts": {
+            "additionalProperties": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Starts",
+            "type": "object"
+          },
+          "tiles": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Tiles",
+            "type": "array"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "tiles",
+          "hall",
+          "rooms",
+          "doors",
+          "starts"
+        ],
+        "title": "BoardOut",
+        "type": "object"
+      },
+      "BoardPosition": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "tile",
+              "room"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "BoardPosition",
+        "type": "object"
+      },
+      "BoardView": {
+        "properties": {
+          "pawns": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BoardPosition"
+            },
+            "title": "Pawns",
+            "type": "object"
+          },
+          "weapons": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BoardPosition"
+            },
+            "title": "Weapons",
+            "type": "object"
+          }
+        },
+        "required": [
+          "pawns",
+          "weapons"
+        ],
+        "title": "BoardView",
+        "type": "object"
+      },
+      "CancelAccusationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "CancelAccusation",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "CancelAccusationIn",
+        "type": "object"
+      },
+      "CatalogOut": {
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/BoardOut"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomOut"
+            },
+            "title": "Rooms",
+            "type": "array"
+          },
+          "suspects": {
+            "items": {
+              "$ref": "#/components/schemas/SuspectOut"
+            },
+            "title": "Suspects",
+            "type": "array"
+          },
+          "weapons": {
+            "items": {
+              "$ref": "#/components/schemas/NamedOut"
+            },
+            "title": "Weapons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "suspects",
+          "weapons",
+          "rooms",
+          "board",
+          "min_players",
+          "max_players"
+        ],
+        "title": "CatalogOut",
+        "type": "object"
+      },
+      "CellMark": {
+        "additionalProperties": false,
+        "properties": {
+          "auto": {
+            "default": false,
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "mark": {
+            "enum": [
+              "vazio",
+              "nao_tem",
+              "tem",
+              "talvez"
+            ],
+            "title": "Mark",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mark"
+        ],
+        "title": "CellMark",
+        "type": "object"
+      },
+      "CommandEnvelope": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /matches/{id}/commands`` (GDD 5.1).",
+        "properties": {
+          "client_seq": {
+            "maximum": 2147483648.0,
+            "minimum": 1.0,
+            "title": "Client Seq",
+            "type": "integer"
+          },
+          "command": {
+            "discriminator": {
+              "mapping": {
+                "CancelAccusation": "#/components/schemas/CancelAccusationIn",
+                "ConfirmAccusation": "#/components/schemas/ConfirmAccusationIn",
+                "EndTurn": "#/components/schemas/EndTurnIn",
+                "LeaveMatch": "#/components/schemas/LeaveMatchIn",
+                "MakeSuggestion": "#/components/schemas/MakeSuggestionIn",
+                "MoveTo": "#/components/schemas/MoveToIn",
+                "OpenAccusation": "#/components/schemas/OpenAccusationIn",
+                "PickSuspect": "#/components/schemas/PickSuspectIn",
+                "ReturnFromAway": "#/components/schemas/ReturnFromAwayIn",
+                "RollDice": "#/components/schemas/RollDiceIn",
+                "SetReady": "#/components/schemas/SetReadyIn",
+                "ShowCard": "#/components/schemas/ShowCardIn",
+                "StartMatch": "#/components/schemas/StartMatchIn",
+                "StayInRoom": "#/components/schemas/StayInRoomIn",
+                "UpdateSettings": "#/components/schemas/UpdateSettingsIn",
+                "UseSecretPassage": "#/components/schemas/UseSecretPassageIn"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PickSuspectIn"
+              },
+              {
+                "$ref": "#/components/schemas/SetReadyIn"
+              },
+              {
+                "$ref": "#/components/schemas/UpdateSettingsIn"
+              },
+              {
+                "$ref": "#/components/schemas/LeaveMatchIn"
+              },
+              {
+                "$ref": "#/components/schemas/StartMatchIn"
+              },
+              {
+                "$ref": "#/components/schemas/RollDiceIn"
+              },
+              {
+                "$ref": "#/components/schemas/MoveToIn"
+              },
+              {
+                "$ref": "#/components/schemas/UseSecretPassageIn"
+              },
+              {
+                "$ref": "#/components/schemas/StayInRoomIn"
+              },
+              {
+                "$ref": "#/components/schemas/MakeSuggestionIn"
+              },
+              {
+                "$ref": "#/components/schemas/ShowCardIn"
+              },
+              {
+                "$ref": "#/components/schemas/OpenAccusationIn"
+              },
+              {
+                "$ref": "#/components/schemas/ConfirmAccusationIn"
+              },
+              {
+                "$ref": "#/components/schemas/CancelAccusationIn"
+              },
+              {
+                "$ref": "#/components/schemas/EndTurnIn"
+              },
+              {
+                "$ref": "#/components/schemas/ReturnFromAwayIn"
+              }
+            ],
+            "title": "Command"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          }
+        },
+        "required": [
+          "command",
+          "client_seq"
+        ],
+        "title": "CommandEnvelope",
+        "type": "object"
+      },
+      "ConfirmAccusationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "room_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Room Id",
+            "type": "string"
+          },
+          "suspect_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Suspect Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ConfirmAccusation",
+            "title": "Type",
+            "type": "string"
+          },
+          "weapon_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Weapon Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "suspect_id",
+          "weapon_id",
+          "room_id"
+        ],
+        "title": "ConfirmAccusationIn",
+        "type": "object"
+      },
+      "CreateMatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SettingsPatch"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CreateMatchIn",
+        "type": "object"
+      },
+      "CredentialsOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "match_id",
+          "code",
+          "player_id",
+          "token"
+        ],
+        "title": "CredentialsOut",
+        "type": "object"
+      },
+      "DoorOut": {
+        "properties": {
+          "room": {
+            "title": "Room",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "room",
+          "x",
+          "y"
+        ],
+        "title": "DoorOut",
+        "type": "object"
+      },
+      "EndTurnIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "EndTurn",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EndTurnIn",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "reason"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "EventView": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "at",
+          "type",
+          "data",
+          "private",
+          "text"
+        ],
+        "title": "EventView",
+        "type": "object"
+      },
+      "JoinMatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 6,
+            "minLength": 6,
+            "pattern": "^[A-Za-z0-9]{6}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "JoinMatchIn",
+        "type": "object"
+      },
+      "LeaveMatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "LeaveMatch",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "LeaveMatchIn",
+        "type": "object"
+      },
+      "MakeSuggestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "suspect_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Suspect Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "MakeSuggestion",
+            "title": "Type",
+            "type": "string"
+          },
+          "weapon_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Weapon Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "suspect_id",
+          "weapon_id"
+        ],
+        "title": "MakeSuggestionIn",
+        "type": "object"
+      },
+      "MeView": {
+        "properties": {
+          "envelope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolutionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hand": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hand",
+            "type": "array"
+          },
+          "is_host": {
+            "title": "Is Host",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "seen_cards": {
+            "items": {
+              "$ref": "#/components/schemas/SeenCardView"
+            },
+            "title": "Seen Cards",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suspect_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspect Id"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "suspect_id",
+          "status",
+          "is_host",
+          "ready",
+          "hand",
+          "seen_cards",
+          "envelope"
+        ],
+        "title": "MeView",
+        "type": "object"
+      },
+      "MoveToIn": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "items": {
+              "maxLength": 24,
+              "minLength": 2,
+              "pattern": "^(@[a-z_]+|\\d{1,2},\\d{1,2})$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Path",
+            "type": "array"
+          },
+          "type": {
+            "const": "MoveTo",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "path"
+        ],
+        "title": "MoveToIn",
+        "type": "object"
+      },
+      "NamedOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedOut",
+        "type": "object"
+      },
+      "NotebookData": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_mark": {
+            "default": true,
+            "title": "Auto Mark",
+            "type": "boolean"
+          },
+          "general_notes": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "General Notes",
+            "type": "string"
+          },
+          "marks": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/CellMark"
+              },
+              "propertyNames": {
+                "maxLength": 64,
+                "minLength": 1
+              },
+              "type": "object"
+            },
+            "title": "Marks",
+            "type": "object"
+          },
+          "notes": {
+            "additionalProperties": {
+              "maxLength": 280,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "object"
+          }
+        },
+        "title": "NotebookData",
+        "type": "object"
+      },
+      "OpenAccusationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "OpenAccusation",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "OpenAccusationIn",
+        "type": "object"
+      },
+      "OutcomeView": {
+        "properties": {
+          "envelope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolutionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "winner_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Id"
+          }
+        },
+        "required": [
+          "winner_id",
+          "reason",
+          "envelope"
+        ],
+        "title": "OutcomeView",
+        "type": "object"
+      },
+      "PickSuspectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "suspect_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspect Id"
+          },
+          "type": {
+            "const": "PickSuspect",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "suspect_id"
+        ],
+        "title": "PickSuspectIn",
+        "type": "object"
+      },
+      "PlayerView": {
+        "properties": {
+          "affordances": {
+            "$ref": "#/components/schemas/AffordancesView"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoardView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "host_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Id"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "string"
+          },
+          "me": {
+            "$ref": "#/components/schemas/MeView"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPlayerView"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "public_cards": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Public Cards",
+            "type": "array"
+          },
+          "refutation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefutationView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "server_time": {
+            "title": "Server Time",
+            "type": "number"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SettingsView"
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurnView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "turn_order": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Turn Order",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "match_id",
+          "code",
+          "version",
+          "server_time",
+          "phase",
+          "host_id",
+          "settings",
+          "turn_order",
+          "turn",
+          "me",
+          "players",
+          "public_cards",
+          "board",
+          "affordances",
+          "refutation",
+          "outcome"
+        ],
+        "title": "PlayerView",
+        "type": "object"
+      },
+      "PublicPlayerView": {
+        "properties": {
+          "connection": {
+            "enum": [
+              "conectado",
+              "reconectando",
+              "desconectado"
+            ],
+            "title": "Connection",
+            "type": "string"
+          },
+          "hand_size": {
+            "title": "Hand Size",
+            "type": "integer"
+          },
+          "has_accused": {
+            "title": "Has Accused",
+            "type": "boolean"
+          },
+          "is_host": {
+            "title": "Is Host",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "seat": {
+            "title": "Seat",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suspect_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspect Id"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "seat",
+          "suspect_id",
+          "ready",
+          "is_host",
+          "status",
+          "connection",
+          "hand_size",
+          "has_accused"
+        ],
+        "title": "PublicPlayerView",
+        "type": "object"
+      },
+      "ReachableTarget": {
+        "properties": {
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/BoardPosition"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "to": {
+            "$ref": "#/components/schemas/BoardPosition"
+          }
+        },
+        "required": [
+          "to",
+          "path"
+        ],
+        "title": "ReachableTarget",
+        "type": "object"
+      },
+      "RectOut": {
+        "properties": {
+          "h": {
+            "title": "H",
+            "type": "integer"
+          },
+          "w": {
+            "title": "W",
+            "type": "integer"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "RectOut",
+        "type": "object"
+      },
+      "RefutationView": {
+        "properties": {
+          "deadline": {
+            "title": "Deadline",
+            "type": "number"
+          },
+          "refuter_id": {
+            "title": "Refuter Id",
+            "type": "string"
+          },
+          "room_id": {
+            "title": "Room Id",
+            "type": "string"
+          },
+          "suggester_id": {
+            "title": "Suggester Id",
+            "type": "string"
+          },
+          "suspect_id": {
+            "title": "Suspect Id",
+            "type": "string"
+          },
+          "weapon_id": {
+            "title": "Weapon Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggester_id",
+          "refuter_id",
+          "suspect_id",
+          "weapon_id",
+          "room_id",
+          "deadline"
+        ],
+        "title": "RefutationView",
+        "type": "object"
+      },
+      "ReturnFromAwayIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "ReturnFromAway",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ReturnFromAwayIn",
+        "type": "object"
+      },
+      "RollDiceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "RollDice",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "RollDiceIn",
+        "type": "object"
+      },
+      "RoomOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "secret_passage_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Passage To"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "secret_passage_to"
+        ],
+        "title": "RoomOut",
+        "type": "object"
+      },
+      "SeenCardView": {
+        "properties": {
+          "card_id": {
+            "title": "Card Id",
+            "type": "string"
+          },
+          "from_player_id": {
+            "title": "From Player Id",
+            "type": "string"
+          },
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "from_player_id",
+          "turn"
+        ],
+        "title": "SeenCardView",
+        "type": "object"
+      },
+      "SetReadyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "SetReady",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ready"
+        ],
+        "title": "SetReadyIn",
+        "type": "object"
+      },
+      "SettingsPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_refute_single": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Refute Single"
+          },
+          "last_standing_wins": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Standing Wins"
+          },
+          "public_failed_accusation": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Failed Accusation"
+          },
+          "refute_timer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refute Timer"
+          },
+          "turn_timer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Timer"
+          }
+        },
+        "title": "SettingsPatch",
+        "type": "object"
+      },
+      "SettingsView": {
+        "properties": {
+          "auto_refute_single": {
+            "title": "Auto Refute Single",
+            "type": "boolean"
+          },
+          "last_standing_wins": {
+            "title": "Last Standing Wins",
+            "type": "boolean"
+          },
+          "public_failed_accusation": {
+            "title": "Public Failed Accusation",
+            "type": "boolean"
+          },
+          "refute_timer": {
+            "title": "Refute Timer",
+            "type": "integer"
+          },
+          "turn_timer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Timer"
+          }
+        },
+        "required": [
+          "turn_timer",
+          "refute_timer",
+          "auto_refute_single",
+          "public_failed_accusation",
+          "last_standing_wins"
+        ],
+        "title": "SettingsView",
+        "type": "object"
+      },
+      "ShowCardIn": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ShowCard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "card_id"
+        ],
+        "title": "ShowCardIn",
+        "type": "object"
+      },
+      "ShowCardRequestView": {
+        "properties": {
+          "deadline": {
+            "title": "Deadline",
+            "type": "number"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "options",
+          "deadline"
+        ],
+        "title": "ShowCardRequestView",
+        "type": "object"
+      },
+      "SolutionView": {
+        "properties": {
+          "room_id": {
+            "title": "Room Id",
+            "type": "string"
+          },
+          "suspect_id": {
+            "title": "Suspect Id",
+            "type": "string"
+          },
+          "weapon_id": {
+            "title": "Weapon Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suspect_id",
+          "weapon_id",
+          "room_id"
+        ],
+        "title": "SolutionView",
+        "type": "object"
+      },
+      "StartMatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "StartMatch",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "StartMatchIn",
+        "type": "object"
+      },
+      "StayInRoomIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "StayInRoom",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "StayInRoomIn",
+        "type": "object"
+      },
+      "SuspectOut": {
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "short_name",
+          "color",
+          "icon",
+          "start"
+        ],
+        "title": "SuspectOut",
+        "type": "object"
+      },
+      "TurnView": {
+        "properties": {
+          "accusation_deadline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accusation Deadline"
+          },
+          "active_player_id": {
+            "title": "Active Player Id",
+            "type": "string"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "dice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "started_in_room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started In Room"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "active_player_id",
+          "number",
+          "state",
+          "deadline",
+          "accusation_deadline",
+          "dice",
+          "started_in_room"
+        ],
+        "title": "TurnView",
+        "type": "object"
+      },
+      "UpdateSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/SettingsPatch"
+          },
+          "type": {
+            "const": "UpdateSettings",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "settings"
+        ],
+        "title": "UpdateSettingsIn",
+        "type": "object"
+      },
+      "UseSecretPassageIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "UseSecretPassage",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "UseSecretPassageIn",
+        "type": "object"
+      },
+      "ViewUpdate": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventView"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "view": {
+            "$ref": "#/components/schemas/PlayerView"
+          }
+        },
+        "required": [
+          "view",
+          "events"
+        ],
+        "title": "ViewUpdate",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Token recebido ao criar/entrar",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "O Caso do Solar Varela",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/catalog": {
+      "get": {
+        "operationId": "catalog_api_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalog",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Api Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/matches": {
+      "post": {
+        "operationId": "create_match_api_matches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Create Match",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/join": {
+      "post": {
+        "operationId": "join_match_api_matches_join_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinMatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Join Match",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{match_id}/commands": {
+      "post": {
+        "operationId": "submit_command_api_matches__match_id__commands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Match Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483648,
+              "minimum": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandEnvelope"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewUpdate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "204": {
+            "description": "Saiu da partida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit Command",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{match_id}/notebook": {
+      "get": {
+        "operationId": "get_notebook_api_matches__match_id__notebook_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotebookData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Notebook",
+        "tags": [
+          "matches"
+        ]
+      },
+      "put": {
+        "operationId": "save_notebook_api_matches__match_id__notebook_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotebookData"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotebookData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Notebook",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{match_id}/view": {
+      "get": {
+        "operationId": "get_view_api_matches__match_id__view_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Match Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483648,
+              "minimum": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewUpdate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "204": {
+            "description": "Sem mudanças desde a versão informada"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get View",
+        "tags": [
+          "matches"
+        ]
+      }
+    }
+  }
+}

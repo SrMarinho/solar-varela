@@ -31,3 +31,8 @@ Thumbs.db
 
 # Godot
 clients/godot/.godot/
+
+# Local Postgres cluster (dev)
+backend/.pgdata/
+backend/.pgpass
+backend/pg.log

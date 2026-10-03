@@ -56,7 +56,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "S", "SIM", "RUF", "PL", "ASYNC"]
-ignore = ["PLR0911", "PLR0913", "PLR2004", "RUF001", "RUF002", "RUF003"]
+ignore = ["N818", "PLR0911", "PLR0913", "PLR0917", "PLR2004", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S311", "PLR0915", "B018", "PLC0415"]

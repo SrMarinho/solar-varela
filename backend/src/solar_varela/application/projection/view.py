@@ -1,0 +1,156 @@
+"""Per-player view model (GDD 7.2). This is the only shape clients ever receive."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+
+class ViewModel(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+
+class BoardPosition(ViewModel):
+    kind: Literal["tile", "room"]
+    x: int | None = None
+    y: int | None = None
+    room: str | None = None
+
+
+class ReachableTarget(ViewModel):
+    to: BoardPosition
+    path: list[BoardPosition]
+
+
+class ShowCardRequestView(ViewModel):
+    options: list[str]
+    deadline: float
+
+
+class AffordancesView(ViewModel):
+    can_roll: bool
+    can_use_passage: str | None
+    can_stay: bool
+    reachable: list[ReachableTarget] | None
+    can_suggest: bool
+    suggestion_room: str | None
+    can_accuse: bool
+    can_cancel_accusation: bool
+    can_confirm_accusation: bool
+    can_end_turn: bool
+    must_show_card: ShowCardRequestView | None
+    can_return_from_away: bool
+    can_pick_suspect: bool
+    can_set_ready: bool
+    can_update_settings: bool
+    can_start: bool
+    reasons: dict[str, str]
+
+
+class SolutionView(ViewModel):
+    suspect_id: str
+    weapon_id: str
+    room_id: str
+
+
+class SeenCardView(ViewModel):
+    card_id: str
+    from_player_id: str
+    turn: int
+
+
+class MeView(ViewModel):
+    player_id: str
+    name: str
+    suspect_id: str | None
+    status: str
+    is_host: bool
+    ready: bool
+    hand: list[str]
+    seen_cards: list[SeenCardView]
+    envelope: SolutionView | None
+
+
+class PublicPlayerView(ViewModel):
+    player_id: str
+    name: str
+    seat: int
+    suspect_id: str | None
+    ready: bool
+    is_host: bool
+    status: str
+    connection: Literal["conectado", "reconectando", "desconectado"]
+    hand_size: int
+    has_accused: bool
+
+
+class TurnView(ViewModel):
+    active_player_id: str
+    number: int
+    state: str
+    deadline: float | None
+    accusation_deadline: float | None
+    dice: list[int] | None
+    started_in_room: str | None
+
+
+class RefutationView(ViewModel):
+    suggester_id: str
+    refuter_id: str
+    suspect_id: str
+    weapon_id: str
+    room_id: str
+    deadline: float
+
+
+class OutcomeView(ViewModel):
+    winner_id: str | None
+    reason: str
+    envelope: SolutionView | None
+
+
+class SettingsView(ViewModel):
+    turn_timer: int | None
+    refute_timer: int
+    auto_refute_single: bool
+    public_failed_accusation: bool
+    last_standing_wins: bool
+
+
+class BoardView(ViewModel):
+    pawns: dict[str, BoardPosition]
+    weapons: dict[str, BoardPosition]
+
+
+class EventView(ViewModel):
+    version: int
+    at: float
+    type: str
+    data: dict[str, Any]
+    private: bool
+    text: str | None
+
+
+class PlayerView(ViewModel):
+    match_id: str
+    code: str
+    version: int
+    server_time: float
+    phase: str
+    host_id: str | None
+    settings: SettingsView
+    turn_order: list[str]
+    turn: TurnView | None
+    me: MeView
+    players: list[PublicPlayerView]
+    public_cards: list[str]
+    board: BoardView | None
+    affordances: AffordancesView
+    refutation: RefutationView | None
+    outcome: OutcomeView | None
+
+
+class ViewUpdate(ViewModel):
+    view: PlayerView
+    events: list[EventView]
