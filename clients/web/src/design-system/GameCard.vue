@@ -13,6 +13,8 @@ const props = withDefaults(
     interactive?: boolean
     /** Notebook hint shown in pickers (✗ / ✓ / ?) without blocking the choice. */
     hint?: 'nao_tem' | 'tem' | 'talvez' | null
+    /** Prefer the ambient illustration when the card has one. */
+    scene?: boolean
   }>(),
   { size: 'md' },
 )
@@ -20,6 +22,8 @@ defineEmits<{ select: [string] }>()
 
 const catalog = useCatalogStore()
 const card = computed(() => catalog.card(props.cardId))
+const art = computed(() => (props.scene && card.value.sceneImage) || card.value.image)
+const sceneArt = computed(() => props.scene && !!card.value.sceneImage)
 const sealIcon = computed(() => `/assets/ui/cards/seal-${card.value.kind}-dark.svg`)
 const hintLabel = computed(() =>
   props.hint === 'nao_tem'
@@ -53,7 +57,13 @@ const hintLabel = computed(() =>
     @click="interactive && !disabled && $emit('select', cardId)"
   >
     <div class="card__art">
-      <img :src="card.image" :alt="''" loading="lazy" draggable="false" />
+      <img
+        :class="{ 'is-scene': sceneArt }"
+        :src="art"
+        :alt="''"
+        loading="lazy"
+        draggable="false"
+      />
     </div>
     <div class="card__body">
       <span class="card__name">{{ card.kind === 'suspect' ? card.shortName : card.name }}</span>
@@ -121,7 +131,7 @@ const hintLabel = computed(() =>
   object-fit: cover;
   object-position: center 20%;
 }
-.card--weapon .card__art img {
+.card--weapon .card__art img:not(.is-scene) {
   object-fit: contain;
   object-position: center;
   padding: 10%;

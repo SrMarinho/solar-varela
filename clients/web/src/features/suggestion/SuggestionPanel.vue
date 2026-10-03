@@ -142,10 +142,12 @@ async function confirm() {
 }
 .pick-title {
   margin: var(--space-4) 0 var(--space-2);
+  text-align: center;
 }
 .options {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-3);
 }
 </style>

@@ -10,6 +10,8 @@ export interface CardInfo {
   name: string
   shortName: string
   image: string
+  /** Ambient illustration, used where a card is shown large (e.g. a revealed clue). */
+  sceneImage?: string
   color?: string
 }
 
@@ -57,6 +59,7 @@ export const useCatalogStore = defineStore('catalog', () => {
         name: w.name,
         shortName: w.name,
         image: assetUrl(`weapons/token-${w.id}.webp`),
+        sceneImage: assetUrl(`weapons/${w.id}.webp`),
       })),
       ...c.rooms.map((r) => ({
         id: r.id,
