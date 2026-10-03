@@ -131,18 +131,6 @@ function cellLabel(card: CardInfo) {
       <span><b class="mark--tem">✓</b> No envelope</span>
       <span><b class="mark--talvez">?</b> Suspeita</span>
     </div>
-
-    <label class="notes">
-      <span class="label muted">Suas notas</span>
-      <textarea
-        class="mono"
-        maxlength="2000"
-        rows="4"
-        :value="notebook.generalNotes"
-        placeholder="Henrique foi visto perto da biblioteca…"
-        @input="notebook.setGeneralNotes(($event.target as HTMLTextAreaElement).value)"
-      />
-    </label>
   </section>
 </template>
 
@@ -267,18 +255,5 @@ function cellLabel(card: CardInfo) {
   display: flex;
   gap: var(--space-4);
   color: var(--text-muted);
-}
-.notes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.notes textarea {
-  resize: vertical;
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font-size: 13px;
 }
 </style>
