@@ -45,6 +45,13 @@ def _verb(ctx: LogContext, player_id: str, mine: str, theirs: str) -> str:
     return mine if player_id == ctx.viewer_id else theirs
 
 
+def _auto_shown(e: ev.CardRevealed, c: LogContext) -> str:
+    shown = f"{card_name(e.card_id)} foi mostrada automaticamente a {c.whom(e.suggester_id)}"
+    if e.reason == "single":
+        return f"{shown}: era sua única carta possível."
+    return f"Tempo esgotado: {shown}."
+
+
 _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ev.PlayerJoined: lambda e, c: (
         f"{c.who(e.player_id)} {_verb(c, e.player_id, 'entrou', 'entrou')} na sala."
@@ -98,12 +105,9 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
         f"{c.who(e.refuter_id)} lhe mostrou: {card_name(e.card_id)}."
         + (" (escolha automática)" if e.automatic else "")
         if e.suggester_id == c.viewer_id
-        else (
-            f"Tempo esgotado: {card_name(e.card_id)} foi mostrada automaticamente "
-            f"a {c.whom(e.suggester_id)}."
-            if e.automatic
-            else f"Você mostrou {card_name(e.card_id)} a {c.whom(e.suggester_id)}."
-        )
+        else _auto_shown(e, c)
+        if e.automatic
+        else f"Você mostrou {card_name(e.card_id)} a {c.whom(e.suggester_id)}."
     ),
     ev.CardShown: lambda e, c: (
         None

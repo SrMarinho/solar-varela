@@ -95,7 +95,7 @@ class SuggestionSystem(System):
                 d.emit(ev.PlayerCouldNotRefute(player_id=candidate))
                 continue
             if len(matches) == 1 and state.settings.auto_refute_single:
-                self.reveal(d, candidate, matches[0], automatic=True)
+                self.reveal(d, candidate, matches[0], automatic=True, reason="single")
                 return
             d.emit(
                 ev.RefutationRequested(
@@ -123,7 +123,9 @@ class SuggestionSystem(System):
             raise fail(ErrorCode.INVALID_CARD, "Essa carta não refuta o palpite.")
         self.reveal(d, c.player_id, c.card_id, automatic=False)
 
-    def reveal(self, d: Decision, refuter: str, card_id: str, *, automatic: bool) -> None:
+    def reveal(
+        self, d: Decision, refuter: str, card_id: str, *, automatic: bool, reason: str = ""
+    ) -> None:
         turn = d.state.turn
         assert turn is not None
         suggester = turn.active_player_id
@@ -134,6 +136,7 @@ class SuggestionSystem(System):
                 suggester_id=suggester,
                 turn=turn.number,
                 automatic=automatic,
+                reason=reason,
             ),
             ev.CardShown(refuter_id=refuter, suggester_id=suggester),
         )
@@ -154,4 +157,4 @@ class SuggestionSystem(System):
         refutation = d.state.refutation
         assert refutation is not None
         card = d.rng.choice(sorted(refutation.options))
-        self.reveal(d, refutation.refuter_id, card, automatic=True)
+        self.reveal(d, refutation.refuter_id, card, automatic=True, reason="timeout")

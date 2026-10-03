@@ -271,6 +271,8 @@ class CardRevealed(Event):
     suggester_id: str
     turn: int
     automatic: bool = False
+    # Why it was automatic: "single" (only one matching card) or "timeout".
+    reason: str = ""
 
     def audience(self) -> Audience:
         return frozenset({self.refuter_id, self.suggester_id})
