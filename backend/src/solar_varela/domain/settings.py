@@ -1,0 +1,33 @@
+"""Room settings chosen by the host (GDD 10.2)."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from solar_varela.domain.errors import DomainError, ErrorCode
+
+TURN_TIMER_OPTIONS: tuple[int | None, ...] = (60, 90, 120, None)
+REFUTE_TIMER_OPTIONS: tuple[int, ...] = (15, 30, 60)
+
+
+@dataclass(frozen=True, slots=True)
+class RoomSettings:
+    turn_timer: int | None = 90
+    refute_timer: int = 30
+    auto_refute_single: bool = False
+    public_failed_accusation: bool = True
+    last_standing_wins: bool = False
+
+    def __post_init__(self) -> None:
+        if self.turn_timer not in TURN_TIMER_OPTIONS:
+            raise DomainError(ErrorCode.INVALID_SETTINGS, "Tempo de turno inválido.")
+        if self.refute_timer not in REFUTE_TIMER_OPTIONS:
+            raise DomainError(ErrorCode.INVALID_SETTINGS, "Tempo de refutação inválido.")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> RoomSettings:
+        return cls(**data)

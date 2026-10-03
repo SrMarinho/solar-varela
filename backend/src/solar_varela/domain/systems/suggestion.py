@@ -1,0 +1,157 @@
+"""Suggestion and refutation (GDD 3.5, 3.6, 4.3)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from solar_varela.domain import commands as cmd
+from solar_varela.domain import events as ev
+from solar_varela.domain.board import room_of, room_pos
+from solar_varela.domain.catalog import SUSPECTS_BY_ID, WEAPONS_BY_ID
+from solar_varela.domain.components import Position, TurnFlags
+from solar_varela.domain.errors import ErrorCode
+from solar_varela.domain.state import MatchPhase, MatchState, TurnState
+from solar_varela.domain.systems.base import (
+    Decision,
+    Handler,
+    System,
+    fail,
+    require_active_turn,
+    require_phase,
+)
+
+MIN_TURN_TIME_AFTER_REFUTATION = 30
+
+
+class SuggestionRules:
+    @staticmethod
+    def block_reason(state: MatchState, player_id: str) -> tuple[ErrorCode, str] | None:
+        """Why the player cannot suggest right now (``None`` if allowed)."""
+        turn = state.turn
+        if turn is None or turn.active_player_id != player_id:
+            return ErrorCode.NOT_YOUR_TURN, "Não é a sua vez."
+        if turn.has_suggested:
+            return ErrorCode.ALREADY_SUGGESTED, "Você já fez um palpite neste turno."
+        room = room_of(state.pawn_pos(state.suspect_of(player_id)))
+        if room is None:
+            return ErrorCode.NOT_IN_ROOM, "Palpites só podem ser feitos dentro de um cômodo."
+        if turn.state is not TurnState.NO_COMODO:
+            return ErrorCode.INVALID_PHASE, "Termine o movimento antes de palpitar."
+        flags = state.world.get(state.player_entity(player_id), TurnFlags)
+        if flags.suggestion_lock_room == room:
+            return (
+                ErrorCode.REPEAT_ROOM,
+                "Você já palpitou neste cômodo no turno anterior. Saia e volte.",
+            )
+        return None
+
+
+class SuggestionSystem(System):
+    def __init__(self, rules: SuggestionRules) -> None:
+        self._rules = rules
+
+    def handlers(self) -> Mapping[type[cmd.Command], Handler]:
+        return {cmd.MakeSuggestion: self._suggest, cmd.ShowCard: self._show_card}
+
+    # -- suggestion ---------------------------------------------------------
+    def _suggest(self, d: Decision, c: cmd.MakeSuggestion) -> None:
+        state = d.state
+        require_active_turn(state, c.player_id)
+        blocked = self._rules.block_reason(state, c.player_id)
+        if blocked is not None:
+            raise fail(*blocked)
+        if c.suspect_id not in SUSPECTS_BY_ID:
+            raise fail(ErrorCode.UNKNOWN_SUSPECT, "Suspeito desconhecido.")
+        if c.weapon_id not in WEAPONS_BY_ID:
+            raise fail(ErrorCode.UNKNOWN_WEAPON, "Arma desconhecida.")
+        room = room_of(state.pawn_pos(state.suspect_of(c.player_id)))
+        assert room is not None
+        target = room_pos(room)
+
+        d.emit(
+            ev.SuggestionMade(
+                player_id=c.player_id, suspect_id=c.suspect_id, weapon_id=c.weapon_id, room_id=room
+            )
+        )
+        pawn_from = state.pawn_pos(c.suspect_id)
+        if pawn_from != target:
+            d.emit(ev.PawnSummoned(suspect_id=c.suspect_id, from_pos=pawn_from, to_room=room))
+        weapon_from = state.world.get(state.weapon_entity(c.weapon_id), Position).pos
+        if weapon_from != target:
+            d.emit(ev.WeaponMoved(weapon_id=c.weapon_id, from_pos=weapon_from, to_room=room))
+        self._begin_refutation(d, c.player_id, c.suspect_id, c.weapon_id, room)
+
+    def _begin_refutation(
+        self, d: Decision, suggester: str, suspect: str, weapon: str, room: str
+    ) -> None:
+        state = d.state
+        order = state.turn_order
+        start = order.index(suggester)
+        cited = {suspect, weapon, room}
+        for offset in range(1, len(order)):
+            candidate = order[(start + offset) % len(order)]
+            matches = tuple(sorted(cited.intersection(state.hand(candidate))))
+            if not matches:
+                d.emit(ev.PlayerCouldNotRefute(player_id=candidate))
+                continue
+            if len(matches) == 1 and state.settings.auto_refute_single:
+                self.reveal(d, candidate, matches[0], automatic=True)
+                return
+            d.emit(
+                ev.RefutationRequested(
+                    refuter_id=candidate,
+                    suggester_id=suggester,
+                    suspect_id=suspect,
+                    weapon_id=weapon,
+                    room_id=room,
+                    deadline=d.now + state.settings.refute_timer,
+                ),
+                ev.RefutationOptions(refuter_id=candidate, options=matches),
+            )
+            return
+        d.emit(ev.SuggestionUnrefuted(suggester_id=suggester))
+        self._extend_turn(d)
+
+    # -- refutation ---------------------------------------------------------
+    def _show_card(self, d: Decision, c: cmd.ShowCard) -> None:
+        state = d.state
+        require_phase(state, MatchPhase.EM_ANDAMENTO)
+        refutation = state.refutation
+        if refutation is None or refutation.refuter_id != c.player_id:
+            raise fail(ErrorCode.NOT_REFUTER, "Você não está refutando agora.")
+        if c.card_id not in refutation.options:
+            raise fail(ErrorCode.INVALID_CARD, "Essa carta não refuta o palpite.")
+        self.reveal(d, c.player_id, c.card_id, automatic=False)
+
+    def reveal(self, d: Decision, refuter: str, card_id: str, *, automatic: bool) -> None:
+        turn = d.state.turn
+        assert turn is not None
+        suggester = turn.active_player_id
+        d.emit(
+            ev.CardRevealed(
+                card_id=card_id,
+                refuter_id=refuter,
+                suggester_id=suggester,
+                turn=turn.number,
+                automatic=automatic,
+            ),
+            ev.CardShown(refuter_id=refuter, suggester_id=suggester),
+        )
+        self._extend_turn(d)
+
+    @staticmethod
+    def _extend_turn(d: Decision) -> None:
+        """Refutation time should not eat the suggester's own turn clock."""
+        turn = d.state.turn
+        if turn is None or turn.deadline is None:
+            return
+        floor = d.now + MIN_TURN_TIME_AFTER_REFUTATION
+        if turn.deadline < floor:
+            d.emit(ev.TurnDeadlineExtended(deadline=floor))
+
+    def auto_reveal(self, d: Decision) -> None:
+        """Refutation timer expired: show a random valid card."""
+        refutation = d.state.refutation
+        assert refutation is not None
+        card = d.rng.choice(sorted(refutation.options))
+        self.reveal(d, refutation.refuter_id, card, automatic=True)
