@@ -43,6 +43,11 @@
             "title": "Can End Turn",
             "type": "boolean"
           },
+          "can_hand_over_to_bot": {
+            "default": false,
+            "title": "Can Hand Over To Bot",
+            "type": "boolean"
+          },
           "can_pick_suspect": {
             "title": "Can Pick Suspect",
             "type": "boolean"
@@ -402,6 +407,7 @@
                 "CancelAccusation": "#/components/schemas/CancelAccusationIn",
                 "ConfirmAccusation": "#/components/schemas/ConfirmAccusationIn",
                 "EndTurn": "#/components/schemas/EndTurnIn",
+                "HandOverToBot": "#/components/schemas/HandOverToBotIn",
                 "LeaveMatch": "#/components/schemas/LeaveMatchIn",
                 "MakeSuggestion": "#/components/schemas/MakeSuggestionIn",
                 "MoveTo": "#/components/schemas/MoveToIn",
@@ -473,6 +479,9 @@
               },
               {
                 "$ref": "#/components/schemas/ReturnFromAwayIn"
+              },
+              {
+                "$ref": "#/components/schemas/HandOverToBotIn"
               }
             ],
             "title": "Command"
@@ -683,6 +692,21 @@
           "text"
         ],
         "title": "EventView",
+        "type": "object"
+      },
+      "HandOverToBotIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "HandOverToBot",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "HandOverToBotIn",
         "type": "object"
       },
       "JoinMatchIn": {

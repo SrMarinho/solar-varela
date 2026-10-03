@@ -151,6 +151,11 @@ export interface components {
             can_confirm_accusation: boolean;
             /** Can End Turn */
             can_end_turn: boolean;
+            /**
+             * Can Hand Over To Bot
+             * @default false
+             */
+            can_hand_over_to_bot: boolean;
             /** Can Pick Suspect */
             can_pick_suspect: boolean;
             /** Can Return From Away */
@@ -273,7 +278,7 @@ export interface components {
             /** Client Seq */
             client_seq: number;
             /** Command */
-            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"];
+            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"] | components["schemas"]["HandOverToBotIn"];
             /** Expected Version */
             expected_version?: number | null;
         };
@@ -348,6 +353,14 @@ export interface components {
             type: string;
             /** Version */
             version: number;
+        };
+        /** HandOverToBotIn */
+        HandOverToBotIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "HandOverToBot";
         };
         /** JoinMatchIn */
         JoinMatchIn: {

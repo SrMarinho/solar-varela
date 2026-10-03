@@ -15,8 +15,10 @@ const animation = useAnimationStore()
 
 const a = computed(() => match.affordances)
 const busy = computed(() => match.sending || animation.blocking)
+const botPlaying = computed(() => !!match.me?.controlled_by_bot)
 const waitingText = computed(() => {
   const turn = match.turn
+  if (botPlaying.value) return 'Um bot está jogando por você.'
   if (!turn || match.isMyTurn) return null
   const name = match.playerName(turn.active_player_id)
   if (turn.state === 'aguardando_refutacao')
@@ -101,6 +103,16 @@ const noMoves = computed(
         Encerrar vez
       </BaseButton>
     </template>
+    <BaseButton
+      v-if="a?.can_hand_over_to_bot"
+      size="sm"
+      variant="ghost"
+      icon="add-bot"
+      :disabled="busy"
+      @click="match.send({ type: 'HandOverToBot' })"
+    >
+      Deixar bot jogar
+    </BaseButton>
   </div>
 </template>
 

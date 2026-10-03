@@ -31,7 +31,7 @@ const botPlaying = computed(() => !!match.me?.controlled_by_bot)
   </div>
   <div v-if="away" class="banner banner--away" role="status">
     <SvIcon name="timer" />
-    <span v-if="botPlaying">Um <strong>bot</strong> jogou por você enquanto esteve fora.</span>
+    <span v-if="botPlaying">Um <strong>bot</strong> está jogando por você.</span>
     <span v-else
       >Você foi marcado como <strong>ausente</strong> e seus turnos estão sendo pulados.</span
     >

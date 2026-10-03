@@ -29,6 +29,7 @@ const phase = computed(() => match.view?.phase ?? null)
 
 useAttentionTitle(
   computed(() => {
+    if (match.me?.controlled_by_bot) return null
     if (match.affordances?.must_show_card) return 'Sua vez de refutar!'
     if (match.isMyTurn && phase.value === 'em_andamento') return 'Sua vez!'
     return null

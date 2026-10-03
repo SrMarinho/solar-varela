@@ -11,7 +11,10 @@ import { useMatchStore } from '@/stores/match'
 const match = useMatchStore()
 const catalog = useCatalogStore()
 
-const request = computed(() => match.affordances?.must_show_card ?? null)
+// While a bot plays this seat it answers on its own; do not pop the modal over it.
+const request = computed(() =>
+  match.me?.controlled_by_bot ? null : (match.affordances?.must_show_card ?? null),
+)
 const refutation = computed(() => match.view?.refutation ?? null)
 const options = computed(() => new Set(request.value?.options ?? []))
 const chosen = ref<string | null>(null)

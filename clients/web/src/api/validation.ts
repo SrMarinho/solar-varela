@@ -23,6 +23,7 @@ const affordances = z.object({
   can_end_turn: z.boolean(),
   must_show_card: z.object({ options: z.array(z.string()), deadline: z.number() }).nullable(),
   can_return_from_away: z.boolean(),
+  can_hand_over_to_bot: z.boolean().optional(),
   can_pick_suspect: z.boolean(),
   can_set_ready: z.boolean(),
   can_update_settings: z.boolean(),
