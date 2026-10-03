@@ -9,7 +9,9 @@ import vueDevTools from 'vite-plugin-vue-devtools'
  * `frame-ancestors` only works as an HTTP header: set it on the static host.
  */
 function contentSecurityPolicy(apiOrigin: string): Plugin {
-  const connect = ["'self'", apiOrigin].filter(Boolean).join(' ')
+  // The WebSocket lives on the API origin too; 'self' does not cover ws(s):// everywhere.
+  const socketOrigin = apiOrigin.replace(/^http/, 'ws')
+  const connect = ["'self'", apiOrigin, socketOrigin].filter(Boolean).join(' ')
   const policy = [
     "default-src 'self'",
     "script-src 'self'",
@@ -37,6 +39,13 @@ function contentSecurityPolicy(apiOrigin: string): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const apiTarget = env.VITE_API_PROXY ?? 'http://127.0.0.1:8000'
+  // `ws: true` forwards the realtime socket (/api/matches/{id}/ws) through the same proxy,
+  // so one tunnel (e.g. `ngrok http 5173`) serves page, API and WebSocket.
+  const apiProxy = { '/api': { target: apiTarget, changeOrigin: false, ws: true } }
+  const allowedHosts = (env.VITE_ALLOWED_HOSTS ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean)
   return {
     plugins: [vue(), mode === 'development' ? vueDevTools() : null, contentSecurityPolicy(env.VITE_API_BASE ?? '')],
     resolve: {
@@ -47,15 +56,13 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      proxy: {
-        '/api': { target: apiTarget, changeOrigin: false },
-      },
+      allowedHosts,
+      proxy: apiProxy,
     },
     preview: {
       port: 4173,
-      proxy: {
-        '/api': { target: apiTarget, changeOrigin: false },
-      },
+      allowedHosts,
+      proxy: apiProxy,
     },
     build: {
       target: 'es2022',
