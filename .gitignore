@@ -36,3 +36,6 @@ clients/godot/.godot/
 backend/.pgdata/
 backend/.pgpass
 backend/pg.log
+
+# Playwright MCP output
+.playwright-mcp/

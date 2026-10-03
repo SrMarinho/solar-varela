@@ -44,26 +44,26 @@ const weaponTokens = {
 }
 const rooms = {
   biblioteca: 'Comodos/Biblioteca Varela em sombras douradas-8.png',
-  salao: 'Comodos/Salão de baile do Solar Varela-1.png',
+  salao: 'Comodos/Salão de baile art déco-2.png',
   estufa: 'Comodos/Estufa tropical do Solar Varela-4.png',
   adega: 'Comodos/Adega art déco à luz âmbar-6.png',
   observatorio: 'Comodos/Observatório Art Déco à meia-noite-3.png',
   musica: 'Comodos/Piano à meia-noite no Solar Varela-5.png',
   cozinha: 'Comodos/Cozinha Art Déco do Solar Varela.png',
   escritorio: 'Comodos/Escritório do Barão em Sombras-7.png',
-  galeria: 'Comodos/Galeria de retratos art déco-7.png',
+  galeria: 'Comodos/Galeria dos Retratos do Solar Varela-9.png',
   saguao: 'Comodos/Saguão Art Déco do Solar Varela-10.png',
 }
 const roomTiles = {
   biblioteca: 'Comodos/Biblioteca Art Déco do Solar Varela-5.png',
-  salao: 'Comodos/Salão de baile art déco-2.png',
+  salao: 'Comodos/Salão de baile do Solar Varela-1.png',
   estufa: 'Comodos/Estufa tropical do Solar Varela-3.png',
   adega: 'Comodos/Adega Varela com passagem secreta-6.png',
   observatorio: 'Comodos/Observatório art déco com telescópio-2.png',
   musica: 'Comodos/Sala de música art déco-4.png',
   cozinha: 'Comodos/Cozinha noir com passagem secreta.png',
   escritorio: 'Comodos/Escritório do Barão com Alçapão Secreto-8.png',
-  galeria: 'Comodos/Galeria dos Retratos do Solar Varela-9.png',
+  galeria: 'Comodos/Galeria de retratos art déco-7.png',
   saguao: 'Comodos/Saguão central art déco com envelope-9.png',
 }
 const misc = {
