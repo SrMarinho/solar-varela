@@ -362,9 +362,55 @@ async function leave() {
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+/* Desktop: everything fits one screen (as in the mockup); cards shrink with the height. */
+@media (min-width: 1200px) and (min-height: 640px) {
+  .lobby {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .lobby__main {
+    min-height: 0;
+    padding-bottom: var(--space-4);
+  }
+  .lobby__left {
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .lobby__right {
+    min-height: 0;
+  }
+  .suspects {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .suspect {
+    min-height: 0;
+  }
+  .suspect__art {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .lobby__cta {
+    margin-top: var(--space-3);
+  }
+}
 @media (max-width: 1199px) {
   .lobby__main {
     grid-template-columns: 1fr;
+  }
+  .suspect__art {
+    aspect-ratio: 16 / 10;
+  }
+  .lobby__cta {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--bg);
+    padding-bottom: var(--space-3);
   }
   .lobby__right {
     order: -1;
@@ -378,11 +424,20 @@ async function leave() {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
-  .lobby__cta {
-    position: sticky;
-    bottom: 0;
-    background: var(--bg);
-    padding-bottom: var(--space-3);
+  .suspect__body {
+    padding: var(--space-2);
+  }
+  .suspect__name {
+    font-size: 15px;
+  }
+}
+@media (max-width: 420px) {
+  .lobby__main {
+    padding: var(--space-3);
+  }
+  .lobby__buttons,
+  .lobby__buttons > * {
+    width: 100%;
   }
 }
 </style>
