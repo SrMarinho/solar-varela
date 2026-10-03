@@ -56,14 +56,14 @@ export const useCatalogStore = defineStore('catalog', () => {
         kind: 'weapon' as const,
         name: w.name,
         shortName: w.name,
-        image: assetUrl(`weapons/${w.id}.webp`),
+        image: assetUrl(`weapons/token-${w.id}.webp`),
       })),
       ...c.rooms.map((r) => ({
         id: r.id,
         kind: 'room' as const,
         name: r.name,
         shortName: r.name,
-        image: assetUrl(`rooms/${r.id}.webp`),
+        image: assetUrl(`board/${r.id}.webp`),
       })),
     ]
   })

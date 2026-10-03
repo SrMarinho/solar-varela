@@ -121,6 +121,11 @@ const hintLabel = computed(() =>
   object-fit: cover;
   object-position: center 20%;
 }
+.card--weapon .card__art img {
+  object-fit: contain;
+  object-position: center;
+  padding: 10%;
+}
 .card__body {
   display: flex;
   flex-direction: column;
