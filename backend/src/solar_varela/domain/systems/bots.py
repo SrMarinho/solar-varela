@@ -16,6 +16,7 @@ class BotSystem(System):
         return {
             cmd.TakeOverPlayer: self._take_over,
             cmd.ResumeControl: self._resume,
+            cmd.HandOverToBot: self._hand_over,
         }
 
     def _take_over(self, d: Decision, c: cmd.TakeOverPlayer) -> None:
@@ -28,6 +29,21 @@ class BotSystem(System):
         if not state.is_active_participant(c.target_id):
             raise fail(ErrorCode.NOT_ALLOWED, "Jogador fora da partida.")
         d.emit(ev.BotTookOver(player_id=c.target_id))
+
+    def _hand_over(self, d: Decision, c: cmd.HandOverToBot) -> None:
+        state = d.state
+        require_phase(state, MatchPhase.EM_ANDAMENTO)
+        if not self.can_hand_over(state, c.player_id):
+            raise fail(ErrorCode.NOT_ALLOWED, "Um bot já está jogando por você.")
+        d.emit(ev.BotTookOver(player_id=c.player_id, voluntary=True))
+
+    @staticmethod
+    def can_hand_over(state: MatchState, player_id: str) -> bool:
+        return (
+            state.phase is MatchPhase.EM_ANDAMENTO
+            and state.bot_of(player_id) is None
+            and state.is_active_participant(player_id)
+        )
 
     def _resume(self, d: Decision, c: cmd.ResumeControl) -> None:
         if not self.under_takeover(d.state, c.target_id):

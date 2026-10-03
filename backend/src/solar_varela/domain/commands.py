@@ -125,6 +125,11 @@ class ReturnFromAway(Command):
     pass
 
 
+@dataclass(frozen=True, kw_only=True)
+class HandOverToBot(Command):
+    """The player lets a bot play their seat until they act again."""
+
+
 # -- synthetic ---------------------------------------------------------------
 SYSTEM_PLAYER = "__system__"
 

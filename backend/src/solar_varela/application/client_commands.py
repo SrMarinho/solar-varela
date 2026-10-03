@@ -182,6 +182,13 @@ class ReturnFromAwayIn(_Base):
         return dc.ReturnFromAway(player_id=player_id, now=now)
 
 
+class HandOverToBotIn(_Base):
+    type: Literal["HandOverToBot"]
+
+    def to_domain(self, player_id: str, now: float) -> dc.Command:
+        return dc.HandOverToBot(player_id=player_id, now=now)
+
+
 ClientCommand = Annotated[
     PickSuspectIn
     | SetReadyIn
@@ -200,7 +207,8 @@ ClientCommand = Annotated[
     | ConfirmAccusationIn
     | CancelAccusationIn
     | EndTurnIn
-    | ReturnFromAwayIn,
+    | ReturnFromAwayIn
+    | HandOverToBotIn,
     Field(discriminator="type"),
 ]
 

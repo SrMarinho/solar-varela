@@ -41,6 +41,8 @@ class BotControl(Component):
 
     difficulty: BotDifficulty = BotDifficulty.NORMAL
     takeover: bool = False
+    # The person asked for it ("deixar um bot jogar por mim"): not undone on reconnect.
+    voluntary: bool = False
 
     def __post_init__(self) -> None:
         self.difficulty = BotDifficulty(self.difficulty)

@@ -232,6 +232,7 @@ class Projector:
             can_end_turn=a.can_end_turn,
             must_show_card=must_show,
             can_return_from_away=a.can_return_from_away,
+            can_hand_over_to_bot=a.can_hand_over_to_bot,
             can_pick_suspect=a.can_pick_suspect,
             can_set_ready=a.can_set_ready,
             can_update_settings=a.can_update_settings,

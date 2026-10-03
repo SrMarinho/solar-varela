@@ -198,7 +198,12 @@ class BotRunner:
             control = state.bot_of(pid)
             if control is None and idle > RECONNECT_GRACE_SECONDS:
                 await self._system(state.match_id, dc.TakeOverPlayer(now=now, target_id=pid))
-            elif control is not None and control.takeover and idle <= CONNECTED_WINDOW_SECONDS:
+            elif (
+                control is not None
+                and control.takeover
+                and not control.voluntary
+                and idle <= CONNECTED_WINDOW_SECONDS
+            ):
                 await self._system(state.match_id, dc.ResumeControl(now=now, target_id=pid))
         if state.match_id not in self._presence_checks:
             self._presence_checks.add(state.match_id)

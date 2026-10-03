@@ -136,7 +136,10 @@ def _bot_joined(state: MatchState, e: ev.BotJoined) -> None:
 
 def _bot_took_over(state: MatchState, e: ev.BotTookOver) -> None:
     entity = state.player_entity(e.player_id)
-    state.world.add(entity, BotControl(difficulty=BotDifficulty.NORMAL, takeover=True))
+    state.world.add(
+        entity,
+        BotControl(difficulty=BotDifficulty.NORMAL, takeover=True, voluntary=e.voluntary),
+    )
     status = state.status(e.player_id)
     if status.state is PlayerState.AUSENTE:
         # The bot keeps the seat in play, so its turns are no longer skipped.

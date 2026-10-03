@@ -59,8 +59,14 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ev.BotJoined: lambda e, c: f"{e.name} entrou na sala.",
     ev.PlayerLeft: lambda e, c: f"{c.who(e.player_id)} saiu da sala.",
     ev.BotTookOver: lambda e, c: (
-        "Você caiu; um bot está jogando por você."
+        (
+            "Um bot está jogando por você."
+            if e.voluntary
+            else "Você caiu; um bot está jogando por você."
+        )
         if e.player_id == c.viewer_id
+        else f"Um bot está jogando por {c.who(e.player_id)}."
+        if e.voluntary
         else f"{c.who(e.player_id)} caiu; um bot assumiu a vez."
     ),
     ev.PlayerResumedControl: lambda e, c: (

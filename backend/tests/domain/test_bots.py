@@ -108,3 +108,23 @@ class TestTakeover:
         assert game.state.bot_of("p3") is None
         with pytest.raises(DomainError):
             game.run(c.ResumeControl, c.SYSTEM_PLAYER, target_id="p3")
+
+
+class TestHandOver:
+    def test_player_hands_seat_to_bot_and_takes_it_back(self) -> None:
+        game = started(3)
+        assert game.engine.affordances(game.state, "p2").can_hand_over_to_bot
+        events = game.run(c.HandOverToBot, "p2")
+        assert game.types(events) == ["BotTookOver"]
+        control = game.state.bot_of("p2")
+        assert control is not None and control.voluntary and control.takeover
+        assert not game.engine.affordances(game.state, "p2").can_hand_over_to_bot
+        with pytest.raises(DomainError):
+            game.run(c.HandOverToBot, "p2")
+        game.run(c.ReturnFromAway, "p2")
+        assert game.state.bot_of("p2") is None
+
+    def test_not_in_the_lobby(self) -> None:
+        game = lobby(3)
+        with pytest.raises(DomainError):
+            game.run(c.HandOverToBot, "p1")

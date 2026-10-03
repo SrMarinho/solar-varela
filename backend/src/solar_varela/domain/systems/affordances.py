@@ -10,6 +10,7 @@ from solar_varela.domain.catalog import MAX_PLAYERS, MIN_PLAYERS
 from solar_varela.domain.components import PlayerState
 from solar_varela.domain.state import MatchPhase, MatchState, TurnState
 from solar_varela.domain.systems.accusation import OPEN_ACCUSATION_STATES
+from solar_varela.domain.systems.bots import BotSystem
 from solar_varela.domain.systems.movement import MovementRules
 from solar_varela.domain.systems.suggestion import SuggestionRules
 from solar_varela.domain.systems.turn import END_TURN_STATES
@@ -35,6 +36,7 @@ class Affordances:
     can_end_turn: bool = False
     must_show_card: ShowCardRequest | None = None
     can_return_from_away: bool = False
+    can_hand_over_to_bot: bool = False
     can_pick_suspect: bool = False
     can_set_ready: bool = False
     can_update_settings: bool = False
@@ -84,6 +86,7 @@ class AffordanceCalculator:
         a.can_return_from_away = status.state is PlayerState.AUSENTE or (
             bot is not None and bot.takeover
         )
+        a.can_hand_over_to_bot = BotSystem.can_hand_over(state, player_id)
         refutation = state.refutation
         if refutation is not None and refutation.refuter_id == player_id:
             a.must_show_card = ShowCardRequest(refutation.options, refutation.deadline)

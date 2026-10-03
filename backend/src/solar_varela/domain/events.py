@@ -182,6 +182,7 @@ class PlayerReturned(Event):
 @dataclass(frozen=True, kw_only=True)
 class BotTookOver(Event):
     player_id: str
+    voluntary: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)

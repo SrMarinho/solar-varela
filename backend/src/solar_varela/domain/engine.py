@@ -77,7 +77,11 @@ class GameEngine:
         if isinstance(command, MEMBERSHIP_EXEMPT):
             return
         state = d.state
-        if not command.by_bot and BotSystem.under_takeover(state, command.player_id):
+        if (
+            not command.by_bot
+            and not isinstance(command, cmd.HandOverToBot)
+            and BotSystem.under_takeover(state, command.player_id)
+        ):
             d.emit(ev.PlayerResumedControl(player_id=command.player_id))
         if isinstance(command, cmd.ReturnFromAway):
             return

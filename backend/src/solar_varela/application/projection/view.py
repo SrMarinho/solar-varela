@@ -41,6 +41,7 @@ class AffordancesView(ViewModel):
     can_end_turn: bool
     must_show_card: ShowCardRequestView | None
     can_return_from_away: bool
+    can_hand_over_to_bot: bool = False
     can_pick_suspect: bool
     can_set_ready: bool
     can_update_settings: bool
