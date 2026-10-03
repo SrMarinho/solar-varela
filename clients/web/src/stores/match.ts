@@ -91,11 +91,6 @@ export const useMatchStore = defineStore('match', () => {
     }
   }
 
-  async function poll(matchId: string): Promise<void> {
-    const since = view.value?.match_id === matchId ? version.value : 0
-    apply(await api.view(matchId, since))
-  }
-
   async function send(command: ClientCommand): Promise<boolean> {
     const matchId = session.matchId
     if (!matchId || sending.value) return false
@@ -138,7 +133,6 @@ export const useMatchStore = defineStore('match', () => {
     playerName,
     serverNow,
     apply,
-    poll,
     send,
     reset,
   }

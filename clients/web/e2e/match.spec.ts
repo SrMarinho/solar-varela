@@ -1,11 +1,19 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 const SUSPECTS = ['Condessa Celeste Varela', 'Coronel Otávio Brandão', 'Dr. Henrique Salles']
 
+const contexts: BrowserContext[] = []
+
 async function newPlayer(browser: Browser): Promise<Page> {
   const context = await browser.newContext()
+  contexts.push(context)
   return context.newPage()
 }
+
+// Each player renders a WebGL board; leftover tabs from a previous test starve the next one.
+test.afterEach(async () => {
+  await Promise.all(contexts.splice(0).map((context) => context.close()))
+})
 
 async function createRoom(page: Page, name: string): Promise<string> {
   await page.goto('/')
@@ -167,13 +175,22 @@ test('suggestion is refuted privately', async ({ browser }) => {
   // Either someone must refute (modal for exactly one player) or nobody could.
   const others = pages.filter((p) => p !== s)
   const refuterDialog = (p: Page) => p.getByRole('dialog', { name: 'Você precisa refutar' })
+  const reveal = (p: Page) => p.getByRole('dialog', { name: 'Uma pista foi revelada' })
   let refuter: Page | null = null
+  let autoRevealed = false
   for (let i = 0; i < 20 && !refuter; i++) {
     for (const p of others) if (await refuterDialog(p).isVisible().catch(() => false)) refuter = p
     if (!refuter && (await s.getByText('Ninguém pôde refutar.').first().isVisible().catch(() => false))) break
+    // A refuter holding a single matching card shows it automatically (default setting).
+    if (!refuter && (await reveal(s).isVisible().catch(() => false))) {
+      autoRevealed = true
+      break
+    }
     await s.waitForTimeout(500)
   }
-  if (refuter) {
+  if (autoRevealed) {
+    for (const p of others) await expect(reveal(p)).toBeHidden()
+  } else if (refuter) {
     const dialog = refuterDialog(refuter)
     // Only cards that refute the suggestion are enabled.
     await dialog.locator('button.card:not([aria-disabled="true"])').first().click()

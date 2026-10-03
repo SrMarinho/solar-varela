@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/design-system/BaseButton.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
 import { useAttentionTitle } from '@/composables/useAttentionTitle'
-import { useMatchPolling } from '@/composables/useMatchPolling'
+import { useMatchSync } from '@/composables/useMatchSync'
 import LobbyView from '@/features/lobby/LobbyView.vue'
 import SetupTransition from '@/features/setup/SetupTransition.vue'
 import { useAnimationStore } from '@/stores/animation'
@@ -24,7 +24,7 @@ const notebook = useNotebookStore()
 const animation = useAnimationStore()
 
 const matchIdRef = computed(() => props.matchId)
-const { connectionLost } = useMatchPolling(matchIdRef)
+const { connectionLost } = useMatchSync(matchIdRef)
 const phase = computed(() => match.view?.phase ?? null)
 
 useAttentionTitle(
