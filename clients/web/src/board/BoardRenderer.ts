@@ -1,0 +1,639 @@
+import { gsap } from 'gsap'
+import { GlowFilter } from 'pixi-filters'
+import { Viewport } from 'pixi-viewport'
+import {
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Sprite,
+  Text,
+  type FederatedPointerEvent,
+  type Texture,
+} from 'pixi.js'
+
+import type { Catalog } from '@/api/types'
+
+import { isRoomKey, roomOf, tileOf, type PosKey } from './positions'
+
+type BoardOut = Catalog['board']
+type Rect = { x: number; y: number; w: number; h: number }
+
+export const TILE = 40
+const PAWN = 34
+const WEAPON = 30
+
+export interface BoardColors {
+  bg: number
+  corridor: number
+  corridorLine: number
+  border: number
+  text: number
+  accent: number
+  muted: number
+}
+
+export interface BoardSnapshot {
+  pawns: Record<string, PosKey>
+  weapons: Record<string, PosKey>
+  reachable: Map<PosKey, PosKey[]>
+  activeSuspect: string | null
+  mySuspect: string | null
+  inactiveSuspects: Set<string>
+  roomNames: Record<string, string>
+  /** Pieces with a queued animation: do not snap them to their final position yet. */
+  pending: Set<string>
+}
+
+export interface BoardCallbacks {
+  onSelect(dest: PosKey): void
+  onHover(dest: PosKey | null): void
+}
+
+const SUSPECT_ORDER = ['celeste', 'otavio', 'henrique', 'odette', 'iris', 'bento']
+const WEAPON_ORDER = ['abridor', 'arsenico', 'revolver', 'cordao', 'estatueta', 'bengala']
+const PASSAGES: [string, string][] = [
+  ['biblioteca', 'adega'],
+  ['estufa', 'observatorio'],
+]
+const SUSPECT_COLORS: Record<string, number> = {
+  celeste: 0xc2415a,
+  otavio: 0xe0b04a,
+  henrique: 0x3e8fb0,
+  odette: 0x9a6bc4,
+  iris: 0x4fb286,
+  bento: 0x9aa0a8,
+}
+
+export function readColors(): BoardColors {
+  const css = getComputedStyle(document.documentElement)
+  const hex = (name: string) => Number.parseInt(css.getPropertyValue(name).trim().slice(1), 16) || 0
+  return {
+    bg: hex('--surface-1'),
+    corridor: hex('--surface-3'),
+    corridorLine: hex('--border'),
+    border: hex('--border-strong'),
+    text: hex('--text'),
+    accent: hex('--accent'),
+    muted: hex('--text-muted'),
+  }
+}
+
+/**
+ * Pixi board, isolated from Vue. It only draws what it is given (snapshot from the
+ * server projection) and reports clicks; it never decides whether a move is legal.
+ */
+export class BoardRenderer {
+  private app = new Application()
+  private viewport!: Viewport
+  private world = new Container()
+  private tilesLayer = new Graphics()
+  private roomsLayer = new Container()
+  private highlightLayer = new Graphics()
+  private pathLayer = new Graphics()
+  private focusLayer = new Graphics()
+  private weaponsLayer = new Container()
+  private pawnsLayer = new Container()
+  private pawnSprites = new Map<string, Sprite>()
+  private weaponSprites = new Map<string, Sprite>()
+  private roomFrames = new Map<string, Graphics>()
+  private textures = new Map<string, Texture>()
+  private snapshot: BoardSnapshot | null = null
+  private hovered: PosKey | null = null
+  private focused: PosKey | null = null
+  private animating = new Set<string>()
+  private tweens = new Set<gsap.core.Animation>()
+  private destroyed = false
+  private ready = false
+  private namesDrawn = false
+
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly board: BoardOut,
+    private colors: BoardColors,
+    private readonly callbacks: BoardCallbacks,
+    private reducedMotion: boolean,
+  ) {}
+
+  get worldWidth() {
+    return this.board.width * TILE
+  }
+
+  get worldHeight() {
+    return this.board.height * TILE
+  }
+
+  async init(): Promise<void> {
+    await this.app.init({
+      resizeTo: this.host,
+      backgroundAlpha: 0,
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+    })
+    if (this.destroyed) {
+      this.app.destroy(true)
+      return
+    }
+    this.app.canvas.setAttribute('aria-hidden', 'true')
+    this.host.appendChild(this.app.canvas)
+
+    this.viewport = new Viewport({
+      screenWidth: this.host.clientWidth,
+      screenHeight: this.host.clientHeight,
+      worldWidth: this.worldWidth,
+      worldHeight: this.worldHeight,
+      events: this.app.renderer.events,
+    })
+    this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.9 })
+    this.viewport.clampZoom({ minScale: 0.3, maxScale: 2.5 })
+    this.app.stage.addChild(this.viewport)
+    this.viewport.addChild(this.world)
+
+    await Promise.all([this.loadTextures(), document.fonts?.ready])
+    if (this.destroyed) return
+
+    this.highlightLayer.filters = [
+      new GlowFilter({
+        distance: 12,
+        outerStrength: 1.6,
+        innerStrength: 0,
+        color: this.colors.accent,
+        quality: 0.3,
+      }),
+    ]
+    this.world.addChild(
+      this.tilesLayer,
+      this.roomsLayer,
+      this.highlightLayer,
+      this.pathLayer,
+      this.focusLayer,
+      this.weaponsLayer,
+      this.pawnsLayer,
+    )
+    this.drawStatic()
+    this.bindPointer()
+    this.app.renderer.on('resize', (w: number, h: number) => {
+      this.viewport.resize(w, h, this.worldWidth, this.worldHeight)
+    })
+    this.fit()
+    this.ready = true
+    if (this.snapshot) this.update(this.snapshot)
+  }
+
+  private async loadTextures() {
+    const urls: Record<string, string> = {}
+    for (const room of [...Object.keys(this.board.rooms), 'saguao'])
+      urls[`room:${room}`] = `/assets/board/${room}.webp`
+    for (const s of SUSPECT_ORDER)
+      for (const state of ['default', 'active', 'inactive'])
+        urls[`pawn:${s}:${state}`] = `/assets/ui/pawns/${s}-${state}.svg`
+    for (const w of WEAPON_ORDER) urls[`weapon:${w}`] = `/assets/weapons/token-${w}.webp`
+    await Promise.all(
+      Object.entries(urls).map(async ([key, src]) => {
+        try {
+          const texture = await Assets.load<Texture>({ src, data: { resolution: 3 } })
+          this.textures.set(key, texture)
+        } catch {
+          /* missing art falls back to plain shapes */
+        }
+      }),
+    )
+  }
+
+  // -- geometry ------------------------------------------------------------
+  private roomRect(room: string): Rect {
+    const r = this.board.rooms[room]!
+    return { x: r.x * TILE, y: r.y * TILE, w: r.w * TILE, h: r.h * TILE }
+  }
+
+  private center(key: PosKey, kind: 'pawn' | 'weapon' = 'pawn', id = ''): { x: number; y: number } {
+    const room = roomOf(key)
+    if (!room) {
+      const [x, y] = tileOf(key)
+      return { x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 }
+    }
+    const rect = this.roomRect(room)
+    const order = kind === 'pawn' ? SUSPECT_ORDER : WEAPON_ORDER
+    const index = Math.max(0, order.indexOf(id))
+    const col = index % 3
+    const row = Math.floor(index / 3)
+    const cellW = rect.w / 3
+    const baseY = kind === 'pawn' ? rect.y + rect.h * 0.52 : rect.y + rect.h * 0.18
+    const rowH = kind === 'pawn' ? PAWN + 6 : WEAPON + 6
+    return { x: rect.x + cellW * col + cellW / 2, y: baseY + row * rowH + rowH / 2 }
+  }
+
+  private keyAt(worldX: number, worldY: number): PosKey | null {
+    const x = Math.floor(worldX / TILE)
+    const y = Math.floor(worldY / TILE)
+    for (const [room, r] of Object.entries(this.board.rooms)) {
+      if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return `@${room}`
+    }
+    if (x < 0 || y < 0 || x >= this.board.width || y >= this.board.height) return null
+    return `${x},${y}`
+  }
+
+  // -- static drawing --------------------------------------------------------
+  private drawStatic() {
+    const c = this.colors
+    const g = this.tilesLayer
+    g.clear()
+    g.rect(-12, -12, this.worldWidth + 24, this.worldHeight + 24).fill({ color: c.bg })
+    for (const [x, y] of this.board.tiles) {
+      g.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2).fill({ color: c.corridor, alpha: 0.9 })
+      g.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2).stroke({
+        color: c.corridorLine,
+        width: 1,
+      })
+    }
+    for (const [suspect, start] of Object.entries(this.board.starts)) {
+      const id = SUSPECT_ORDER[Number(suspect.slice(1)) - 1] ?? ''
+      const [x, y] = start
+      g.circle(x * TILE + TILE / 2, y * TILE + TILE / 2, TILE / 2 - 5).stroke({
+        color: SUSPECT_COLORS[id] ?? c.accent,
+        width: 2,
+        alpha: 0.7,
+      })
+    }
+
+    for (const child of this.roomsLayer.removeChildren()) child.destroy({ children: true })
+    this.drawHall()
+    for (const room of Object.keys(this.board.rooms)) this.drawRoom(room)
+    this.drawDoors()
+    this.drawPassages()
+  }
+
+  private fitSprite(texture: Texture | undefined, rect: Rect, container: Container) {
+    if (!texture) return
+    const sprite = new Sprite(texture)
+    const scale = Math.max(rect.w / texture.width, rect.h / texture.height)
+    sprite.scale.set(scale)
+    sprite.anchor.set(0.5)
+    sprite.position.set(rect.x + rect.w / 2, rect.y + rect.h / 2)
+    const mask = new Graphics().rect(rect.x, rect.y, rect.w, rect.h).fill({ color: 0xffffff })
+    sprite.mask = mask
+    container.addChild(mask, sprite)
+  }
+
+  private drawHall() {
+    const h = this.board.hall
+    const rect = { x: h.x * TILE, y: h.y * TILE, w: h.w * TILE, h: h.h * TILE }
+    const hall = new Container()
+    this.fitSprite(this.textures.get('room:saguao'), rect, hall)
+    const grid = new Graphics()
+    for (let x = h.x; x < h.x + h.w; x++)
+      for (let y = h.y; y < h.y + h.h; y++)
+        grid
+          .rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2)
+          .stroke({ color: this.colors.text, width: 1, alpha: 0.12 })
+    hall.addChild(grid)
+    const label = this.label('SAGUÃO', rect.x + rect.w / 2, rect.y + rect.h - 22, 14)
+    hall.addChild(label)
+    this.roomsLayer.addChild(hall)
+  }
+
+  private label(text: string, x: number, y: number, size = 16): Text {
+    const t = new Text({
+      text,
+      style: {
+        fontFamily: 'Bodoni Moda, Georgia, serif',
+        fontSize: size,
+        fontWeight: '600',
+        fill: 0xf3efe6,
+        dropShadow: { color: 0x000000, alpha: 0.9, blur: 4, distance: 0 },
+        letterSpacing: 0.5,
+      },
+      resolution: 2,
+    })
+    t.anchor.set(0.5)
+    t.position.set(x, y)
+    return t
+  }
+
+  private drawRoom(room: string) {
+    const rect = this.roomRect(room)
+    const container = new Container()
+    this.fitSprite(this.textures.get(`room:${room}`), rect, container)
+    const shade = new Graphics()
+      .rect(rect.x, rect.y, rect.w, rect.h)
+      .fill({ color: 0x000000, alpha: 0.22 })
+    container.addChild(shade)
+    const frame = new Graphics()
+    container.addChild(frame)
+    this.roomFrames.set(room, frame)
+    container.addChild(
+      this.label(this.snapshot?.roomNames[room] ?? room, rect.x + rect.w / 2, rect.y + rect.h - 18),
+    )
+    this.roomsLayer.addChild(container)
+  }
+
+  private drawDoors() {
+    const g = new Graphics()
+    for (const door of this.board.doors) {
+      const r = this.board.rooms[door.room]!
+      let x1: number, y1: number, x2: number, y2: number
+      if (door.x === r.x - 1 || door.x === r.x + r.w) {
+        const edge = door.x === r.x - 1 ? r.x : r.x + r.w
+        x1 = x2 = edge * TILE
+        y1 = door.y * TILE + 8
+        y2 = door.y * TILE + TILE - 8
+      } else {
+        const edge = door.y === r.y - 1 ? r.y : r.y + r.h
+        y1 = y2 = edge * TILE
+        x1 = door.x * TILE + 8
+        x2 = door.x * TILE + TILE - 8
+      }
+      g.moveTo(x1, y1).lineTo(x2, y2).stroke({ color: this.colors.accent, width: 4, alpha: 0.9 })
+    }
+    this.roomsLayer.addChild(g)
+  }
+
+  private drawPassages() {
+    const g = new Graphics()
+    for (const [a, b] of PASSAGES) {
+      const ra = this.roomRect(a)
+      const rb = this.roomRect(b)
+      const left = ra.x < this.worldWidth / 2
+      const x = left ? ra.x + 22 : ra.x + ra.w - 22
+      const y1 = ra.y + ra.h - 10
+      const y2 = rb.y + 10
+      for (let y = y1; y < y2; y += 10) g.moveTo(x, y).lineTo(x, Math.min(y + 5, y2))
+      g.stroke({ color: this.colors.accent, width: 2, alpha: 0.9 })
+      for (const [cx, cy] of [
+        [x, y1],
+        [x, y2],
+      ] as const)
+        g.circle(cx, cy, 6).fill({ color: this.colors.accent })
+    }
+    this.roomsLayer.addChild(g)
+  }
+
+  // -- dynamic ---------------------------------------------------------------
+  update(snapshot: BoardSnapshot) {
+    this.snapshot = snapshot
+    if (!this.ready) return
+    if (!this.namesDrawn) {
+      this.drawStatic()
+      this.namesDrawn = true
+    }
+    this.drawRoomStates()
+    this.drawHighlights()
+    this.syncPieces()
+  }
+
+  private drawRoomStates() {
+    const s = this.snapshot!
+    const myRoom = s.mySuspect ? roomOf(s.pawns[s.mySuspect] ?? '') : null
+    for (const [room, frame] of this.roomFrames) {
+      const rect = this.roomRect(room)
+      frame.clear()
+      const reachable = s.reachable.has(`@${room}`)
+      const mine = room === myRoom
+      frame
+        .rect(rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2)
+        .stroke({
+          color: mine || reachable ? this.colors.accent : this.colors.border,
+          width: mine ? 3 : reachable ? 2 : 1,
+        })
+      if (mine)
+        frame.rect(rect.x, rect.y, rect.w, rect.h).fill({ color: this.colors.accent, alpha: 0.06 })
+    }
+  }
+
+  private drawHighlights() {
+    const s = this.snapshot!
+    const g = this.highlightLayer
+    g.clear()
+    for (const key of s.reachable.keys()) {
+      if (isRoomKey(key)) continue
+      const [x, y] = tileOf(key)
+      g.rect(x * TILE + 3, y * TILE + 3, TILE - 6, TILE - 6)
+        .fill({ color: this.colors.accent, alpha: 0.16 })
+        .stroke({ color: this.colors.accent, width: 1.5, alpha: 0.9 })
+    }
+    this.drawPath()
+    this.drawFocus()
+  }
+
+  private drawPath() {
+    const g = this.pathLayer
+    g.clear()
+    const target = this.hovered ?? this.focused
+    const path = target ? this.snapshot?.reachable.get(target) : undefined
+    if (!path) return
+    for (const key of path) {
+      const { x, y } = isRoomKey(key) ? this.roomCenter(key) : this.center(key)
+      g.circle(x, y, key === target ? 9 : 5).fill({
+        color: this.colors.accent,
+        alpha: key === target ? 1 : 0.75,
+      })
+    }
+  }
+
+  private roomCenter(key: PosKey) {
+    const rect = this.roomRect(roomOf(key)!)
+    return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }
+  }
+
+  private drawFocus() {
+    const g = this.focusLayer
+    g.clear()
+    if (!this.focused) return
+    if (isRoomKey(this.focused)) {
+      const r = this.roomRect(roomOf(this.focused)!)
+      g.rect(r.x - 3, r.y - 3, r.w + 6, r.h + 6).stroke({ color: this.colors.accent, width: 3 })
+    } else {
+      const [x, y] = tileOf(this.focused)
+      g.rect(x * TILE - 2, y * TILE - 2, TILE + 4, TILE + 4).stroke({
+        color: this.colors.accent,
+        width: 3,
+      })
+    }
+  }
+
+  setFocus(key: PosKey | null) {
+    this.focused = key
+    if (!this.ready) return
+    this.drawPath()
+    this.drawFocus()
+    if (key) {
+      const point = isRoomKey(key) ? this.roomCenter(key) : this.center(key)
+      this.viewport.animate({ position: point, time: this.reducedMotion ? 0 : 250 })
+    }
+  }
+
+  private pawnTexture(suspect: string) {
+    const s = this.snapshot!
+    const state = s.inactiveSuspects.has(suspect)
+      ? 'inactive'
+      : s.activeSuspect === suspect
+        ? 'active'
+        : 'default'
+    return this.textures.get(`pawn:${suspect}:${state}`)
+  }
+
+  private syncPieces() {
+    const s = this.snapshot!
+    for (const [suspect, key] of Object.entries(s.pawns)) {
+      let sprite = this.pawnSprites.get(suspect)
+      if (!sprite) {
+        sprite = new Sprite(this.pawnTexture(suspect))
+        sprite.anchor.set(0.5)
+        sprite.width = sprite.height = PAWN + 8
+        const { x, y } = this.center(key, 'pawn', suspect)
+        sprite.position.set(x, y)
+        this.pawnSprites.set(suspect, sprite)
+        this.pawnsLayer.addChild(sprite)
+      }
+      const texture = this.pawnTexture(suspect)
+      if (texture && sprite.texture !== texture) {
+        sprite.texture = texture
+        sprite.width = sprite.height = PAWN + 8
+      }
+      sprite.alpha = s.inactiveSuspects.has(suspect) ? 0.6 : 1
+      if (!this.isBusy(`pawn:${suspect}`)) this.settle(sprite, this.center(key, 'pawn', suspect))
+    }
+    for (const [weapon, key] of Object.entries(s.weapons)) {
+      let sprite = this.weaponSprites.get(weapon)
+      if (!sprite) {
+        sprite = new Sprite(this.textures.get(`weapon:${weapon}`))
+        sprite.anchor.set(0.5)
+        const tex = sprite.texture
+        const scale = WEAPON / Math.max(tex.width, tex.height, 1)
+        sprite.scale.set(scale)
+        const { x, y } = this.center(key, 'weapon', weapon)
+        sprite.position.set(x, y)
+        this.weaponSprites.set(weapon, sprite)
+        this.weaponsLayer.addChild(sprite)
+      }
+      if (!this.isBusy(`weapon:${weapon}`)) this.settle(sprite, this.center(key, 'weapon', weapon))
+    }
+  }
+
+  private isBusy(id: string) {
+    return this.animating.has(id) || !!this.snapshot?.pending.has(id)
+  }
+
+  private settle(sprite: Sprite, to: { x: number; y: number }) {
+    if (Math.abs(sprite.x - to.x) < 0.5 && Math.abs(sprite.y - to.y) < 0.5) return
+    if (this.reducedMotion) {
+      sprite.position.set(to.x, to.y)
+      return
+    }
+    this.track(gsap.to(sprite, { x: to.x, y: to.y, duration: 0.25, ease: 'power2.out' }))
+  }
+
+  private track(tween: gsap.core.Animation) {
+    this.tweens.add(tween)
+    tween.eventCallback('onComplete', () => this.tweens.delete(tween))
+    return tween
+  }
+
+  /** Pawn slides tile by tile (design system: no elastic jumps). */
+  async animatePawnPath(suspect: string, path: PosKey[]): Promise<void> {
+    const sprite = this.pawnSprites.get(suspect)
+    if (!sprite || !path.length || this.reducedMotion) return
+    const id = `pawn:${suspect}`
+    this.animating.add(id)
+    const timeline = gsap.timeline()
+    for (const key of path) {
+      const point = this.center(key, 'pawn', suspect)
+      timeline.to(sprite, { x: point.x, y: point.y, duration: 0.14, ease: 'power1.inOut' })
+    }
+    this.track(timeline)
+    await timeline.then()
+    this.animating.delete(id)
+  }
+
+  /** Summoned pieces fly to the room of the suggestion. */
+  async animateFly(kind: 'pawn' | 'weapon', id: string, to: PosKey): Promise<void> {
+    const sprite = kind === 'pawn' ? this.pawnSprites.get(id) : this.weaponSprites.get(id)
+    if (!sprite || this.reducedMotion) return
+    const key = `${kind}:${id}`
+    this.animating.add(key)
+    const point = this.center(to, kind, id)
+    const timeline = gsap
+      .timeline()
+      .to(sprite.scale, { x: sprite.scale.x * 1.35, y: sprite.scale.y * 1.35, duration: 0.15 })
+      .to(sprite, { x: point.x, y: point.y, duration: 0.6, ease: 'power3.inOut' }, '<')
+      .to(sprite.scale, { x: sprite.scale.x, y: sprite.scale.y, duration: 0.2 }, '-=0.2')
+    this.track(timeline)
+    await timeline.then()
+    this.animating.delete(key)
+  }
+
+  skip() {
+    for (const tween of this.tweens) tween.progress(1)
+    this.tweens.clear()
+    this.animating.clear()
+    if (this.snapshot && this.ready) this.syncPieces()
+  }
+
+  setHovered(key: PosKey | null) {
+    if (this.hovered === key) return
+    this.hovered = key
+    if (this.ready) this.drawPath()
+  }
+
+  private bindPointer() {
+    this.viewport.on('clicked', (event: { world: { x: number; y: number } }) => {
+      const key = this.keyAt(event.world.x, event.world.y)
+      if (key && this.snapshot?.reachable.has(key)) this.callbacks.onSelect(key)
+    })
+    this.viewport.on('pointermove', (event: FederatedPointerEvent) => {
+      const point = this.viewport.toWorld(event.global)
+      const key = this.keyAt(point.x, point.y)
+      const dest = key && this.snapshot?.reachable.has(key) ? key : null
+      this.app.canvas.style.cursor = dest ? 'pointer' : 'grab'
+      if (dest !== this.hovered) {
+        this.setHovered(dest)
+        this.callbacks.onHover(dest)
+      }
+    })
+  }
+
+  // -- camera ------------------------------------------------------------------
+  fit() {
+    if (!this.viewport) return
+    this.viewport.fit(true, this.worldWidth + 40, this.worldHeight + 40)
+    this.viewport.moveCenter(this.worldWidth / 2, this.worldHeight / 2)
+  }
+
+  zoom(factor: number) {
+    this.viewport?.zoomPercent(factor, true)
+  }
+
+  centerOn(suspect: string) {
+    const sprite = this.pawnSprites.get(suspect)
+    if (sprite && this.viewport)
+      this.viewport.animate({ position: sprite.position, time: this.reducedMotion ? 0 : 400 })
+  }
+
+  setTheme(colors: BoardColors) {
+    this.colors = colors
+    if (!this.ready) return
+    this.highlightLayer.filters = [
+      new GlowFilter({
+        distance: 12,
+        outerStrength: 1.6,
+        innerStrength: 0,
+        color: colors.accent,
+        quality: 0.3,
+      }),
+    ]
+    this.drawStatic()
+    if (this.snapshot) this.update(this.snapshot)
+  }
+
+  setReducedMotion(value: boolean) {
+    this.reducedMotion = value
+  }
+
+  destroy() {
+    this.destroyed = true
+    for (const tween of this.tweens) tween.kill()
+    this.tweens.clear()
+    if (this.ready) this.app.destroy(true, { children: true })
+  }
+}

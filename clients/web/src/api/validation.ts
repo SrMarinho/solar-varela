@@ -1,0 +1,121 @@
+import { z } from 'zod'
+
+import type { ViewUpdate } from './types'
+
+/** Runtime guard for the polling payload: the UI trusts only well-formed data. */
+const position = z.object({
+  kind: z.enum(['tile', 'room']),
+  x: z.number().int().nullable().optional(),
+  y: z.number().int().nullable().optional(),
+  room: z.string().nullable().optional(),
+})
+
+const affordances = z.object({
+  can_roll: z.boolean(),
+  can_use_passage: z.string().nullable(),
+  can_stay: z.boolean(),
+  reachable: z.array(z.object({ to: position, path: z.array(position) })).nullable(),
+  can_suggest: z.boolean(),
+  suggestion_room: z.string().nullable(),
+  can_accuse: z.boolean(),
+  can_cancel_accusation: z.boolean(),
+  can_confirm_accusation: z.boolean(),
+  can_end_turn: z.boolean(),
+  must_show_card: z.object({ options: z.array(z.string()), deadline: z.number() }).nullable(),
+  can_return_from_away: z.boolean(),
+  can_pick_suspect: z.boolean(),
+  can_set_ready: z.boolean(),
+  can_update_settings: z.boolean(),
+  can_start: z.boolean(),
+  reasons: z.record(z.string(), z.string()),
+})
+
+const player = z.object({
+  player_id: z.string(),
+  name: z.string().max(64),
+  seat: z.number().int(),
+  suspect_id: z.string().nullable(),
+  ready: z.boolean(),
+  is_host: z.boolean(),
+  status: z.string(),
+  connection: z.enum(['conectado', 'reconectando', 'desconectado']),
+  hand_size: z.number().int(),
+  has_accused: z.boolean(),
+})
+
+const solution = z.object({ suspect_id: z.string(), weapon_id: z.string(), room_id: z.string() })
+
+const view = z.object({
+  match_id: z.string(),
+  code: z.string(),
+  version: z.number().int().nonnegative(),
+  server_time: z.number(),
+  phase: z.enum(['lobby', 'em_andamento', 'finalizada', 'encerrada']),
+  host_id: z.string().nullable(),
+  settings: z.object({
+    turn_timer: z.number().nullable(),
+    refute_timer: z.number(),
+    auto_refute_single: z.boolean(),
+    public_failed_accusation: z.boolean(),
+    last_standing_wins: z.boolean(),
+  }),
+  turn_order: z.array(z.string()),
+  turn: z
+    .object({
+      active_player_id: z.string(),
+      number: z.number().int(),
+      state: z.string(),
+      deadline: z.number().nullable(),
+      accusation_deadline: z.number().nullable(),
+      dice: z.array(z.number().int()).nullable(),
+      started_in_room: z.string().nullable(),
+    })
+    .nullable(),
+  me: z.object({
+    player_id: z.string(),
+    name: z.string(),
+    suspect_id: z.string().nullable(),
+    status: z.string(),
+    is_host: z.boolean(),
+    ready: z.boolean(),
+    hand: z.array(z.string()),
+    seen_cards: z.array(
+      z.object({ card_id: z.string(), from_player_id: z.string(), turn: z.number().int() }),
+    ),
+    envelope: solution.nullable(),
+  }),
+  players: z.array(player),
+  public_cards: z.array(z.string()),
+  board: z
+    .object({ pawns: z.record(z.string(), position), weapons: z.record(z.string(), position) })
+    .nullable(),
+  affordances,
+  refutation: z
+    .object({
+      suggester_id: z.string(),
+      refuter_id: z.string(),
+      suspect_id: z.string(),
+      weapon_id: z.string(),
+      room_id: z.string(),
+      deadline: z.number(),
+    })
+    .nullable(),
+  outcome: z
+    .object({ winner_id: z.string().nullable(), reason: z.string(), envelope: solution.nullable() })
+    .nullable(),
+})
+
+const event = z.object({
+  version: z.number().int(),
+  at: z.number(),
+  type: z.string(),
+  data: z.record(z.string(), z.unknown()),
+  private: z.boolean(),
+  text: z.string().nullable(),
+})
+
+const viewUpdate = z.object({ view, events: z.array(event) })
+
+export function parseViewUpdate(raw: unknown): ViewUpdate {
+  return viewUpdate.parse(raw) as ViewUpdate
+}

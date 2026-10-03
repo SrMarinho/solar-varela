@@ -1,0 +1,276 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { api, ApiError } from '@/api/client'
+import AppModal from '@/design-system/AppModal.vue'
+import BaseButton from '@/design-system/BaseButton.vue'
+import SvIcon from '@/design-system/SvIcon.vue'
+import { useCatalogStore } from '@/stores/catalog'
+import { useMatchStore } from '@/stores/match'
+import { useSessionStore } from '@/stores/session'
+
+import RainCanvas from './RainCanvas.vue'
+
+const router = useRouter()
+const route = useRoute()
+const session = useSessionStore()
+const catalog = useCatalogStore()
+const match = useMatchStore()
+
+type Dialog = 'create' | 'join' | null
+const dialog = ref<Dialog>(null)
+const name = ref(session.playerName)
+const code = ref(typeof route.query.codigo === 'string' ? route.query.codigo.toUpperCase() : '')
+const loading = ref(false)
+const error = ref<string | null>(null)
+const connectionError = computed(() => !catalog.data || route.query.erro === 'conexao')
+
+if (code.value) dialog.value = 'join'
+
+const nameValid = computed(() => name.value.trim().length >= 1 && name.value.trim().length <= 24)
+const codeValid = computed(() => /^[A-Z0-9]{6}$/.test(code.value))
+
+function open(which: Exclude<Dialog, null>) {
+  error.value = null
+  dialog.value = which
+}
+
+async function submit() {
+  if (!nameValid.value || (dialog.value === 'join' && !codeValid.value)) return
+  loading.value = true
+  error.value = null
+  try {
+    const creds =
+      dialog.value === 'create'
+        ? await api.createMatch(name.value.trim())
+        : await api.joinMatch(code.value, name.value.trim())
+    session.playerName = name.value.trim()
+    match.reset()
+    session.signIn(creds)
+    await router.push({ name: 'match', params: { matchId: creds.match_id } })
+  } catch (e) {
+    error.value = e instanceof ApiError ? e.reason : 'Não foi possível conectar.'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function retryConnection() {
+  try {
+    await catalog.ensureLoaded()
+    await router.replace({ name: 'menu' })
+  } catch {
+    /* still offline */
+  }
+}
+</script>
+
+<template>
+  <main class="menu">
+    <div class="menu__bg" aria-hidden="true" />
+    <RainCanvas />
+    <section class="menu__content">
+      <img
+        class="menu__logo"
+        src="/assets/brand/logo-empilhado-dark.svg"
+        alt="O Caso do Solar Varela"
+      />
+      <p class="label menu__tagline">Rio de Janeiro · 1927 · 3–6 jogadores</p>
+
+      <div v-if="connectionError" class="menu__error" role="alert">
+        <SvIcon name="connection-lost" />
+        <span>Sem conexão com o servidor.</span>
+        <BaseButton size="sm" variant="secondary" @click="retryConnection"
+          >Tentar de novo</BaseButton
+        >
+      </div>
+
+      <nav class="menu__actions" aria-label="Menu principal">
+        <BaseButton
+          v-if="session.matchId"
+          variant="primary"
+          size="lg"
+          block
+          icon="back"
+          @click="router.push({ name: 'match', params: { matchId: session.matchId } })"
+        >
+          Voltar à partida
+        </BaseButton>
+        <BaseButton
+          :variant="session.matchId ? 'secondary' : 'primary'"
+          size="lg"
+          block
+          :disabled="connectionError"
+          @click="open('create')"
+        >
+          Criar sala
+        </BaseButton>
+        <BaseButton size="lg" block icon="invite" :disabled="connectionError" @click="open('join')">
+          Entrar com código
+        </BaseButton>
+        <div class="menu__row">
+          <BaseButton variant="ghost" icon="help" @click="router.push({ name: 'rules' })"
+            >Como jogar</BaseButton
+          >
+          <BaseButton variant="ghost" icon="settings" @click="router.push({ name: 'settings' })">
+            Configurações
+          </BaseButton>
+        </div>
+      </nav>
+    </section>
+
+    <AppModal
+      :open="dialog !== null"
+      :title="dialog === 'create' ? 'Criar sala' : 'Entrar com código'"
+      :description="
+        dialog === 'create' ? 'Você será o anfitrião da partida.' : 'Peça o código ao anfitrião.'
+      "
+      width="440px"
+      @update:open="(v) => !v && (dialog = null)"
+    >
+      <form class="form" @submit.prevent="submit">
+        <label class="field">
+          <span class="label">Seu nome</span>
+          <input
+            v-model="name"
+            maxlength="24"
+            autocomplete="nickname"
+            required
+            placeholder="Como os outros vão te chamar"
+          />
+        </label>
+        <label v-if="dialog === 'join'" class="field">
+          <span class="label">Código da sala</span>
+          <input
+            v-model="code"
+            class="mono code-input"
+            maxlength="6"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            required
+            placeholder="ABC234"
+            @input="code = code.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+          />
+        </label>
+        <p v-if="error" class="form__error" role="alert">{{ error }}</p>
+        <BaseButton
+          type="submit"
+          variant="primary"
+          block
+          :loading="loading"
+          :disabled="!nameValid || (dialog === 'join' && !codeValid)"
+        >
+          {{ dialog === 'create' ? 'Criar e entrar' : 'Entrar na sala' }}
+        </BaseButton>
+      </form>
+    </AppModal>
+  </main>
+</template>
+
+<style scoped>
+.menu {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  background: var(--bg);
+}
+.menu__bg {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(14 15 18 / 0.95) 0%,
+      rgb(14 15 18 / 0.7) 40%,
+      rgb(14 15 18 / 0.15) 100%
+    ),
+    url('/assets/backgrounds/rain-night.webp') center / cover no-repeat;
+  filter: saturate(0.9);
+}
+.menu__content {
+  position: relative;
+  z-index: 1;
+  width: min(420px, calc(100vw - 32px));
+  margin-left: clamp(16px, 9vw, 160px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.menu__logo {
+  width: min(340px, 80vw);
+  height: auto;
+}
+.menu__tagline {
+  color: var(--text-muted);
+}
+.menu__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.menu__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.menu__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.field .label {
+  color: var(--text-muted);
+}
+.field input {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+}
+.field input:focus-visible {
+  border-color: var(--accent);
+}
+.code-input {
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.form__error {
+  color: var(--danger);
+  font-size: 14px;
+}
+@media (max-width: 767px) {
+  .menu {
+    align-items: end;
+    padding-bottom: var(--space-7);
+  }
+  .menu__bg {
+    background:
+      linear-gradient(0deg, rgb(14 15 18 / 0.97) 25%, rgb(14 15 18 / 0.35) 100%),
+      url('/assets/backgrounds/rain-night.webp') center / cover no-repeat;
+  }
+  .menu__content {
+    margin: 0 auto;
+  }
+}
+</style>

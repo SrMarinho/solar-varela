@@ -1,0 +1,3 @@
+allowBuilds:
+  # vue-demi defaults to Vue 3; its postinstall is not needed (deny install scripts).
+  vue-demi: false

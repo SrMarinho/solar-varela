@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import type { SettingsPatch, SettingsView } from '@/api/types'
+import { useMatchStore } from '@/stores/match'
+
+const props = defineProps<{ settings: SettingsView; editable: boolean }>()
+const match = useMatchStore()
+
+const TURN_OPTIONS: { value: number | null; label: string }[] = [
+  { value: 60, label: '60 s' },
+  { value: 90, label: '90 s' },
+  { value: 120, label: '120 s' },
+  { value: null, label: 'Sem limite' },
+]
+const REFUTE_OPTIONS = [15, 30, 60]
+
+const TOGGLES: { key: keyof SettingsView; label: string; hint: string }[] = [
+  {
+    key: 'auto_refute_single',
+    label: 'Refutação automática',
+    hint: 'Mostra sozinho quando há só uma carta possível.',
+  },
+  {
+    key: 'public_failed_accusation',
+    label: 'Acusação errada pública',
+    hint: 'Todos veem a combinação acusada.',
+  },
+  {
+    key: 'last_standing_wins',
+    label: 'Último restante vence',
+    hint: 'Se sobrar um único jogador, ele vence.',
+  },
+]
+
+function update(patch: SettingsPatch) {
+  if (!props.editable) return
+  void match.send({ type: 'UpdateSettings', settings: patch })
+}
+</script>
+
+<template>
+  <section class="settings panel" aria-labelledby="room-settings-title">
+    <h2 id="room-settings-title" class="label muted">Configurações da sala</h2>
+    <p v-if="!editable" class="body-sm subtle">Somente o anfitrião pode alterar.</p>
+
+    <fieldset :disabled="!editable">
+      <legend class="body-sm">Tempo de turno</legend>
+      <div class="chips">
+        <button
+          v-for="opt in TURN_OPTIONS"
+          :key="String(opt.value)"
+          class="chip"
+          :aria-pressed="settings.turn_timer === opt.value"
+          @click="update({ turn_timer: opt.value })"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+    </fieldset>
+
+    <fieldset :disabled="!editable">
+      <legend class="body-sm">Tempo para refutar</legend>
+      <div class="chips">
+        <button
+          v-for="value in REFUTE_OPTIONS"
+          :key="value"
+          class="chip"
+          :aria-pressed="settings.refute_timer === value"
+          @click="update({ refute_timer: value })"
+        >
+          {{ value }} s
+        </button>
+      </div>
+    </fieldset>
+
+    <label v-for="toggle in TOGGLES" :key="toggle.key" class="toggle">
+      <input
+        type="checkbox"
+        :checked="!!settings[toggle.key]"
+        :disabled="!editable"
+        @change="update({ [toggle.key]: ($event.target as HTMLInputElement).checked })"
+      />
+      <span>
+        <span class="toggle__label">{{ toggle.label }}</span>
+        <span class="body-sm subtle">{{ toggle.hint }}</span>
+      </span>
+    </label>
+  </section>
+</template>
+
+<style scoped>
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+legend {
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+fieldset:disabled .chip {
+  cursor: default;
+  opacity: 0.7;
+}
+.toggle {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  cursor: pointer;
+}
+.toggle input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+.toggle > span {
+  display: flex;
+  flex-direction: column;
+}
+.toggle__label {
+  font-weight: 600;
+  font-size: 14px;
+}
+</style>

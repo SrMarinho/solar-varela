@@ -1,0 +1,271 @@
+<script setup lang="ts">
+import { useBreakpoints } from '@vueuse/core'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+
+import GameBoard from '@/board/GameBoard.vue'
+import AppModal from '@/design-system/AppModal.vue'
+import SvIcon from '@/design-system/SvIcon.vue'
+import TimerRing from '@/design-system/TimerRing.vue'
+import AccusationFlow from '@/features/accusation/AccusationFlow.vue'
+import AppHeader from '@/features/common/AppHeader.vue'
+import CardRevealOverlay from '@/features/refutation/CardRevealOverlay.vue'
+import RefutationTrack from '@/features/refutation/RefutationTrack.vue'
+import RefuterModal from '@/features/refutation/RefuterModal.vue'
+import ResultOverlay from '@/features/result/ResultOverlay.vue'
+import SuggestionPanel from '@/features/suggestion/SuggestionPanel.vue'
+import { useMatchStore } from '@/stores/match'
+
+import ActionBar from './ActionBar.vue'
+import GameLog from './GameLog.vue'
+import HandPanel from './HandPanel.vue'
+import NotebookPanel from './NotebookPanel.vue'
+import PlayersPanel from './PlayersPanel.vue'
+import StatusBanners from './StatusBanners.vue'
+
+const match = useMatchStore()
+const router = useRouter()
+const breakpoints = useBreakpoints({ tablet: 768, desktop: 1200 })
+const isDesktop = breakpoints.greaterOrEqual('desktop')
+const isMobile = breakpoints.smaller('tablet')
+
+const suggesting = ref(false)
+const sheet = ref<'notebook' | 'log' | 'players' | null>(null)
+const tablet = ref<'notebook' | 'log'>('notebook')
+const resultOpen = ref(false)
+
+const title = computed(() => {
+  const view = match.view
+  if (!view) return ''
+  if (view.phase === 'finalizada') return 'Caso encerrado'
+  if (!match.isMyTurn) return `Vez de ${match.playerName(view.turn?.active_player_id)}`
+  switch (view.turn?.state) {
+    case 'escolhendo_movimento':
+      return 'Explore o solar'
+    case 'movendo':
+      return 'Escolha seu destino'
+    case 'no_comodo':
+      return 'Investigue o cômodo'
+    case 'aguardando_refutacao':
+      return 'Aguardando refutação'
+    case 'pos_palpite':
+      return 'Reflita sobre a pista'
+    default:
+      return 'Sua vez'
+  }
+})
+
+watch(
+  () => match.view?.phase,
+  (phase, previous) => {
+    if (phase !== 'finalizada') return
+    const last = [...match.events].reverse().find((e) => e.type === 'AccusationMade')
+    const iJustAccused = previous === 'em_andamento' && last?.data.player_id === match.myId
+    // The accuser first sees the envelope reveal; AccusationFlow emits ``finished`` after it.
+    if (!iJustAccused) window.setTimeout(() => (resultOpen.value = true), previous ? 900 : 0)
+  },
+  { immediate: true },
+)
+
+function move(path: string[]) {
+  void match.send({ type: 'MoveTo', path })
+}
+
+async function openAccusation() {
+  await match.send({ type: 'OpenAccusation' })
+}
+</script>
+
+<template>
+  <div class="match">
+    <AppHeader
+      subtitle="Rio de Janeiro · 1927"
+      :meta="`Sala ${match.view?.code} · Turno ${String(match.turn?.number ?? 0).padStart(2, '0')}`"
+      @leave="router.push({ name: 'menu' })"
+    />
+
+    <div class="layout" :class="{ 'layout--desktop': isDesktop, 'layout--mobile': isMobile }">
+      <aside v-if="isDesktop" class="col col--left">
+        <PlayersPanel class="panel" />
+        <GameLog class="panel log-panel" />
+      </aside>
+
+      <main class="center">
+        <div class="center__head">
+          <h1 class="display-lg">{{ title }}</h1>
+          <span v-if="match.isMyTurn && match.view?.phase === 'em_andamento'" class="turn-timer">
+            <TimerRing
+              :deadline="match.turn?.deadline"
+              :total="match.view?.settings.turn_timer"
+              :size="36"
+            />
+          </span>
+        </div>
+        <StatusBanners />
+        <RefutationTrack />
+        <div class="board-wrap">
+          <GameBoard @move="move" />
+        </div>
+        <ActionBar class="panel action-bar" @suggest="suggesting = true" @accuse="openAccusation" />
+        <HandPanel class="panel" />
+      </main>
+
+      <aside v-if="isDesktop" class="col col--right panel">
+        <NotebookPanel />
+      </aside>
+      <aside v-else-if="!isMobile" class="col col--tabs panel">
+        <div class="tabs" role="tablist">
+          <button role="tab" :aria-selected="tablet === 'notebook'" @click="tablet = 'notebook'">
+            Bloco
+          </button>
+          <button role="tab" :aria-selected="tablet === 'log'" @click="tablet = 'log'">
+            Registro
+          </button>
+        </div>
+        <NotebookPanel v-if="tablet === 'notebook'" />
+        <template v-else>
+          <PlayersPanel />
+          <GameLog />
+        </template>
+      </aside>
+    </div>
+
+    <nav v-if="isMobile" class="fab" aria-label="Painéis">
+      <button aria-label="Jogadores" @click="sheet = 'players'"><SvIcon name="host" /></button>
+      <button aria-label="Bloco do detetive" @click="sheet = 'notebook'">
+        <SvIcon name="notebook" />
+      </button>
+      <button aria-label="Registro" @click="sheet = 'log'"><SvIcon name="log" /></button>
+    </nav>
+    <AppModal
+      v-if="isMobile"
+      :open="sheet !== null"
+      :title="
+        sheet === 'notebook' ? 'Bloco do detetive' : sheet === 'log' ? 'Registro' : 'Jogadores'
+      "
+      @update:open="(v) => !v && (sheet = null)"
+    >
+      <NotebookPanel v-if="sheet === 'notebook'" />
+      <GameLog v-else-if="sheet === 'log'" />
+      <PlayersPanel v-else />
+    </AppModal>
+
+    <SuggestionPanel v-model:open="suggesting" />
+    <RefuterModal />
+    <CardRevealOverlay />
+    <AccusationFlow @finished="match.view?.phase === 'finalizada' && (resultOpen = true)" />
+    <ResultOverlay v-model:open="resultOpen" />
+  </div>
+</template>
+
+<style scoped>
+.match {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr minmax(300px, 340px);
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.layout--desktop {
+  grid-template-columns: minmax(260px, 300px) 1fr minmax(320px, 380px);
+}
+.layout--mobile {
+  grid-template-columns: 1fr;
+  padding: var(--space-2);
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: auto;
+}
+.log-panel {
+  flex: 1;
+  min-height: 160px;
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+}
+.center__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.board-wrap {
+  flex: 1;
+  min-height: 320px;
+}
+.action-bar {
+  flex: none;
+}
+.col--tabs .tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+.col--tabs .tabs button {
+  flex: 1;
+  min-height: var(--touch);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.col--tabs .tabs button[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.fab {
+  position: fixed;
+  right: var(--space-3);
+  top: 72px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.fab button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .match {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .center__head h1 {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .board-wrap {
+    min-height: 62dvh;
+  }
+  .action-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+  }
+}
+</style>

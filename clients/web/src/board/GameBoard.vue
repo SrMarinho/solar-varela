@@ -1,0 +1,289 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+
+import SvIcon from '@/design-system/SvIcon.vue'
+import { useAnimationStore } from '@/stores/animation'
+import { useCatalogStore } from '@/stores/catalog'
+import { useMatchStore } from '@/stores/match'
+import { usePreferencesStore } from '@/stores/preferences'
+
+import { BoardRenderer, readColors, type BoardSnapshot } from './BoardRenderer'
+import { isRoomKey, roomOf, tileOf, toKey, type PosKey } from './positions'
+
+const emit = defineEmits<{ move: [path: PosKey[]] }>()
+
+const host = ref<HTMLDivElement | null>(null)
+const renderer = shallowRef<BoardRenderer | null>(null)
+const match = useMatchStore()
+const catalog = useCatalogStore()
+const animation = useAnimationStore()
+const preferences = usePreferencesStore()
+const focusIndex = ref(-1)
+
+const reachable = computed(() => {
+  const map = new Map<PosKey, PosKey[]>()
+  const list = match.affordances?.reachable ?? null
+  if (!list || !match.isMyTurn || animation.blocking) return map
+  for (const target of list) map.set(toKey(target.to), target.path.map(toKey))
+  return map
+})
+const destinations = computed(() =>
+  [...reachable.value.entries()]
+    .map(([key, path]) => ({ key, steps: path.length, label: describe(key) }))
+    .sort((a, b) => Number(isRoomKey(b.key)) - Number(isRoomKey(a.key)) || a.steps - b.steps),
+)
+
+const pendingPieces = computed(() => {
+  const set = new Set<string>()
+  const queued = animation.current ? [animation.current, ...animation.queue] : animation.queue
+  for (const e of queued) {
+    if (e.type === 'WeaponMoved') set.add(`weapon:${e.data.weapon_id as string}`)
+    else if (e.data.suspect_id) set.add(`pawn:${e.data.suspect_id as string}`)
+  }
+  return set
+})
+
+function describe(key: PosKey): string {
+  const room = roomOf(key)
+  if (room) return catalog.card(room).name
+  const [x, y] = tileOf(key)
+  return `Corredor ${String.fromCharCode(65 + x)}${y + 1}`
+}
+
+const snapshot = computed<BoardSnapshot | null>(() => {
+  const view = match.view
+  if (!view?.board) return null
+  const inactive = new Set<string>()
+  for (const p of view.players) {
+    if (p.suspect_id && (p.status === 'eliminado' || p.connection === 'desconectado'))
+      inactive.add(p.suspect_id)
+  }
+  const active = view.turn
+    ? view.players.find((p) => p.player_id === view.turn!.active_player_id)
+    : null
+  return {
+    pawns: Object.fromEntries(Object.entries(view.board.pawns).map(([k, v]) => [k, toKey(v)])),
+    weapons: Object.fromEntries(Object.entries(view.board.weapons).map(([k, v]) => [k, toKey(v)])),
+    reachable: reachable.value,
+    activeSuspect: active?.suspect_id ?? null,
+    mySuspect: view.me.suspect_id,
+    inactiveSuspects: inactive,
+    roomNames: Object.fromEntries(catalog.rooms.map((r) => [r.id, r.name])),
+    pending: pendingPieces.value,
+  }
+})
+
+function select(key: PosKey) {
+  const path = reachable.value.get(key)
+  if (path) emit('move', path)
+}
+
+onMounted(async () => {
+  if (!host.value || !catalog.data) return
+  const instance = new BoardRenderer(
+    host.value,
+    catalog.data.board,
+    readColors(),
+    { onSelect: select, onHover: () => undefined },
+    preferences.reducedMotion,
+  )
+  renderer.value = instance
+  if (snapshot.value) instance.update(snapshot.value)
+  await instance.init()
+  const me = match.me?.suspect_id
+  if (me && window.innerWidth < 768) instance.centerOn(me)
+})
+
+watch(snapshot, (value) => value && renderer.value?.update(value))
+watch(
+  () => preferences.resolvedTheme,
+  () => requestAnimationFrame(() => renderer.value?.setTheme(readColors())),
+)
+watch(
+  () => preferences.reducedMotion,
+  (value) => renderer.value?.setReducedMotion(value),
+)
+watch(reachable, () => {
+  focusIndex.value = -1
+  renderer.value?.setFocus(null)
+})
+
+const unsubscribe = [
+  animation.on('PawnMoved', async (e) => {
+    await renderer.value?.animatePawnPath(e.data.suspect_id as string, e.data.path as string[])
+  }),
+  animation.on('SecretPassageUsed', async (e) => {
+    await renderer.value?.animateFly(
+      'pawn',
+      e.data.suspect_id as string,
+      `@${e.data.to_room as string}`,
+    )
+  }),
+  animation.on('PawnSummoned', async (e) => {
+    await renderer.value?.animateFly(
+      'pawn',
+      e.data.suspect_id as string,
+      `@${e.data.to_room as string}`,
+    )
+  }),
+  animation.on('WeaponMoved', async (e) => {
+    await renderer.value?.animateFly(
+      'weapon',
+      e.data.weapon_id as string,
+      `@${e.data.to_room as string}`,
+    )
+  }),
+  animation.onSkip(() => renderer.value?.skip()),
+]
+
+onBeforeUnmount(() => {
+  unsubscribe.forEach((off) => off())
+  renderer.value?.destroy()
+})
+
+/** Keyboard navigation restricted to reachable destinations (GDD 7.8). */
+function onKeydown(event: KeyboardEvent) {
+  const list = destinations.value
+  if (!list.length) return
+  if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault()
+    const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1
+    focusIndex.value = (focusIndex.value + delta + list.length) % list.length
+    renderer.value?.setFocus(list[focusIndex.value]!.key)
+  } else if (event.key === 'Enter' && focusIndex.value >= 0) {
+    event.preventDefault()
+    select(list[focusIndex.value]!.key)
+  }
+}
+
+const focusedLabel = computed(() => {
+  const item = destinations.value[focusIndex.value]
+  return item ? `${item.label}, ${item.steps} ${item.steps === 1 ? 'passo' : 'passos'}` : ''
+})
+</script>
+
+<template>
+  <div class="board">
+    <div
+      ref="host"
+      class="board__canvas"
+      tabindex="0"
+      role="application"
+      aria-roledescription="tabuleiro"
+      :aria-label="
+        destinations.length
+          ? `Tabuleiro. ${destinations.length} destinos possíveis. Use as setas para escolher e Enter para mover.`
+          : 'Tabuleiro do Solar Varela'
+      "
+      @keydown="onKeydown"
+    />
+    <p class="sr-only" aria-live="polite">{{ focusedLabel }}</p>
+
+    <div class="board__tools" role="toolbar" aria-label="Controles do tabuleiro">
+      <button aria-label="Aproximar" @click="renderer?.zoom(0.25)">
+        <SvIcon name="zoom-in" />
+      </button>
+      <button aria-label="Afastar" @click="renderer?.zoom(-0.2)"><SvIcon name="zoom-out" /></button>
+      <button aria-label="Centralizar tabuleiro" @click="renderer?.fit()">
+        <SvIcon name="recenter" />
+      </button>
+    </div>
+
+    <details v-if="destinations.length" class="board__list">
+      <summary class="label">Destinos possíveis ({{ destinations.length }})</summary>
+      <ul>
+        <li v-for="item in destinations" :key="item.key">
+          <button @click="select(item.key)" @focus="renderer?.setFocus(item.key)">
+            {{ item.label }}
+            <span class="muted"
+              >· {{ item.steps }} {{ item.steps === 1 ? 'passo' : 'passos' }}</span
+            >
+          </button>
+        </li>
+      </ul>
+    </details>
+  </div>
+</template>
+
+<style scoped>
+.board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+.board__canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.board__canvas:focus-visible {
+  outline-offset: -3px;
+}
+.board__tools {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-2) 90%, transparent);
+  border: 1px solid var(--border);
+}
+.board__tools button {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.board__tools button:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.board__list {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  max-width: min(320px, 60%);
+  max-height: 50%;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-2) 94%, transparent);
+  border: 1px solid var(--border);
+}
+.board__list summary {
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  color: var(--accent);
+}
+.board__list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2);
+}
+.board__list li button {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
+.board__list li button:hover,
+.board__list li button:focus-visible {
+  background: var(--surface-3);
+}
+</style>
