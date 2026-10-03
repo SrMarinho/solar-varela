@@ -4,1195 +4,1227 @@
  */
 
 export interface paths {
-  '/api/catalog': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** Catalog */
-    get: operations['catalog_api_catalog_get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/health': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** Health */
-    get: operations['health_api_health_get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/matches': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** Create Match */
-    post: operations['create_match_api_matches_post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/matches/join': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** Join Match */
-    post: operations['join_match_api_matches_join_post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/matches/{match_id}/commands': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** Submit Command */
-    post: operations['submit_command_api_matches__match_id__commands_post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/matches/{match_id}/notebook': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** Get Notebook */
-    get: operations['get_notebook_api_matches__match_id__notebook_get']
-    /** Save Notebook */
-    put: operations['save_notebook_api_matches__match_id__notebook_put']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/matches/{match_id}/view': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** Get View */
-    get: operations['get_view_api_matches__match_id__view_get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/api/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_api_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health */
+        get: operations["health_api_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Match */
+        post: operations["create_match_api_matches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matches/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join Match */
+        post: operations["join_match_api_matches_join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matches/{match_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Command */
+        post: operations["submit_command_api_matches__match_id__commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matches/{match_id}/notebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Notebook */
+        get: operations["get_notebook_api_matches__match_id__notebook_get"];
+        /** Save Notebook */
+        put: operations["save_notebook_api_matches__match_id__notebook_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matches/{match_id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get View */
+        get: operations["get_view_api_matches__match_id__view_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** AffordancesView */
-    AffordancesView: {
-      /** Can Accuse */
-      can_accuse: boolean
-      /** Can Cancel Accusation */
-      can_cancel_accusation: boolean
-      /** Can Confirm Accusation */
-      can_confirm_accusation: boolean
-      /** Can End Turn */
-      can_end_turn: boolean
-      /** Can Pick Suspect */
-      can_pick_suspect: boolean
-      /** Can Return From Away */
-      can_return_from_away: boolean
-      /** Can Roll */
-      can_roll: boolean
-      /** Can Set Ready */
-      can_set_ready: boolean
-      /** Can Start */
-      can_start: boolean
-      /** Can Stay */
-      can_stay: boolean
-      /** Can Suggest */
-      can_suggest: boolean
-      /** Can Update Settings */
-      can_update_settings: boolean
-      /** Can Use Passage */
-      can_use_passage: string | null
-      must_show_card: components['schemas']['ShowCardRequestView'] | null
-      /** Reachable */
-      reachable: components['schemas']['ReachableTarget'][] | null
-      /** Reasons */
-      reasons: {
-        [key: string]: string
-      }
-      /** Suggestion Room */
-      suggestion_room: string | null
-    }
-    /** BoardOut */
-    BoardOut: {
-      /** Doors */
-      doors: components['schemas']['DoorOut'][]
-      hall: components['schemas']['RectOut']
-      /** Height */
-      height: number
-      /** Rooms */
-      rooms: {
-        [key: string]: components['schemas']['RectOut']
-      }
-      /** Starts */
-      starts: {
-        [key: string]: [number, number]
-      }
-      /** Tiles */
-      tiles: [number, number][]
-      /** Width */
-      width: number
-    }
-    /** BoardPosition */
-    BoardPosition: {
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: 'tile' | 'room'
-      /** Room */
-      room?: string | null
-      /** X */
-      x?: number | null
-      /** Y */
-      y?: number | null
-    }
-    /** BoardView */
-    BoardView: {
-      /** Pawns */
-      pawns: {
-        [key: string]: components['schemas']['BoardPosition']
-      }
-      /** Weapons */
-      weapons: {
-        [key: string]: components['schemas']['BoardPosition']
-      }
-    }
-    /** CancelAccusationIn */
-    CancelAccusationIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'CancelAccusation'
-    }
-    /** CatalogOut */
-    CatalogOut: {
-      board: components['schemas']['BoardOut']
-      /** Max Players */
-      max_players: number
-      /** Min Players */
-      min_players: number
-      /** Rooms */
-      rooms: components['schemas']['RoomOut'][]
-      /** Suspects */
-      suspects: components['schemas']['SuspectOut'][]
-      /** Weapons */
-      weapons: components['schemas']['NamedOut'][]
-    }
-    /** CellMark */
-    CellMark: {
-      /**
-       * Auto
-       * @default false
-       */
-      auto: boolean
-      /**
-       * Mark
-       * @enum {string}
-       */
-      mark: 'vazio' | 'nao_tem' | 'tem' | 'talvez'
-    }
-    /**
-     * CommandEnvelope
-     * @description Body of ``POST /matches/{id}/commands`` (GDD 5.1).
-     */
-    CommandEnvelope: {
-      /** Client Seq */
-      client_seq: number
-      /** Command */
-      command:
-        | components['schemas']['PickSuspectIn']
-        | components['schemas']['SetReadyIn']
-        | components['schemas']['UpdateSettingsIn']
-        | components['schemas']['LeaveMatchIn']
-        | components['schemas']['StartMatchIn']
-        | components['schemas']['RollDiceIn']
-        | components['schemas']['MoveToIn']
-        | components['schemas']['UseSecretPassageIn']
-        | components['schemas']['StayInRoomIn']
-        | components['schemas']['MakeSuggestionIn']
-        | components['schemas']['ShowCardIn']
-        | components['schemas']['OpenAccusationIn']
-        | components['schemas']['ConfirmAccusationIn']
-        | components['schemas']['CancelAccusationIn']
-        | components['schemas']['EndTurnIn']
-        | components['schemas']['ReturnFromAwayIn']
-      /** Expected Version */
-      expected_version?: number | null
-    }
-    /** ConfirmAccusationIn */
-    ConfirmAccusationIn: {
-      /** Room Id */
-      room_id: string
-      /** Suspect Id */
-      suspect_id: string
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'ConfirmAccusation'
-      /** Weapon Id */
-      weapon_id: string
-    }
-    /** CreateMatchIn */
-    CreateMatchIn: {
-      /** Name */
-      name: string
-      settings?: components['schemas']['SettingsPatch']
-    }
-    /** CredentialsOut */
-    CredentialsOut: {
-      /** Code */
-      code: string
-      /** Match Id */
-      match_id: string
-      /** Player Id */
-      player_id: string
-      /** Token */
-      token: string
-    }
-    /** DoorOut */
-    DoorOut: {
-      /** Room */
-      room: string
-      /** X */
-      x: number
-      /** Y */
-      y: number
-    }
-    /** EndTurnIn */
-    EndTurnIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'EndTurn'
-    }
-    /** ErrorOut */
-    ErrorOut: {
-      /** Code */
-      code: string
-      /** Reason */
-      reason: string
-    }
-    /** EventView */
-    EventView: {
-      /** At */
-      at: number
-      /** Data */
-      data: {
-        [key: string]: unknown
-      }
-      /** Private */
-      private: boolean
-      /** Text */
-      text: string | null
-      /** Type */
-      type: string
-      /** Version */
-      version: number
-    }
-    /** JoinMatchIn */
-    JoinMatchIn: {
-      /** Code */
-      code: string
-      /** Name */
-      name: string
-    }
-    /** LeaveMatchIn */
-    LeaveMatchIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'LeaveMatch'
-    }
-    /** MakeSuggestionIn */
-    MakeSuggestionIn: {
-      /** Suspect Id */
-      suspect_id: string
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'MakeSuggestion'
-      /** Weapon Id */
-      weapon_id: string
-    }
-    /** MeView */
-    MeView: {
-      envelope: components['schemas']['SolutionView'] | null
-      /** Hand */
-      hand: string[]
-      /** Is Host */
-      is_host: boolean
-      /** Name */
-      name: string
-      /** Player Id */
-      player_id: string
-      /** Ready */
-      ready: boolean
-      /** Seen Cards */
-      seen_cards: components['schemas']['SeenCardView'][]
-      /** Status */
-      status: string
-      /** Suspect Id */
-      suspect_id: string | null
-    }
-    /** MoveToIn */
-    MoveToIn: {
-      /** Path */
-      path: string[]
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'MoveTo'
-    }
-    /** NamedOut */
-    NamedOut: {
-      /** Id */
-      id: string
-      /** Name */
-      name: string
-    }
-    /** NotebookData */
-    NotebookData: {
-      /**
-       * Auto Mark
-       * @default true
-       */
-      auto_mark: boolean
-      /**
-       * General Notes
-       * @default
-       */
-      general_notes: string
-      /** Marks */
-      marks?: {
-        [key: string]: {
-          [key: string]: components['schemas']['CellMark']
-        }
-      }
-      /** Notes */
-      notes?: {
-        [key: string]: string
-      }
-    }
-    /** OpenAccusationIn */
-    OpenAccusationIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'OpenAccusation'
-    }
-    /** OutcomeView */
-    OutcomeView: {
-      envelope: components['schemas']['SolutionView'] | null
-      /** Reason */
-      reason: string
-      /** Winner Id */
-      winner_id: string | null
-    }
-    /** PickSuspectIn */
-    PickSuspectIn: {
-      /** Suspect Id */
-      suspect_id: string | null
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'PickSuspect'
-    }
-    /** PlayerView */
-    PlayerView: {
-      affordances: components['schemas']['AffordancesView']
-      board: components['schemas']['BoardView'] | null
-      /** Code */
-      code: string
-      /** Host Id */
-      host_id: string | null
-      /** Match Id */
-      match_id: string
-      me: components['schemas']['MeView']
-      outcome: components['schemas']['OutcomeView'] | null
-      /** Phase */
-      phase: string
-      /** Players */
-      players: components['schemas']['PublicPlayerView'][]
-      /** Public Cards */
-      public_cards: string[]
-      refutation: components['schemas']['RefutationView'] | null
-      /** Server Time */
-      server_time: number
-      settings: components['schemas']['SettingsView']
-      turn: components['schemas']['TurnView'] | null
-      /** Turn Order */
-      turn_order: string[]
-      /** Version */
-      version: number
-    }
-    /** PublicPlayerView */
-    PublicPlayerView: {
-      /**
-       * Connection
-       * @enum {string}
-       */
-      connection: 'conectado' | 'reconectando' | 'desconectado'
-      /** Hand Size */
-      hand_size: number
-      /** Has Accused */
-      has_accused: boolean
-      /** Is Host */
-      is_host: boolean
-      /** Name */
-      name: string
-      /** Player Id */
-      player_id: string
-      /** Ready */
-      ready: boolean
-      /** Seat */
-      seat: number
-      /** Status */
-      status: string
-      /** Suspect Id */
-      suspect_id: string | null
-    }
-    /** ReachableTarget */
-    ReachableTarget: {
-      /** Path */
-      path: components['schemas']['BoardPosition'][]
-      to: components['schemas']['BoardPosition']
-    }
-    /** RectOut */
-    RectOut: {
-      /** H */
-      h: number
-      /** W */
-      w: number
-      /** X */
-      x: number
-      /** Y */
-      y: number
-    }
-    /** RefutationView */
-    RefutationView: {
-      /** Deadline */
-      deadline: number
-      /** Refuter Id */
-      refuter_id: string
-      /** Room Id */
-      room_id: string
-      /** Suggester Id */
-      suggester_id: string
-      /** Suspect Id */
-      suspect_id: string
-      /** Weapon Id */
-      weapon_id: string
-    }
-    /** ReturnFromAwayIn */
-    ReturnFromAwayIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'ReturnFromAway'
-    }
-    /** RollDiceIn */
-    RollDiceIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'RollDice'
-    }
-    /** RoomOut */
-    RoomOut: {
-      /** Id */
-      id: string
-      /** Name */
-      name: string
-      /** Secret Passage To */
-      secret_passage_to: string | null
-    }
-    /** SeenCardView */
-    SeenCardView: {
-      /** Card Id */
-      card_id: string
-      /** From Player Id */
-      from_player_id: string
-      /** Turn */
-      turn: number
-    }
-    /** SetReadyIn */
-    SetReadyIn: {
-      /** Ready */
-      ready: boolean
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'SetReady'
-    }
-    /** SettingsPatch */
-    SettingsPatch: {
-      /** Auto Refute Single */
-      auto_refute_single?: boolean | null
-      /** Last Standing Wins */
-      last_standing_wins?: boolean | null
-      /** Public Failed Accusation */
-      public_failed_accusation?: boolean | null
-      /** Refute Timer */
-      refute_timer?: number | null
-      /** Turn Timer */
-      turn_timer?: number | null
-    }
-    /** SettingsView */
-    SettingsView: {
-      /** Auto Refute Single */
-      auto_refute_single: boolean
-      /** Last Standing Wins */
-      last_standing_wins: boolean
-      /** Public Failed Accusation */
-      public_failed_accusation: boolean
-      /** Refute Timer */
-      refute_timer: number
-      /** Turn Timer */
-      turn_timer: number | null
-    }
-    /** ShowCardIn */
-    ShowCardIn: {
-      /** Card Id */
-      card_id: string
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'ShowCard'
-    }
-    /** ShowCardRequestView */
-    ShowCardRequestView: {
-      /** Deadline */
-      deadline: number
-      /** Options */
-      options: string[]
-    }
-    /** SolutionView */
-    SolutionView: {
-      /** Room Id */
-      room_id: string
-      /** Suspect Id */
-      suspect_id: string
-      /** Weapon Id */
-      weapon_id: string
-    }
-    /** StartMatchIn */
-    StartMatchIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'StartMatch'
-    }
-    /** StayInRoomIn */
-    StayInRoomIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'StayInRoom'
-    }
-    /** SuspectOut */
-    SuspectOut: {
-      /** Color */
-      color: string
-      /** Icon */
-      icon: string
-      /** Id */
-      id: string
-      /** Name */
-      name: string
-      /** Short Name */
-      short_name: string
-      /** Start */
-      start: string
-    }
-    /** TurnView */
-    TurnView: {
-      /** Accusation Deadline */
-      accusation_deadline: number | null
-      /** Active Player Id */
-      active_player_id: string
-      /** Deadline */
-      deadline: number | null
-      /** Dice */
-      dice: number[] | null
-      /** Number */
-      number: number
-      /** Started In Room */
-      started_in_room: string | null
-      /** State */
-      state: string
-    }
-    /** UpdateSettingsIn */
-    UpdateSettingsIn: {
-      settings: components['schemas']['SettingsPatch']
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'UpdateSettings'
-    }
-    /** UseSecretPassageIn */
-    UseSecretPassageIn: {
-      /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
-       */
-      type: 'UseSecretPassage'
-    }
-    /** ViewUpdate */
-    ViewUpdate: {
-      /** Events */
-      events: components['schemas']['EventView'][]
-      view: components['schemas']['PlayerView']
-    }
-  }
-  responses: never
-  parameters: never
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        /** AddBotIn */
+        AddBotIn: {
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "facil" | "normal";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AddBot";
+        };
+        /** AffordancesView */
+        AffordancesView: {
+            /** Can Accuse */
+            can_accuse: boolean;
+            /** Can Cancel Accusation */
+            can_cancel_accusation: boolean;
+            /** Can Confirm Accusation */
+            can_confirm_accusation: boolean;
+            /** Can End Turn */
+            can_end_turn: boolean;
+            /** Can Pick Suspect */
+            can_pick_suspect: boolean;
+            /** Can Return From Away */
+            can_return_from_away: boolean;
+            /** Can Roll */
+            can_roll: boolean;
+            /** Can Set Ready */
+            can_set_ready: boolean;
+            /** Can Start */
+            can_start: boolean;
+            /** Can Stay */
+            can_stay: boolean;
+            /** Can Suggest */
+            can_suggest: boolean;
+            /** Can Update Settings */
+            can_update_settings: boolean;
+            /** Can Use Passage */
+            can_use_passage: string | null;
+            must_show_card: components["schemas"]["ShowCardRequestView"] | null;
+            /** Reachable */
+            reachable: components["schemas"]["ReachableTarget"][] | null;
+            /** Reasons */
+            reasons: {
+                [key: string]: string;
+            };
+            /** Suggestion Room */
+            suggestion_room: string | null;
+        };
+        /** BoardOut */
+        BoardOut: {
+            /** Doors */
+            doors: components["schemas"]["DoorOut"][];
+            hall: components["schemas"]["RectOut"];
+            /** Height */
+            height: number;
+            /** Rooms */
+            rooms: {
+                [key: string]: components["schemas"]["RectOut"];
+            };
+            /** Starts */
+            starts: {
+                [key: string]: [
+                    number,
+                    number
+                ];
+            };
+            /** Tiles */
+            tiles: [
+                number,
+                number
+            ][];
+            /** Width */
+            width: number;
+        };
+        /** BoardPosition */
+        BoardPosition: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tile" | "room";
+            /** Room */
+            room?: string | null;
+            /** X */
+            x?: number | null;
+            /** Y */
+            y?: number | null;
+        };
+        /** BoardView */
+        BoardView: {
+            /** Pawns */
+            pawns: {
+                [key: string]: components["schemas"]["BoardPosition"];
+            };
+            /** Weapons */
+            weapons: {
+                [key: string]: components["schemas"]["BoardPosition"];
+            };
+        };
+        /** CancelAccusationIn */
+        CancelAccusationIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "CancelAccusation";
+        };
+        /** CatalogOut */
+        CatalogOut: {
+            board: components["schemas"]["BoardOut"];
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Rooms */
+            rooms: components["schemas"]["RoomOut"][];
+            /** Suspects */
+            suspects: components["schemas"]["SuspectOut"][];
+            /** Weapons */
+            weapons: components["schemas"]["NamedOut"][];
+        };
+        /** CellMark */
+        CellMark: {
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+            /**
+             * Mark
+             * @enum {string}
+             */
+            mark: "vazio" | "nao_tem" | "tem" | "talvez";
+        };
+        /**
+         * CommandEnvelope
+         * @description Body of ``POST /matches/{id}/commands`` (GDD 5.1).
+         */
+        CommandEnvelope: {
+            /** Client Seq */
+            client_seq: number;
+            /** Command */
+            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"];
+            /** Expected Version */
+            expected_version?: number | null;
+        };
+        /** ConfirmAccusationIn */
+        ConfirmAccusationIn: {
+            /** Room Id */
+            room_id: string;
+            /** Suspect Id */
+            suspect_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ConfirmAccusation";
+            /** Weapon Id */
+            weapon_id: string;
+        };
+        /** CreateMatchIn */
+        CreateMatchIn: {
+            /** Name */
+            name: string;
+            settings?: components["schemas"]["SettingsPatch"];
+        };
+        /** CredentialsOut */
+        CredentialsOut: {
+            /** Code */
+            code: string;
+            /** Match Id */
+            match_id: string;
+            /** Player Id */
+            player_id: string;
+            /** Token */
+            token: string;
+        };
+        /** DoorOut */
+        DoorOut: {
+            /** Room */
+            room: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** EndTurnIn */
+        EndTurnIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "EndTurn";
+        };
+        /** ErrorOut */
+        ErrorOut: {
+            /** Code */
+            code: string;
+            /** Reason */
+            reason: string;
+        };
+        /** EventView */
+        EventView: {
+            /** At */
+            at: number;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Private */
+            private: boolean;
+            /** Text */
+            text: string | null;
+            /** Type */
+            type: string;
+            /** Version */
+            version: number;
+        };
+        /** JoinMatchIn */
+        JoinMatchIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** LeaveMatchIn */
+        LeaveMatchIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "LeaveMatch";
+        };
+        /** MakeSuggestionIn */
+        MakeSuggestionIn: {
+            /** Suspect Id */
+            suspect_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "MakeSuggestion";
+            /** Weapon Id */
+            weapon_id: string;
+        };
+        /** MeView */
+        MeView: {
+            /**
+             * Controlled By Bot
+             * @default false
+             */
+            controlled_by_bot: boolean;
+            envelope: components["schemas"]["SolutionView"] | null;
+            /** Hand */
+            hand: string[];
+            /** Is Host */
+            is_host: boolean;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: string;
+            /** Ready */
+            ready: boolean;
+            /** Seen Cards */
+            seen_cards: components["schemas"]["SeenCardView"][];
+            /** Status */
+            status: string;
+            /** Suspect Id */
+            suspect_id: string | null;
+        };
+        /** MoveToIn */
+        MoveToIn: {
+            /** Path */
+            path: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "MoveTo";
+        };
+        /** NamedOut */
+        NamedOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** NotebookData */
+        NotebookData: {
+            /**
+             * Auto Mark
+             * @default true
+             */
+            auto_mark: boolean;
+            /**
+             * General Notes
+             * @default
+             */
+            general_notes: string;
+            /** Marks */
+            marks?: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["CellMark"];
+                };
+            };
+            /** Notes */
+            notes?: {
+                [key: string]: string;
+            };
+        };
+        /** OpenAccusationIn */
+        OpenAccusationIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "OpenAccusation";
+        };
+        /** OutcomeView */
+        OutcomeView: {
+            envelope: components["schemas"]["SolutionView"] | null;
+            /** Reason */
+            reason: string;
+            /** Winner Id */
+            winner_id: string | null;
+        };
+        /** PickSuspectIn */
+        PickSuspectIn: {
+            /** Suspect Id */
+            suspect_id: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "PickSuspect";
+        };
+        /** PlayerView */
+        PlayerView: {
+            affordances: components["schemas"]["AffordancesView"];
+            board: components["schemas"]["BoardView"] | null;
+            /** Code */
+            code: string;
+            /** Host Id */
+            host_id: string | null;
+            /** Match Id */
+            match_id: string;
+            me: components["schemas"]["MeView"];
+            outcome: components["schemas"]["OutcomeView"] | null;
+            /** Phase */
+            phase: string;
+            /** Players */
+            players: components["schemas"]["PublicPlayerView"][];
+            /** Public Cards */
+            public_cards: string[];
+            refutation: components["schemas"]["RefutationView"] | null;
+            /** Server Time */
+            server_time: number;
+            settings: components["schemas"]["SettingsView"];
+            turn: components["schemas"]["TurnView"] | null;
+            /** Turn Order */
+            turn_order: string[];
+            /** Version */
+            version: number;
+        };
+        /** PublicPlayerView */
+        PublicPlayerView: {
+            /** Bot */
+            bot?: ("facil" | "normal") | null;
+            /**
+             * Connection
+             * @enum {string}
+             */
+            connection: "conectado" | "reconectando" | "desconectado";
+            /**
+             * Controlled By Bot
+             * @default false
+             */
+            controlled_by_bot: boolean;
+            /** Hand Size */
+            hand_size: number;
+            /** Has Accused */
+            has_accused: boolean;
+            /** Is Host */
+            is_host: boolean;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: string;
+            /** Ready */
+            ready: boolean;
+            /** Seat */
+            seat: number;
+            /** Status */
+            status: string;
+            /** Suspect Id */
+            suspect_id: string | null;
+        };
+        /** ReachableTarget */
+        ReachableTarget: {
+            /** Path */
+            path: components["schemas"]["BoardPosition"][];
+            to: components["schemas"]["BoardPosition"];
+        };
+        /** RectOut */
+        RectOut: {
+            /** H */
+            h: number;
+            /** W */
+            w: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** RefutationView */
+        RefutationView: {
+            /** Deadline */
+            deadline: number;
+            /** Refuter Id */
+            refuter_id: string;
+            /** Room Id */
+            room_id: string;
+            /** Suggester Id */
+            suggester_id: string;
+            /** Suspect Id */
+            suspect_id: string;
+            /** Weapon Id */
+            weapon_id: string;
+        };
+        /** RemoveBotIn */
+        RemoveBotIn: {
+            /** Bot Id */
+            bot_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "RemoveBot";
+        };
+        /** ReturnFromAwayIn */
+        ReturnFromAwayIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ReturnFromAway";
+        };
+        /** RollDiceIn */
+        RollDiceIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "RollDice";
+        };
+        /** RoomOut */
+        RoomOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Secret Passage To */
+            secret_passage_to: string | null;
+        };
+        /** SeenCardView */
+        SeenCardView: {
+            /** Card Id */
+            card_id: string;
+            /** From Player Id */
+            from_player_id: string;
+            /** Turn */
+            turn: number;
+        };
+        /** SetReadyIn */
+        SetReadyIn: {
+            /** Ready */
+            ready: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "SetReady";
+        };
+        /** SettingsPatch */
+        SettingsPatch: {
+            /** Auto Refute Single */
+            auto_refute_single?: boolean | null;
+            /** Bot On Disconnect */
+            bot_on_disconnect?: boolean | null;
+            /** Last Standing Wins */
+            last_standing_wins?: boolean | null;
+            /** Public Failed Accusation */
+            public_failed_accusation?: boolean | null;
+            /** Refute Timer */
+            refute_timer?: number | null;
+            /** Turn Timer */
+            turn_timer?: number | null;
+        };
+        /** SettingsView */
+        SettingsView: {
+            /** Auto Refute Single */
+            auto_refute_single: boolean;
+            /**
+             * Bot On Disconnect
+             * @default false
+             */
+            bot_on_disconnect: boolean;
+            /** Last Standing Wins */
+            last_standing_wins: boolean;
+            /** Public Failed Accusation */
+            public_failed_accusation: boolean;
+            /** Refute Timer */
+            refute_timer: number;
+            /** Turn Timer */
+            turn_timer: number | null;
+        };
+        /** ShowCardIn */
+        ShowCardIn: {
+            /** Card Id */
+            card_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ShowCard";
+        };
+        /** ShowCardRequestView */
+        ShowCardRequestView: {
+            /** Deadline */
+            deadline: number;
+            /** Options */
+            options: string[];
+        };
+        /** SolutionView */
+        SolutionView: {
+            /** Room Id */
+            room_id: string;
+            /** Suspect Id */
+            suspect_id: string;
+            /** Weapon Id */
+            weapon_id: string;
+        };
+        /** StartMatchIn */
+        StartMatchIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "StartMatch";
+        };
+        /** StayInRoomIn */
+        StayInRoomIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "StayInRoom";
+        };
+        /** SuspectOut */
+        SuspectOut: {
+            /** Color */
+            color: string;
+            /** Icon */
+            icon: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Short Name */
+            short_name: string;
+            /** Start */
+            start: string;
+        };
+        /** TurnView */
+        TurnView: {
+            /** Accusation Deadline */
+            accusation_deadline: number | null;
+            /** Active Player Id */
+            active_player_id: string;
+            /** Deadline */
+            deadline: number | null;
+            /** Dice */
+            dice: number[] | null;
+            /** Number */
+            number: number;
+            /** Started In Room */
+            started_in_room: string | null;
+            /** State */
+            state: string;
+        };
+        /** UpdateSettingsIn */
+        UpdateSettingsIn: {
+            settings: components["schemas"]["SettingsPatch"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "UpdateSettings";
+        };
+        /** UseSecretPassageIn */
+        UseSecretPassageIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "UseSecretPassage";
+        };
+        /** ViewUpdate */
+        ViewUpdate: {
+            /** Events */
+            events: components["schemas"]["EventView"][];
+            view: components["schemas"]["PlayerView"];
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  catalog_api_catalog_get: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CatalogOut']
-        }
-      }
-    }
-  }
-  health_api_health_get: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            [key: string]: string
-          }
-        }
-      }
-    }
-  }
-  create_match_api_matches_post: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateMatchIn']
-      }
-    }
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CredentialsOut']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-    }
-  }
-  join_match_api_matches_join_post: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['JoinMatchIn']
-      }
-    }
-    responses: {
-      /** @description Successful Response */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CredentialsOut']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-    }
-  }
-  submit_command_api_matches__match_id__commands_post: {
-    parameters: {
-      query?: {
-        since?: number
-      }
-      header?: never
-      path: {
-        match_id: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CommandEnvelope']
-      }
-    }
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ViewUpdate']
-        }
-      }
-      /** @description Saiu da partida */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-    }
-  }
-  get_notebook_api_matches__match_id__notebook_get: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        match_id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['NotebookData']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-    }
-  }
-  save_notebook_api_matches__match_id__notebook_put: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        match_id: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NotebookData']
-      }
-    }
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['NotebookData']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-    }
-  }
-  get_view_api_matches__match_id__view_get: {
-    parameters: {
-      query?: {
-        since?: number
-      }
-      header?: never
-      path: {
-        match_id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ViewUpdate']
-        }
-      }
-      /** @description Sem mudanças desde a versão informada */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Too Many Requests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-    }
-  }
+    catalog_api_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogOut"];
+                };
+            };
+        };
+    };
+    health_api_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    create_match_api_matches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    join_match_api_matches_join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinMatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    submit_command_api_matches__match_id__commands_post: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandEnvelope"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewUpdate"];
+                };
+            };
+            /** @description Saiu da partida */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_notebook_api_matches__match_id__notebook_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookData"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    save_notebook_api_matches__match_id__notebook_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotebookData"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookData"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_view_api_matches__match_id__view_get: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewUpdate"];
+                };
+            };
+            /** @description Sem mudanças desde a versão informada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
 }

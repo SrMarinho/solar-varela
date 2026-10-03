@@ -32,6 +32,21 @@ const holderOf = computed(() => {
   for (const p of view.value.players) if (p.suspect_id) map.set(p.suspect_id, p.player_id)
   return map
 })
+const firstEmpty = computed(() => seats.value.findIndex((seat) => seat === null))
+const BOT_LEVELS = [
+  { value: 'facil', label: 'Fácil' },
+  { value: 'normal', label: 'Normal' },
+] as const
+const botLabel = (level: string) => BOT_LEVELS.find((l) => l.value === level)?.label ?? level
+
+function addBot(difficulty: 'facil' | 'normal') {
+  void match.send({ type: 'AddBot', difficulty })
+}
+
+function removeBot(botId: string) {
+  void match.send({ type: 'RemoveBot', bot_id: botId })
+}
+
 const readyCount = computed(() => view.value.players.filter((p) => p.ready).length)
 const screenState = computed(() => {
   const n = view.value.players.length
@@ -89,6 +104,9 @@ async function leave() {
                     }}<span v-if="seat.player_id === me.player_id" class="muted"> (você)</span>
                   </span>
                   <span class="body-sm muted">
+                    <span v-if="seat.bot" class="seat__bot"
+                      ><SvIcon name="add-bot" :size="14" /> {{ botLabel(seat.bot) }} ·
+                    </span>
                     {{
                       seat.suspect_id
                         ? catalog.card(seat.suspect_id).name
@@ -104,7 +122,7 @@ async function leave() {
                   class="accent"
                 />
                 <SvIcon
-                  v-if="seat.connection !== 'conectado'"
+                  v-if="!seat.bot && seat.connection !== 'conectado'"
                   name="connection-lost"
                   :size="20"
                   label="Desconectado"
@@ -114,7 +132,31 @@ async function leave() {
                   <SvIcon :name="seat.ready ? 'ready' : 'not-ready'" :size="18" />
                   {{ seat.ready ? 'Pronto' : 'Aguardando' }}
                 </span>
+                <button
+                  v-if="seat.bot && me.is_host"
+                  class="seat__remove"
+                  :aria-label="`Remover ${seat.name}`"
+                  title="Remover bot"
+                  :disabled="match.sending"
+                  @click="removeBot(seat.player_id)"
+                >
+                  <SvIcon name="remove-player" :size="18" />
+                </button>
               </template>
+              <div v-else-if="me.is_host && i === firstEmpty" class="seat__add">
+                <span class="body-sm subtle">Adicionar bot</span>
+                <BaseButton
+                  v-for="level in BOT_LEVELS"
+                  :key="level.value"
+                  size="sm"
+                  variant="secondary"
+                  icon="add-bot"
+                  :disabled="match.sending"
+                  @click="addBot(level.value)"
+                >
+                  {{ level.label }}
+                </BaseButton>
+              </div>
               <span v-else class="body-sm subtle">Assento livre</span>
             </li>
           </ul>
@@ -276,6 +318,36 @@ async function leave() {
 }
 .seat__status.ready {
   color: var(--success);
+}
+.seat__bot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  vertical-align: -2px;
+}
+.seat__remove {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+.seat__remove:hover,
+.seat__remove:focus-visible {
+  border-color: var(--accuse);
+  color: var(--accuse);
+}
+.seat__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
 }
 .accent {
   color: var(--accent);

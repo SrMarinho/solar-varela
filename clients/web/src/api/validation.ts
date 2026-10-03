@@ -41,6 +41,8 @@ const player = z.object({
   connection: z.enum(['conectado', 'reconectando', 'desconectado']),
   hand_size: z.number().int(),
   has_accused: z.boolean(),
+  bot: z.enum(['facil', 'normal']).nullable().optional(),
+  controlled_by_bot: z.boolean().optional(),
 })
 
 const solution = z.object({ suspect_id: z.string(), weapon_id: z.string(), room_id: z.string() })
@@ -58,6 +60,7 @@ const view = z.object({
     auto_refute_single: z.boolean(),
     public_failed_accusation: z.boolean(),
     last_standing_wins: z.boolean(),
+    bot_on_disconnect: z.boolean().optional(),
   }),
   turn_order: z.array(z.string()),
   turn: z
@@ -83,6 +86,7 @@ const view = z.object({
       z.object({ card_id: z.string(), from_player_id: z.string(), turn: z.number().int() }),
     ),
     envelope: solution.nullable(),
+    controlled_by_bot: z.boolean().optional(),
   }),
   players: z.array(player),
   public_cards: z.array(z.string()),

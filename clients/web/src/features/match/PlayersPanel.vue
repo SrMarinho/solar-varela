@@ -21,12 +21,14 @@ function status(
   playerId: string,
   base: string,
   connection: string,
+  byBot = false,
 ): { label: string; tone: string } {
   const view = match.view!
   if (view.outcome?.winner_id === playerId) return { label: 'Vencedor', tone: 'accent' }
   if (base === 'eliminado') return { label: 'Eliminado', tone: 'danger' }
   if (view.refutation?.refuter_id === playerId) return { label: 'Refutando', tone: 'info' }
   if (view.turn?.active_player_id === playerId) return { label: 'Sua vez', tone: 'accent' }
+  if (byBot) return { label: 'Bot jogando', tone: 'info' }
   if (base === 'ausente') return { label: 'Ausente', tone: 'warning' }
   if (connection !== 'conectado') return { label: 'Desconectado', tone: 'warning' }
   return { label: 'Aguardando', tone: 'muted' }
@@ -58,6 +60,7 @@ function status(
             {{ p.name }}<span v-if="p.player_id === match.myId" class="muted"> · você</span>
           </span>
           <span class="body-sm muted player__suspect">
+            <template v-if="p.bot">Bot {{ p.bot === 'facil' ? 'fácil' : 'normal' }} · </template>
             {{ p.suspect_id ? catalog.card(p.suspect_id).shortName : '' }} ·
             {{ p.hand_size }} cartas
           </span>
@@ -74,10 +77,10 @@ function status(
         <span
           v-else
           class="player__status"
-          :class="`tone--${status(p.player_id, p.status, p.connection).tone}`"
+          :class="`tone--${status(p.player_id, p.status, p.connection, p.controlled_by_bot).tone}`"
         >
           <SvIcon v-if="p.connection !== 'conectado'" name="connection-lost" :size="14" />
-          {{ status(p.player_id, p.status, p.connection).label }}
+          {{ status(p.player_id, p.status, p.connection, p.controlled_by_bot).label }}
         </span>
       </li>
     </ol>

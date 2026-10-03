@@ -29,6 +29,11 @@ const TOGGLES: { key: keyof SettingsView; label: string; hint: string }[] = [
     label: 'Último restante vence',
     hint: 'Se sobrar um único jogador, ele vence.',
   },
+  {
+    key: 'bot_on_disconnect',
+    label: 'Bot assume quem cair',
+    hint: 'Após 2 min desconectado, um bot joga até a pessoa voltar.',
+  },
 ]
 
 function update(patch: SettingsPatch) {

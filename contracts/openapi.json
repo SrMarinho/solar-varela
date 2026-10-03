@@ -1,6 +1,30 @@
 {
   "components": {
     "schemas": {
+      "AddBotIn": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "enum": [
+              "facil",
+              "normal"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "type": {
+            "const": "AddBot",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "difficulty"
+        ],
+        "title": "AddBotIn",
+        "type": "object"
+      },
       "AffordancesView": {
         "properties": {
           "can_accuse": {
@@ -374,6 +398,7 @@
           "command": {
             "discriminator": {
               "mapping": {
+                "AddBot": "#/components/schemas/AddBotIn",
                 "CancelAccusation": "#/components/schemas/CancelAccusationIn",
                 "ConfirmAccusation": "#/components/schemas/ConfirmAccusationIn",
                 "EndTurn": "#/components/schemas/EndTurnIn",
@@ -382,6 +407,7 @@
                 "MoveTo": "#/components/schemas/MoveToIn",
                 "OpenAccusation": "#/components/schemas/OpenAccusationIn",
                 "PickSuspect": "#/components/schemas/PickSuspectIn",
+                "RemoveBot": "#/components/schemas/RemoveBotIn",
                 "ReturnFromAway": "#/components/schemas/ReturnFromAwayIn",
                 "RollDice": "#/components/schemas/RollDiceIn",
                 "SetReady": "#/components/schemas/SetReadyIn",
@@ -408,6 +434,12 @@
               },
               {
                 "$ref": "#/components/schemas/StartMatchIn"
+              },
+              {
+                "$ref": "#/components/schemas/AddBotIn"
+              },
+              {
+                "$ref": "#/components/schemas/RemoveBotIn"
               },
               {
                 "$ref": "#/components/schemas/RollDiceIn"
@@ -725,6 +757,11 @@
       },
       "MeView": {
         "properties": {
+          "controlled_by_bot": {
+            "default": false,
+            "title": "Controlled By Bot",
+            "type": "boolean"
+          },
           "envelope": {
             "anyOf": [
               {
@@ -1089,6 +1126,21 @@
       },
       "PublicPlayerView": {
         "properties": {
+          "bot": {
+            "anyOf": [
+              {
+                "enum": [
+                  "facil",
+                  "normal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot"
+          },
           "connection": {
             "enum": [
               "conectado",
@@ -1097,6 +1149,11 @@
             ],
             "title": "Connection",
             "type": "string"
+          },
+          "controlled_by_bot": {
+            "default": false,
+            "title": "Controlled By Bot",
+            "type": "boolean"
           },
           "hand_size": {
             "title": "Hand Size",
@@ -1243,6 +1300,27 @@
         "title": "RefutationView",
         "type": "object"
       },
+      "RemoveBotIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bot_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Bot Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "RemoveBot",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "bot_id"
+        ],
+        "title": "RemoveBotIn",
+        "type": "object"
+      },
       "ReturnFromAwayIn": {
         "additionalProperties": false,
         "properties": {
@@ -1360,6 +1438,17 @@
             ],
             "title": "Auto Refute Single"
           },
+          "bot_on_disconnect": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot On Disconnect"
+          },
           "last_standing_wins": {
             "anyOf": [
               {
@@ -1412,6 +1501,11 @@
         "properties": {
           "auto_refute_single": {
             "title": "Auto Refute Single",
+            "type": "boolean"
+          },
+          "bot_on_disconnect": {
+            "default": false,
+            "title": "Bot On Disconnect",
             "type": "boolean"
           },
           "last_standing_wins": {

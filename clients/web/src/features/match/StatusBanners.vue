@@ -12,6 +12,7 @@ const eliminated = computed(
   () => match.me?.status === 'eliminado' && match.view?.phase === 'em_andamento',
 )
 const away = computed(() => !!match.affordances?.can_return_from_away)
+const botPlaying = computed(() => !!match.me?.controlled_by_bot)
 </script>
 
 <template>
@@ -30,10 +31,13 @@ const away = computed(() => !!match.affordances?.can_return_from_away)
   </div>
   <div v-if="away" class="banner banner--away" role="status">
     <SvIcon name="timer" />
-    <span>Você foi marcado como <strong>ausente</strong> e seus turnos estão sendo pulados.</span>
-    <BaseButton size="sm" variant="primary" @click="match.send({ type: 'ReturnFromAway' })"
-      >Voltar ao jogo</BaseButton
+    <span v-if="botPlaying">Um <strong>bot</strong> jogou por você enquanto esteve fora.</span>
+    <span v-else
+      >Você foi marcado como <strong>ausente</strong> e seus turnos estão sendo pulados.</span
     >
+    <BaseButton size="sm" variant="primary" @click="match.send({ type: 'ReturnFromAway' })">{{
+      botPlaying ? 'Retomar controle' : 'Voltar ao jogo'
+    }}</BaseButton>
   </div>
 </template>
 
