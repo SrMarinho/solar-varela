@@ -9,6 +9,7 @@ import { usePreferencesStore } from '@/stores/preferences'
 
 import { BoardRenderer, readColors, type BoardSnapshot } from './BoardRenderer'
 import { isRoomKey, roomOf, tileOf, toKey, type PosKey } from './positions'
+import { roomDistances } from './routes'
 
 const emit = defineEmits<{ move: [path: PosKey[]] }>()
 
@@ -27,11 +28,53 @@ const reachable = computed(() => {
   for (const target of list) map.set(toKey(target.to), target.path.map(toKey))
   return map
 })
-const destinations = computed(() =>
-  [...reachable.value.entries()]
-    .map(([key, path]) => ({ key, steps: path.length, label: describe(key) }))
-    .sort((a, b) => Number(isRoomKey(b.key)) - Number(isRoomKey(a.key)) || a.steps - b.steps),
-)
+const distances = computed(() => (catalog.data ? roomDistances(catalog.data.board) : new Map()))
+
+interface Destination {
+  key: PosKey
+  steps: number
+  label: string
+  /** Steps still missing to enter the room after this move (approach entries only). */
+  remaining?: number
+}
+
+/**
+ * Reachable rooms first, then, for each room out of reach, the reachable square that
+ * gets closest to it. Plain corridor squares stay clickable on the board only.
+ */
+const destinations = computed<Destination[]>(() => {
+  const rooms: Destination[] = []
+  const approach: Destination[] = []
+  const reachableRooms = new Set<string>()
+  for (const [key, path] of reachable.value) {
+    const room = roomOf(key)
+    if (!room) continue
+    reachableRooms.add(room)
+    rooms.push({ key, steps: path.length, label: describe(key) })
+  }
+  const mine = match.view?.me.suspect_id
+  const pawn = mine ? match.view?.board?.pawns[mine] : undefined
+  const current = pawn ? roomOf(toKey(pawn)) : null
+  for (const [room, dist] of distances.value) {
+    if (reachableRooms.has(room) || room === current) continue
+    let best: Destination | null = null
+    for (const [key, path] of reachable.value) {
+      if (isRoomKey(key)) continue
+      const remaining = dist.get(key)
+      if (remaining == null) continue
+      if (
+        !best ||
+        remaining < best.remaining! ||
+        (remaining === best.remaining && path.length < best.steps)
+      )
+        best = { key, steps: path.length, remaining, label: `Rumo a ${catalog.card(room).name}` }
+    }
+    if (best) approach.push(best)
+  }
+  rooms.sort((a, b) => a.steps - b.steps)
+  approach.sort((a, b) => a.remaining! - b.remaining!)
+  return [...rooms, ...approach]
+})
 
 const pendingPieces = computed(() => {
   const set = new Set<string>()
@@ -172,9 +215,14 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+function stepsText(item: Destination) {
+  const steps = `${item.steps} ${item.steps === 1 ? 'passo' : 'passos'}`
+  return item.remaining != null ? `${steps}, depois faltam ${item.remaining}` : steps
+}
+
 const focusedLabel = computed(() => {
   const item = destinations.value[focusIndex.value]
-  return item ? `${item.label}, ${item.steps} ${item.steps === 1 ? 'passo' : 'passos'}` : ''
+  return item ? `${item.label}, ${stepsText(item)}` : ''
 })
 </script>
 
@@ -212,14 +260,12 @@ const focusedLabel = computed(() => {
     </div>
 
     <details v-if="destinations.length" class="board__list">
-      <summary class="label">Destinos possíveis ({{ destinations.length }})</summary>
+      <summary class="label">Para onde ir ({{ destinations.length }})</summary>
       <ul>
         <li v-for="item in destinations" :key="item.key">
           <button @click="select(item.key)" @focus="renderer?.setFocus(item.key)">
             {{ item.label }}
-            <span class="muted"
-              >· {{ item.steps }} {{ item.steps === 1 ? 'passo' : 'passos' }}</span
-            >
+            <span class="muted">· {{ stepsText(item) }}</span>
           </button>
         </li>
       </ul>
