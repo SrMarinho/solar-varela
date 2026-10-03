@@ -16,10 +16,11 @@ const notebook = useNotebookStore()
 const preferences = usePreferencesStore()
 const editingNote = ref<string | null>(null)
 
-const columns = computed(() => [
-  ...notebook.columns.map((id) => ({ id, player: match.playersById.get(id) })),
-  { id: ENVELOPE, player: undefined },
-])
+/** Who is known to hold a card (shown next to its name); the envelope is the only column. */
+function holderOf(card: string) {
+  const id = notebook.holder(card)
+  return id ? match.playersById.get(id) : undefined
+}
 
 const sections = computed(() => [
   { value: 'suspect', label: 'Suspeitos', cards: catalog.suspects },
@@ -34,13 +35,10 @@ const MARK: Record<Mark, { symbol: string; label: string }> = {
   talvez: { symbol: '?', label: 'suspeita' },
 }
 
-function columnLabel(column: { id: string; player?: { name: string } }) {
-  return column.id === ENVELOPE ? 'Envelope' : (column.player?.name ?? '—')
-}
-
-function cellLabel(card: CardInfo, column: { id: string; player?: { name: string } }) {
-  const cell = notebook.cell(card.id, column.id)
-  return `${card.name}, ${columnLabel(column)}: ${MARK[cell.mark].label}${cell.auto ? ' (automático)' : ''}`
+function cellLabel(card: CardInfo) {
+  const cell = notebook.cell(card.id, ENVELOPE)
+  const holder = holderOf(card.id)
+  return `${card.name}, envelope: ${MARK[cell.mark].label}${cell.auto ? ' (automático)' : ''}${holder ? `, está com ${holder.name}` : ''}`
 }
 </script>
 
@@ -63,20 +61,9 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
           <thead>
             <tr class="section-head">
               <th scope="col" class="section-title">{{ section.label }}</th>
-              <th v-for="col in columns" :key="col.id" scope="col" :title="columnLabel(col)">
-                <SuspectAvatar
-                  v-if="col.player"
-                  :suspect-id="col.player.suspect_id"
-                  :size="22"
-                  :label="col.player.name"
-                />
-                <img
-                  v-else
-                  src="/assets/ui/deco/monogram.svg"
-                  alt="Envelope"
-                  width="22"
-                  height="22"
-                />
+              <th scope="col" class="holder-head label subtle">Com</th>
+              <th scope="col" title="Envelope">
+                <img src="/assets/ui/deco/monogram.svg" alt="Envelope" width="22" height="22" />
               </th>
             </tr>
           </thead>
@@ -98,22 +85,30 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
                     />
                   </button>
                 </th>
-                <td v-for="col in columns" :key="col.id">
+                <td class="holder">
+                  <SuspectAvatar
+                    v-if="holderOf(card.id)"
+                    :suspect-id="holderOf(card.id)!.suspect_id"
+                    :size="22"
+                    :label="`Está com ${holderOf(card.id)!.name}`"
+                  />
+                </td>
+                <td>
                   <button
                     class="cell"
                     :class="[
-                      `mark--${notebook.cell(card.id, col.id).mark}`,
-                      { 'is-auto': notebook.cell(card.id, col.id).auto },
+                      `mark--${notebook.cell(card.id, ENVELOPE).mark}`,
+                      { 'is-auto': notebook.cell(card.id, ENVELOPE).auto },
                     ]"
-                    :aria-label="cellLabel(card, col)"
-                    @click="notebook.cycle(card.id, col.id)"
+                    :aria-label="cellLabel(card)"
+                    @click="notebook.cycle(card.id, ENVELOPE)"
                   >
-                    {{ MARK[notebook.cell(card.id, col.id).mark].symbol }}
+                    {{ MARK[notebook.cell(card.id, ENVELOPE).mark].symbol }}
                   </button>
                 </td>
               </tr>
               <tr v-if="editingNote === card.id">
-                <td :colspan="columns.length + 1">
+                <td :colspan="3">
                   <label class="sr-only" :for="`note-${card.id}`">Nota sobre {{ card.name }}</label>
                   <input
                     :id="`note-${card.id}`"
@@ -132,8 +127,8 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
     </div>
 
     <div class="legend body-sm" aria-hidden="true">
-      <span><b class="mark--nao_tem">✗</b> Descartado</span>
-      <span><b class="mark--tem">✓</b> Confirmado</span>
+      <span><b class="mark--nao_tem">✗</b> Não está</span>
+      <span><b class="mark--tem">✓</b> No envelope</span>
       <span><b class="mark--talvez">?</b> Suspeita</span>
     </div>
 
@@ -209,11 +204,17 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
 .row-head {
   text-align: left !important;
 }
+.holder-head {
+  width: 40px;
+}
+.holder {
+  width: 40px;
+}
 .row-name {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 110px;
+  max-width: 100%;
   min-height: 32px;
   padding: 0 4px;
   border: 0;

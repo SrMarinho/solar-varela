@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { Mark, NotebookData } from '@/api/types'
 import { deriveAutoMarks, ENVELOPE } from '@/domain/notebook'
+import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSessionStore } from '@/stores/session'
@@ -21,6 +22,7 @@ export const useNotebookStore = defineStore('notebook', () => {
   const match = useMatchStore()
   const session = useSessionStore()
   const preferences = usePreferencesStore()
+  const catalog = useCatalogStore()
 
   const manual = ref<Record<string, Record<string, Mark>>>({})
   const notes = ref<Record<string, string>>({})
@@ -38,11 +40,32 @@ export const useNotebookStore = defineStore('notebook', () => {
     return deriveAutoMarks(match.events, view.me.player_id, columns.value, view.public_cards)
   })
 
-  function cell(card: string, column: string): CellView {
+  function baseCell(card: string, column: string): CellView {
     const own = manual.value[card]?.[column]
     if (own && own !== 'vazio') return { mark: own, auto: false }
     const derived = auto.value[card]?.[column]
     return derived ? { mark: derived, auto: true } : { mark: 'vazio', auto: false }
+  }
+
+  /** Card groups (suspects, weapons, rooms) used to deduce the envelope by elimination. */
+  const groups = computed(() =>
+    [catalog.suspects, catalog.weapons, catalog.rooms].map((cards) => cards.map((c) => c.id)),
+  )
+
+  function cell(card: string, column: string): CellView {
+    const base = baseCell(card, column)
+    if (column !== ENVELOPE || base.mark !== 'vazio' || !preferences.notebookAutoMark) return base
+    // Only card of its group not ruled out -> it must be in the envelope.
+    const group = groups.value.find((g) => g.includes(card))
+    const ruledOutOthers = group?.every(
+      (other) => other === card || baseCell(other, ENVELOPE).mark === 'nao_tem',
+    )
+    return ruledOutOthers ? { mark: 'tem', auto: true } : base
+  }
+
+  /** Player known to hold the card (auto-marked or noted by hand), if any. */
+  function holder(card: string): string | null {
+    return columns.value.find((column) => cell(card, column).mark === 'tem') ?? null
   }
 
   function cycle(card: string, column: string) {
@@ -139,6 +162,7 @@ export const useNotebookStore = defineStore('notebook', () => {
     generalNotes,
     saving,
     cell,
+    holder,
     cycle,
     setMark,
     setNote,
