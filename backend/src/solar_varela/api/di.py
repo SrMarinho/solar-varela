@@ -7,8 +7,18 @@ from collections.abc import AsyncIterator
 from dishka import Provider, Scope, from_context, provide
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from solar_varela.application.ports import Clock, IdGenerator, TokenService, UnitOfWork
+from solar_varela.application.ports import (
+    ChangeBus,
+    Clock,
+    IdGenerator,
+    Notifier,
+    TokenService,
+    UnitOfWork,
+    UnitOfWorkFactory,
+)
 from solar_varela.application.projection.projector import Projector
+from solar_varela.application.realtime.hub import RealtimeHub
+from solar_varela.application.realtime.supervisor import MatchSupervisor
 from solar_varela.application.use_cases.common import Authenticator, TimeoutGuard, ViewAssembler
 from solar_varela.application.use_cases.matches import (
     CreateMatch,
@@ -18,8 +28,13 @@ from solar_varela.application.use_cases.matches import (
 )
 from solar_varela.application.use_cases.notebook import GetNotebook, SaveNotebook
 from solar_varela.domain.engine import GameEngine, build_engine
-from solar_varela.infrastructure.db.repositories import SqlUnitOfWork
+from solar_varela.infrastructure.db.repositories import SqlUnitOfWork, SqlUnitOfWorkFactory
 from solar_varela.infrastructure.db.session import make_engine, make_session_factory
+from solar_varela.infrastructure.realtime.bus import (
+    InMemoryChangeBus,
+    PostgresChangeBus,
+    asyncpg_dsn,
+)
 from solar_varela.infrastructure.services import SecureIdGenerator, Sha256TokenService, SystemClock
 from solar_varela.infrastructure.settings import Settings
 
@@ -49,6 +64,29 @@ class AppProvider(Provider):
     ids = provide(SecureIdGenerator, scope=Scope.APP, provides=IdGenerator)
     tokens = provide(Sha256TokenService, scope=Scope.APP, provides=TokenService)
 
+    # -- realtime (adapters chosen by settings) --------------------------------------
+    @provide(scope=Scope.APP)
+    def change_bus(self, settings: Settings, engine: AsyncEngine) -> ChangeBus:
+        if settings.notifier == "memory":
+            return InMemoryChangeBus()
+        return PostgresChangeBus(engine, asyncpg_dsn(settings.database_url))
+
+    @provide(scope=Scope.APP)
+    def notifier(self, bus: ChangeBus) -> Notifier:
+        return bus
+
+    @provide(scope=Scope.APP)
+    def uow_factory(
+        self, factory: async_sessionmaker[AsyncSession], notifier: Notifier
+    ) -> UnitOfWorkFactory:
+        return SqlUnitOfWorkFactory(factory, notifier)
+
+    @provide(scope=Scope.APP)
+    def hub(self, settings: Settings) -> RealtimeHub:
+        return RealtimeHub(settings.ws_max_connections)
+
+    supervisor = provide(MatchSupervisor, scope=Scope.APP)
+
 
 class RequestProvider(Provider):
     scope = Scope.REQUEST
@@ -61,8 +99,8 @@ class RequestProvider(Provider):
             yield session
 
     @provide
-    def uow(self, session: AsyncSession) -> UnitOfWork:
-        return SqlUnitOfWork(session)
+    def uow(self, session: AsyncSession, notifier: Notifier) -> UnitOfWork:
+        return SqlUnitOfWork(session, notifier)
 
     authenticator = provide(Authenticator)
     timeouts = provide(TimeoutGuard)

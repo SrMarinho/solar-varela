@@ -34,7 +34,9 @@ def database_url() -> str:
 
 @pytest.fixture(scope="session")
 async def app(database_url: str) -> AsyncIterator[Any]:
-    application = create_app(Settings(env="test", database_url=database_url, db_pool_size=5))
+    application = create_app(
+        Settings(env="test", database_url=database_url, db_pool_size=5, ws_auth_timeout=0.5)
+    )
     async with application.router.lifespan_context(application):
         yield application
 

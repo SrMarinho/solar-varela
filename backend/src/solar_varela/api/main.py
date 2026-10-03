@@ -15,8 +15,11 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from solar_varela.api.di import AppProvider, RequestProvider
 from solar_varela.api.errors import install_error_handlers
-from solar_varela.api.routers import catalog, matches
+from solar_varela.api.routers import catalog, matches, realtime
 from solar_varela.api.security import limiter, security_headers
+from solar_varela.application.ports import ChangeBus
+from solar_varela.application.realtime.hub import RealtimeHub
+from solar_varela.application.realtime.supervisor import MatchSupervisor
 from solar_varela.infrastructure.settings import Settings, get_settings
 
 
@@ -44,8 +47,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        yield
-        await app.state.dishka_container.close()
+        container = app.state.dishka_container
+        bus = await container.get(ChangeBus)
+        hub = await container.get(RealtimeHub)
+        supervisor = await container.get(MatchSupervisor)
+        bus.subscribe(hub.on_change)
+        bus.subscribe(supervisor.on_change)
+        await bus.start()
+        await supervisor.start()
+        try:
+            yield
+        finally:
+            await hub.close_all(1001, "server shutting down")
+            await supervisor.stop()
+            await bus.stop()
+            await container.close()
 
     app = FastAPI(
         title="O Caso do Solar Varela",
@@ -72,6 +88,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(catalog.router)
     app.include_router(matches.router)
+    if settings.ws_enabled:
+        app.include_router(realtime.router)
 
     container = make_async_container(
         AppProvider(), RequestProvider(), FastapiProvider(), context={Settings: settings}
