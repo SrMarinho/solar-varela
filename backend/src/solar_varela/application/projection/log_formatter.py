@@ -82,8 +82,14 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ),
     ev.CardRevealed: lambda e, c: (
         f"{c.who(e.refuter_id)} lhe mostrou: {card_name(e.card_id)}."
+        + (" (escolha automática)" if e.automatic else "")
         if e.suggester_id == c.viewer_id
-        else f"Você mostrou {card_name(e.card_id)} a {c.whom(e.suggester_id)}."
+        else (
+            f"Tempo esgotado: {card_name(e.card_id)} foi mostrada automaticamente "
+            f"a {c.whom(e.suggester_id)}."
+            if e.automatic
+            else f"Você mostrou {card_name(e.card_id)} a {c.whom(e.suggester_id)}."
+        )
     ),
     ev.CardShown: lambda e, c: (
         None

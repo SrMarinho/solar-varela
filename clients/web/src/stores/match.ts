@@ -77,8 +77,14 @@ export const useMatchStore = defineStore('match', () => {
       const urgent =
         (event.type === 'TurnStarted' && event.data.player_id === myId.value) ||
         (event.type === 'RefutationRequested' && event.data.refuter_id === myId.value)
-      announcer.say(event.text, urgent)
-      if (urgent) toasts.push(event.text, 'info', 2500)
+      // The refuter ran out of time and the server picked the card: never silent.
+      const autoShown =
+        event.type === 'CardRevealed' &&
+        event.data.automatic === true &&
+        event.data.refuter_id === myId.value
+      announcer.say(event.text, urgent || autoShown)
+      if (autoShown) toasts.push(event.text, 'alerta', 6000)
+      else if (urgent) toasts.push(event.text, 'info', 2500)
     }
   }
 

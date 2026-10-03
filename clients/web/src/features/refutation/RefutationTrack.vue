@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import CardBack from '@/design-system/CardBack.vue'
 import GameCard from '@/design-system/GameCard.vue'
 import SuspectAvatar from '@/design-system/SuspectAvatar.vue'
+import TimerRing from '@/design-system/TimerRing.vue'
 import { useMatchStore } from '@/stores/match'
 
 const match = useMatchStore()
@@ -75,6 +76,12 @@ function state(playerId: string) {
           :dimmed="state(id) === 'passed'"
         />
         <span class="body-sm">{{ match.playerName(id) }}</span>
+        <TimerRing
+          v-if="state(id) === 'thinking' && match.view?.refutation"
+          :deadline="match.view.refutation.deadline"
+          :total="match.view.settings.refute_timer"
+          :size="26"
+        />
         <span class="mark" aria-hidden="true">
           {{
             state(id) === 'passed'
