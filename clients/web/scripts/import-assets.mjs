@@ -100,7 +100,15 @@ async function main() {
   for (const [id, src] of Object.entries(weaponTokens))
     jobs.push(image(src, `weapons/token-${id}`, 512, { alpha: true }))
   for (const [id, src] of Object.entries(rooms)) jobs.push(image(src, `rooms/${id}`, 900))
-  for (const [id, src] of Object.entries(roomTiles)) jobs.push(image(src, `board/${id}`, 768))
+  // Board room art keeps its transparency; trimming makes the walls meet the room rect.
+  for (const [id, src] of Object.entries(roomTiles))
+    jobs.push(
+      sharp(join(SRC, src))
+        .trim()
+        .resize({ width: 768, withoutEnlargement: true })
+        .webp({ quality: 80, alphaQuality: 90, effort: 5 })
+        .toFile(join(OUT, `board/${id}.webp`)),
+    )
   for (const [dest, [src, width]] of Object.entries(misc)) jobs.push(image(src, dest, width))
   // Corridor tile: trim the transparent margin so it fills one board square exactly.
   jobs.push(

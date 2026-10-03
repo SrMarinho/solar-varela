@@ -20,6 +20,11 @@ type BoardOut = Catalog['board']
 type Rect = { x: number; y: number; w: number; h: number }
 
 export const TILE = 40
+/** Gap between the room rect and its art, so the floor tiles frame each room. */
+const ROOM_INSET = 2
+/** Wall thickness of the room art, as a fraction of its size. */
+const WALL_RATIO = 0.065
+const WALL_COLOR = 0x15171c
 const PAWN = 34
 const WEAPON = 30
 
@@ -274,8 +279,15 @@ export class BoardRenderer {
     for (const child of this.roomsLayer.removeChildren()) child.destroy({ children: true })
     this.drawHall()
     for (const room of Object.keys(this.board.rooms)) this.drawRoom(room)
-    this.drawDoors()
     this.drawPassages()
+  }
+
+  /** Corridor squares plus every square under rooms and hall (shows through the art). */
+  private floorSquares(): [number, number][] {
+    const squares: [number, number][] = [...this.board.tiles]
+    for (const r of [...Object.values(this.board.rooms), this.board.hall])
+      for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) squares.push([x, y])
+    return squares
   }
 
   /** Every corridor square reuses the same loaded texture (one GPU upload). */
@@ -285,7 +297,7 @@ export class BoardRenderer {
     for (const child of this.corridorLayer.removeChildren()) child.destroy()
     const texture = this.textures.get('corridor')
     if (texture) {
-      for (const [x, y] of this.board.tiles) {
+      for (const [x, y] of this.floorSquares()) {
         const sprite = new Sprite(texture)
         sprite.position.set(x * TILE, y * TILE)
         sprite.setSize(TILE, TILE)
@@ -350,42 +362,131 @@ export class BoardRenderer {
     return t
   }
 
+  /**
+   * Room art (trimmed, transparent outside its walls) stretched over the room rect.
+   * A wall-coloured underlay closes the art's own openings; the real doors (from the
+   * board layout) are then cut into the wall showing the floor tile.
+   */
   private drawRoom(room: string) {
     const rect = this.roomRect(room)
+    const art = {
+      x: rect.x + ROOM_INSET,
+      y: rect.y + ROOM_INSET,
+      w: rect.w - ROOM_INSET * 2,
+      h: rect.h - ROOM_INSET * 2,
+    }
+    const wallX = art.w * WALL_RATIO
+    const wallY = art.h * WALL_RATIO
     const container = new Container()
-    this.fitSprite(this.textures.get(`room:${room}`), rect, container)
-    const shade = new Graphics()
-      .rect(rect.x, rect.y, rect.w, rect.h)
-      .fill({ color: 0x000000, alpha: 0.22 })
-    container.addChild(shade)
+
+    container.addChild(
+      new Graphics()
+        .rect(art.x, art.y, art.w, wallY)
+        .rect(art.x, art.y + art.h - wallY, art.w, wallY)
+        .rect(art.x, art.y, wallX, art.h)
+        .rect(art.x + art.w - wallX, art.y, wallX, art.h)
+        .fill({ color: WALL_COLOR }),
+    )
+
+    const texture = this.textures.get(`room:${room}`)
+    if (texture) {
+      const sprite = new Sprite(texture)
+      sprite.position.set(art.x, art.y)
+      sprite.setSize(art.w, art.h)
+      container.addChild(sprite)
+    } else {
+      container.addChild(
+        new Graphics().rect(art.x, art.y, art.w, art.h).fill({ color: this.colors.corridor }),
+      )
+    }
+
+    this.drawDoorOpenings(room, rect, art, { x: wallX, y: wallY }, container)
+
     const frame = new Graphics()
     container.addChild(frame)
     this.roomFrames.set(room, frame)
     container.addChild(
-      this.label(this.snapshot?.roomNames[room] ?? room, rect.x + rect.w / 2, rect.y + rect.h - 18),
+      this.plaque(
+        this.snapshot?.roomNames[room] ?? room,
+        art.x + art.w / 2,
+        art.y + art.h - wallY - 14,
+      ),
     )
     this.roomsLayer.addChild(container)
   }
 
-  private drawDoors() {
-    const g = new Graphics()
+  /** Floor-tiled gap through the wall plus a gold threshold for each door of the room. */
+  private drawDoorOpenings(
+    room: string,
+    rect: Rect,
+    art: Rect,
+    wall: { x: number; y: number },
+    container: Container,
+  ) {
+    const floor = this.textures.get('corridor')
+    const thresholds = new Graphics()
+    const pad = 6
+    const r = this.board.rooms[room]!
     for (const door of this.board.doors) {
-      const r = this.board.rooms[door.room]!
-      let x1: number, y1: number, x2: number, y2: number
+      if (door.room !== room) continue
+      let gap: Rect
+      let line: [number, number, number, number]
       if (door.x === r.x - 1 || door.x === r.x + r.w) {
-        const edge = door.x === r.x - 1 ? r.x : r.x + r.w
-        x1 = x2 = edge * TILE
-        y1 = door.y * TILE + 8
-        y2 = door.y * TILE + TILE - 8
+        const left = door.x === r.x - 1
+        const y = door.y * TILE + pad
+        gap = {
+          x: left ? rect.x : art.x + art.w - wall.x - 2,
+          y,
+          w: wall.x + ROOM_INSET + 2,
+          h: TILE - pad * 2,
+        }
+        const edge = left ? rect.x : rect.x + rect.w
+        line = [edge, y, edge, y + gap.h]
       } else {
-        const edge = door.y === r.y - 1 ? r.y : r.y + r.h
-        y1 = y2 = edge * TILE
-        x1 = door.x * TILE + 8
-        x2 = door.x * TILE + TILE - 8
+        const top = door.y === r.y - 1
+        const x = door.x * TILE + pad
+        gap = {
+          x,
+          y: top ? rect.y : art.y + art.h - wall.y - 2,
+          w: TILE - pad * 2,
+          h: wall.y + ROOM_INSET + 2,
+        }
+        const edge = top ? rect.y : rect.y + rect.h
+        line = [x, edge, x + gap.w, edge]
       }
-      g.moveTo(x1, y1).lineTo(x2, y2).stroke({ color: this.colors.accent, width: 4, alpha: 0.9 })
+      if (floor) {
+        const tile = new Sprite(floor)
+        tile.position.set(gap.x, gap.y)
+        tile.setSize(gap.w, gap.h)
+        container.addChild(tile)
+      } else {
+        container.addChild(
+          new Graphics().rect(gap.x, gap.y, gap.w, gap.h).fill({ color: this.colors.corridor }),
+        )
+      }
+      thresholds
+        .moveTo(line[0], line[1])
+        .lineTo(line[2], line[3])
+        .stroke({ color: this.colors.accent, width: 3, alpha: 0.95 })
     }
-    this.roomsLayer.addChild(g)
+    container.addChild(thresholds)
+  }
+
+  /** Room name on a dark art-deco plaque inside the room. */
+  private plaque(text: string, x: number, y: number): Container {
+    const plaque = new Container()
+    const label = this.label(text, 0, 0, 13)
+    const w = label.width + 18
+    const h = label.height + 6
+    plaque.addChild(
+      new Graphics()
+        .roundRect(-w / 2, -h / 2, w, h, 4)
+        .fill({ color: WALL_COLOR, alpha: 0.82 })
+        .stroke({ color: this.colors.accent, width: 1, alpha: 0.8 }),
+      label,
+    )
+    plaque.position.set(x, y)
+    return plaque
   }
 
   private drawPassages() {
@@ -693,7 +794,7 @@ export class BoardRenderer {
       return
     }
     const point = isRoomKey(key) ? this.roomCenter(key) : this.center(key, 'pawn', this.followed)
-    const scale = Math.min(2.2, Math.max(1.1, this.overviewScale() * 2.4))
+    const scale = Math.min(1.4, this.overviewScale() * 1.8)
     this.moveCamera(point.x, point.y, scale, animate)
   }
 
