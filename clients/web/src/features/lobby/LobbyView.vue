@@ -142,7 +142,7 @@ async function leave() {
             :style="{ '--sc': catalog.suspectColor(suspect.id) }"
             @click="pick(suspect.id)"
           >
-            <img :src="suspect.image" alt="" class="suspect__art" />
+            <img :src="`/assets/suspects/scene-${suspect.id}.webp`" alt="" class="suspect__art" />
             <span class="suspect__body">
               <span class="suspect__name">{{ suspect.name }}</span>
               <span class="body-sm suspect__state">
@@ -318,7 +318,7 @@ async function leave() {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center 22%;
 }
 .suspect__body {
   display: flex;

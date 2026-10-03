@@ -89,12 +89,28 @@ onMounted(async () => {
   )
   renderer.value = instance
   if (snapshot.value) instance.update(snapshot.value)
+  instance.setFollowed(activeSuspect.value)
   await instance.init()
-  const me = match.me?.suspect_id
-  if (me && window.innerWidth < 768) instance.centerOn(me)
 })
 
+/** Camera starts on the active player's pawn; the toggle switches to the whole board. */
+const activeSuspect = computed(() => snapshot.value?.activeSuspect ?? null)
+const cameraMode = ref<'follow' | 'overview'>('follow')
+
+function toggleCamera() {
+  const r = renderer.value
+  if (!r) return
+  if (cameraMode.value === 'follow') {
+    r.showOverview()
+    cameraMode.value = 'overview'
+  } else {
+    r.followPawn(activeSuspect.value)
+    cameraMode.value = 'follow'
+  }
+}
+
 watch(snapshot, (value) => value && renderer.value?.update(value))
+watch(activeSuspect, (suspect) => renderer.value?.setFollowed(suspect))
 watch(
   () => preferences.resolvedTheme,
   () => requestAnimationFrame(() => renderer.value?.setTheme(readColors())),
@@ -184,8 +200,14 @@ const focusedLabel = computed(() => {
         <SvIcon name="zoom-in" />
       </button>
       <button aria-label="Afastar" @click="renderer?.zoom(-0.2)"><SvIcon name="zoom-out" /></button>
-      <button aria-label="Centralizar tabuleiro" @click="renderer?.fit()">
-        <SvIcon name="recenter" />
+      <button
+        class="camera-toggle"
+        :aria-label="cameraMode === 'follow' ? 'Ver tabuleiro todo' : 'Aproximar do peão da vez'"
+        :title="cameraMode === 'follow' ? 'Ver tabuleiro todo' : 'Aproximar do peão da vez'"
+        @click="toggleCamera"
+      >
+        <SvIcon :name="cameraMode === 'follow' ? 'recenter' : 'move'" />
+        <span>{{ cameraMode === 'follow' ? 'Tabuleiro' : 'Peão' }}</span>
       </button>
     </div>
 
@@ -245,6 +267,15 @@ const focusedLabel = computed(() => {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+}
+.board__tools .camera-toggle {
+  width: auto;
+  gap: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  font-size: 13px;
+  font-weight: 600;
 }
 .board__tools button:hover {
   background: var(--surface-3);

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { computed, ref } from 'vue'
 
 import type { Mark } from '@/api/types'
@@ -22,7 +21,7 @@ const columns = computed(() => [
   { id: ENVELOPE, player: undefined },
 ])
 
-const tabs = computed(() => [
+const sections = computed(() => [
   { value: 'suspect', label: 'Suspeitos', cards: catalog.suspects },
   { value: 'weapon', label: 'Armas', cards: catalog.weapons },
   { value: 'room', label: 'Cômodos', cards: catalog.rooms },
@@ -58,17 +57,12 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
       </label>
     </header>
 
-    <TabsRoot default-value="suspect" class="notebook__tabs">
-      <TabsList class="tabs" aria-label="Categorias">
-        <TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value" class="tab">{{
-          tab.label
-        }}</TabsTrigger>
-      </TabsList>
-      <TabsContent v-for="tab in tabs" :key="tab.value" :value="tab.value" class="scroll grid-wrap">
-        <table class="grid">
+    <div class="scroll grid-wrap">
+      <table class="grid">
+        <template v-for="section in sections" :key="section.value">
           <thead>
-            <tr>
-              <th scope="col"><span class="sr-only">Carta</span></th>
+            <tr class="section-head">
+              <th scope="col" class="section-title">{{ section.label }}</th>
               <th v-for="col in columns" :key="col.id" scope="col" :title="columnLabel(col)">
                 <SuspectAvatar
                   v-if="col.player"
@@ -87,7 +81,7 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
             </tr>
           </thead>
           <tbody>
-            <template v-for="card in tab.cards" :key="card.id">
+            <template v-for="card in section.cards" :key="card.id">
               <tr>
                 <th scope="row" class="row-head">
                   <button
@@ -133,9 +127,9 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
               </tr>
             </template>
           </tbody>
-        </table>
-      </TabsContent>
-    </TabsRoot>
+        </template>
+      </table>
+    </div>
 
     <div class="legend body-sm" aria-hidden="true">
       <span><b class="mark--nao_tem">✗</b> Descartado</span>
@@ -180,30 +174,18 @@ function cellLabel(card: CardInfo, column: { id: string; player?: { name: string
 .auto input {
   accent-color: var(--accent);
 }
-.notebook__tabs {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1;
+.section-head th {
+  border-bottom: 1px solid var(--border-strong);
 }
-.tabs {
-  display: flex;
-  border-bottom: 1px solid var(--border);
+.grid thead:not(:first-of-type) .section-head th {
+  padding-top: var(--space-4);
 }
-.tab {
-  flex: 1;
-  min-height: 40px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
+.section-title {
+  text-align: left !important;
   font-family: var(--font-display);
-  font-size: 15px;
-  cursor: pointer;
-}
-.tab[data-state='active'] {
+  font-weight: 600;
+  font-size: 17px;
   color: var(--accent);
-  border-bottom-color: var(--accent);
 }
 .grid-wrap {
   flex: 1;

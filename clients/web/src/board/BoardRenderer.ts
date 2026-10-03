@@ -106,6 +106,9 @@ export class BoardRenderer {
   private destroyed = false
   private ready = false
   private namesDrawn = false
+  private cameraMode: 'overview' | 'follow' = 'follow'
+  private followed: string | null = null
+  private followedKey: string | null = null
 
   constructor(
     private readonly host: HTMLElement,
@@ -147,6 +150,14 @@ export class BoardRenderer {
     })
     this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.9 })
     this.viewport.clampZoom({ minScale: 0.3, maxScale: 2.5 })
+    // Keep the camera over the board (no empty void when zoomed on an edge pawn).
+    this.viewport.clamp({
+      left: -TILE / 2,
+      top: -TILE / 2,
+      right: this.worldWidth + TILE / 2,
+      bottom: this.worldHeight + TILE / 2,
+      underflow: 'center',
+    })
     this.app.stage.addChild(this.viewport)
     this.viewport.addChild(this.world)
 
@@ -175,10 +186,11 @@ export class BoardRenderer {
     this.bindPointer()
     this.app.renderer.on('resize', (w: number, h: number) => {
       this.viewport.resize(w, h, this.worldWidth, this.worldHeight)
+      this.applyCamera(false)
     })
-    this.fit()
     this.ready = true
     if (this.snapshot) this.update(this.snapshot)
+    this.applyCamera(false)
   }
 
   private async loadTextures() {
@@ -380,6 +392,16 @@ export class BoardRenderer {
     this.drawRoomStates()
     this.drawHighlights()
     this.syncPieces()
+    this.trackFollowed()
+  }
+
+  /** Camera follows the pawn when it settles somewhere new (after its animation). */
+  private trackFollowed() {
+    const key = this.followed ? this.snapshot?.pawns[this.followed] : undefined
+    if (!key || key === this.followedKey) return
+    if (this.followed && this.isBusy(`pawn:${this.followed}`)) return
+    this.followedKey = key
+    if (this.cameraMode === 'follow') this.recenterOnFollowed(true)
   }
 
   private drawRoomStates() {
@@ -390,12 +412,10 @@ export class BoardRenderer {
       frame.clear()
       const reachable = s.reachable.has(`@${room}`)
       const mine = room === myRoom
-      frame
-        .rect(rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2)
-        .stroke({
-          color: mine || reachable ? this.colors.accent : this.colors.border,
-          width: mine ? 3 : reachable ? 2 : 1,
-        })
+      frame.rect(rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2).stroke({
+        color: mine || reachable ? this.colors.accent : this.colors.border,
+        width: mine ? 3 : reachable ? 2 : 1,
+      })
       if (mine)
         frame.rect(rect.x, rect.y, rect.w, rect.h).fill({ color: this.colors.accent, alpha: 0.06 })
     }
@@ -594,10 +614,69 @@ export class BoardRenderer {
   }
 
   // -- camera ------------------------------------------------------------------
-  fit() {
+  private overviewScale() {
+    const margin = TILE
+    return Math.min(
+      this.viewport.screenWidth / (this.worldWidth + margin),
+      this.viewport.screenHeight / (this.worldHeight + margin),
+    )
+  }
+
+  private moveCamera(x: number, y: number, scale: number, animate: boolean) {
+    const time = animate && !this.reducedMotion ? 450 : 0
+    if (time === 0) {
+      this.viewport.setZoom(scale, true)
+      this.viewport.moveCenter(x, y)
+      return
+    }
+    this.viewport.animate({ position: { x, y }, scale, time, ease: 'easeInOutSine' })
+  }
+
+  /** Whole board, centered. */
+  showOverview(animate = true) {
+    this.cameraMode = 'overview'
     if (!this.viewport) return
-    this.viewport.fit(true, this.worldWidth + 40, this.worldHeight + 40)
-    this.viewport.moveCenter(this.worldWidth / 2, this.worldHeight / 2)
+    this.moveCamera(this.worldWidth / 2, this.worldHeight / 2, this.overviewScale(), animate)
+  }
+
+  /** Close-up on a pawn; keeps following it while in this mode. */
+  followPawn(suspect: string | null, animate = true) {
+    this.cameraMode = 'follow'
+    this.followed = suspect
+    this.recenterOnFollowed(animate)
+  }
+
+  setFollowed(suspect: string | null) {
+    const changed = this.followed !== suspect
+    this.followed = suspect
+    this.followedKey = suspect ? (this.snapshot?.pawns[suspect] ?? null) : null
+    if (changed && this.cameraMode === 'follow') this.recenterOnFollowed(true)
+  }
+
+  get mode() {
+    return this.cameraMode
+  }
+
+  private recenterOnFollowed(animate: boolean) {
+    if (!this.viewport || !this.ready) return
+    const key = this.followed ? this.snapshot?.pawns[this.followed] : undefined
+    if (!this.followed || !key) {
+      this.showOverview(animate)
+      this.cameraMode = 'follow'
+      return
+    }
+    const point = isRoomKey(key) ? this.roomCenter(key) : this.center(key, 'pawn', this.followed)
+    const scale = Math.min(2.2, Math.max(1.1, this.overviewScale() * 2.4))
+    this.moveCamera(point.x, point.y, scale, animate)
+  }
+
+  private applyCamera(animate: boolean) {
+    if (this.cameraMode === 'follow') this.recenterOnFollowed(animate)
+    else this.showOverview(animate)
+  }
+
+  fit() {
+    this.showOverview()
   }
 
   zoom(factor: number) {
@@ -605,9 +684,7 @@ export class BoardRenderer {
   }
 
   centerOn(suspect: string) {
-    const sprite = this.pawnSprites.get(suspect)
-    if (sprite && this.viewport)
-      this.viewport.animate({ position: sprite.position, time: this.reducedMotion ? 0 : 400 })
+    this.followPawn(suspect)
   }
 
   setTheme(colors: BoardColors) {
