@@ -102,7 +102,7 @@ class TestMovement:
             game.run,
             c.MoveTo,
             game.active,
-            path=(tile(20, 13), room_pos("biblioteca")),
+            path=(tile(21, 16), room_pos("biblioteca")),
         )
 
     def test_reachable_paths_are_valid(self) -> None:

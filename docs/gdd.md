@@ -832,7 +832,7 @@ flowchart TB
 ### 10.3 Itens em aberto
 
 - ~~Layout exato do tabuleiro (coordenadas das casas, portas e casas iniciais).~~ Decidido: grade
-  23×26 em `backend/src/solar_varela/domain/board/layout.py`, seguindo a tabela de cômodos (3.1).
+  25×32 em `backend/src/solar_varela/domain/board/layout.py`, todos os cômodos 7×7 como a arte, seguindo a tabela de cômodos (3.1).
 - ~~Comportamento dos bots (níveis de dificuldade e estratégia de dedução).~~ Decidido: dois
   níveis. **Normal** usa a dedução encadeada do bloco (cartas vistas, quem não refutou, "tem uma
   de {A,B,C}", tamanho da mão, eliminação por grupo), anda até o cômodo ainda possível mais

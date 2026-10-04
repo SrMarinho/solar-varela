@@ -4,13 +4,16 @@ Positions are compact strings so they hash, sort and serialize trivially:
 - corridor tile: ``"x,y"`` (the Saguão is made of walkable tiles too);
 - inside a room: ``"@<room_id>"``.
 
-Layout (23 x 26). Rooms are square like their art, and every door sits where the art
-leaves an opening in the wall:
+Layout (25 x 32). Every room is the same 7 x 7 square as its art, and every door sits
+where the art leaves an opening in the wall (the middle of a side):
     Cozinha  | Salão de Baile | Observatório
              |                | Sala de Música
     Estufa   | Saguão         |
              |                | Biblioteca
     Adega    | Galeria        | Escritório
+The east column stacks four rooms, which sets the height: one corridor row under the
+Observatório and over the Escritório, two between Música and Biblioteca so their facing
+doors stay apart.
 Everything outside a room rectangle is corridor.
 """
 
@@ -23,8 +26,8 @@ from solar_varela.domain.catalog import ROOMS_BY_ID
 
 Pos = str
 
-WIDTH = 23
-HEIGHT = 26
+WIDTH = 25
+HEIGHT = 32
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,20 +44,20 @@ class Rect:
 ROOM_RECTS: dict[str, Rect] = {
     "cozinha": Rect(0, 0, 7, 7),
     "salao": Rect(9, 0, 7, 7),
-    "observatorio": Rect(18, 0, 5, 5),
-    "musica": Rect(18, 7, 5, 5),
-    "estufa": Rect(0, 9, 7, 7),
-    "biblioteca": Rect(18, 14, 5, 5),
-    "adega": Rect(0, 19, 7, 7),
-    "galeria": Rect(9, 19, 7, 7),
-    "escritorio": Rect(18, 21, 5, 5),
+    "observatorio": Rect(18, 0, 7, 7),
+    "musica": Rect(18, 8, 7, 7),
+    "estufa": Rect(0, 12, 7, 7),
+    "biblioteca": Rect(18, 17, 7, 7),
+    "adega": Rect(0, 25, 7, 7),
+    "galeria": Rect(9, 25, 7, 7),
+    "escritorio": Rect(18, 25, 7, 7),
 }
 
-HALL_RECT = Rect(9, 9, 7, 7)
+HALL_RECT = Rect(9, 12, 7, 7)
 
 # The hall is walkable but walled: corridor tiles that step into it, through the north
 # and south openings of its art.
-HALL_DOORS: tuple[tuple[int, int], ...] = ((12, 8), (12, 16))
+HALL_DOORS: tuple[tuple[int, int], ...] = ((12, 11), (12, 19))
 
 # Corridor tile -> room it opens into.
 DOORS: tuple[tuple[str, int, int], ...] = (
@@ -63,27 +66,27 @@ DOORS: tuple[tuple[str, int, int], ...] = (
     ("salao", 13, 7),
     ("salao", 8, 3),
     ("salao", 16, 3),
-    ("observatorio", 20, 5),
-    ("estufa", 3, 8),
-    ("estufa", 7, 12),
-    ("musica", 17, 9),
-    ("musica", 20, 12),
-    ("biblioteca", 20, 13),
-    ("biblioteca", 17, 16),
-    ("adega", 3, 18),
-    ("galeria", 11, 18),
-    ("galeria", 13, 18),
-    ("galeria", 16, 22),
-    ("escritorio", 20, 20),
+    ("observatorio", 21, 7),
+    ("estufa", 3, 11),
+    ("estufa", 7, 15),
+    ("musica", 17, 11),
+    ("musica", 21, 15),
+    ("biblioteca", 21, 16),
+    ("biblioteca", 17, 20),
+    ("adega", 3, 24),
+    ("galeria", 11, 24),
+    ("galeria", 13, 24),
+    ("galeria", 16, 28),
+    ("escritorio", 21, 24),
 )
 
 START_TILES: dict[str, tuple[int, int]] = {
     "S1": (8, 0),
     "S2": (16, 0),
-    "S3": (22, 6),
-    "S4": (16, 25),
-    "S5": (8, 25),
-    "S6": (0, 17),
+    "S3": (24, 7),
+    "S4": (16, 31),
+    "S5": (8, 31),
+    "S6": (0, 21),
 }
 
 

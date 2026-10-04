@@ -4,10 +4,11 @@ from solar_varela.domain.board.layout import BOARD, DOORS, HALL_RECT, ROOM_RECTS
 
 
 class TestBoardLayout:
-    def test_rooms_are_square_like_their_art(self) -> None:
+    def test_rooms_share_one_size_like_their_art(self) -> None:
+        # The room art is all drawn at one scale: a smaller room shows it.
         for room, rect in ROOM_RECTS.items():
-            assert rect.w == rect.h, room
-        assert HALL_RECT.w == HALL_RECT.h
+            assert (rect.w, rect.h) == (7, 7), room
+        assert (HALL_RECT.w, HALL_RECT.h) == (7, 7)
 
     def test_doors_touch_their_room(self) -> None:
         for room, x, y in DOORS:
@@ -35,4 +36,4 @@ class TestBoardLayout:
             for neighbor in BOARD.neighbors(pos)
             if neighbor not in BOARD.hall_tiles
         }
-        assert crossings == {(tile(12, 9), tile(12, 8)), (tile(12, 15), tile(12, 16))}
+        assert crossings == {(tile(12, 12), tile(12, 11)), (tile(12, 18), tile(12, 19))}

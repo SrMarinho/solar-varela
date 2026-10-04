@@ -111,7 +111,7 @@ cd clients/web && pnpm e2e                             # Playwright: 3 jogadores
 | Identidade | Anônima: token Bearer aleatório (256 bits) por jogador; só o hash SHA-256 é salvo |
 | Passagens secretas | GDD literal: Cozinha ↔ Escritório do Barão, Observatório ↔ Adega |
 | Movimento | BFS até o valor dos dados (GDD 3.4 "BFS limitado"); pode parar antes em qualquer casa |
-| Tabuleiro | 23×26, cômodos quadrados com portas nas aberturas da arte, Saguão com entradas só ao norte e ao sul; servido em `GET /api/catalog` (fonte única p/ todos os clientes) |
+| Tabuleiro | 25×32, cômodos 7×7 (mesma escala da arte) com portas nas aberturas da arte, Saguão com entradas só ao norte e ao sul; servido em `GET /api/catalog` (fonte única p/ todos os clientes) |
 | Timeouts | Timer no servidor por partida + disparo preguiçoso no polling; refutação pausa o relógio do turno (mín. 30 s após) |
 | Acusação | Duas etapas: abrir (timer 20 s) → confirmar segurando 1,2 s ou digitando "ACUSAR" |
 
