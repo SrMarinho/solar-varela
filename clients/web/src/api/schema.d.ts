@@ -302,7 +302,7 @@ export interface components {
             /** Client Seq */
             client_seq: number;
             /** Command */
-            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"] | components["schemas"]["HandOverToBotIn"];
+            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["PlayAgainIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"] | components["schemas"]["HandOverToBotIn"];
             /** Expected Version */
             expected_version?: number | null;
         };
@@ -545,6 +545,14 @@ export interface components {
              */
             type: "PickSuspect";
         };
+        /** PlayAgainIn */
+        PlayAgainIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "PlayAgain";
+        };
         /** PlayerReport */
         PlayerReport: {
             /** Accusation */
@@ -609,6 +617,11 @@ export interface components {
             /** Public Cards */
             public_cards: string[];
             refutation: components["schemas"]["RefutationView"] | null;
+            /**
+             * Round Start Version
+             * @default 0
+             */
+            round_start_version: number;
             /** Server Time */
             server_time: number;
             settings: components["schemas"]["SettingsView"];

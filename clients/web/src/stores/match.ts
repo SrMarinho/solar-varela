@@ -58,6 +58,11 @@ export const useMatchStore = defineStore('match', () => {
     if (previous && update.view.version < previous.version) return
     clockOffset.value = update.view.server_time - Date.now() / 1000
 
+    if (previous?.round_start_version !== update.view.round_start_version) {
+      events.value = []
+      animation.clear()
+    }
+
     const known = events.value.at(-1)?.version ?? 0
     const fresh = update.events.filter((e) => e.version > known)
     const isSnapshot = !previous || previous.match_id !== update.view.match_id

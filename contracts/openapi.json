@@ -431,6 +431,7 @@
                 "MoveTo": "#/components/schemas/MoveToIn",
                 "OpenAccusation": "#/components/schemas/OpenAccusationIn",
                 "PickSuspect": "#/components/schemas/PickSuspectIn",
+                "PlayAgain": "#/components/schemas/PlayAgainIn",
                 "RemoveBot": "#/components/schemas/RemoveBotIn",
                 "ReturnFromAway": "#/components/schemas/ReturnFromAwayIn",
                 "RollDice": "#/components/schemas/RollDiceIn",
@@ -458,6 +459,9 @@
               },
               {
                 "$ref": "#/components/schemas/StartMatchIn"
+              },
+              {
+                "$ref": "#/components/schemas/PlayAgainIn"
               },
               {
                 "$ref": "#/components/schemas/AddBotIn"
@@ -1194,6 +1198,21 @@
         "title": "PickSuspectIn",
         "type": "object"
       },
+      "PlayAgainIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "PlayAgain",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "PlayAgainIn",
+        "type": "object"
+      },
       "PlayerReport": {
         "properties": {
           "accusation": {
@@ -1427,6 +1446,11 @@
                 "type": "null"
               }
             ]
+          },
+          "round_start_version": {
+            "default": 0,
+            "title": "Round Start Version",
+            "type": "integer"
           },
           "server_time": {
             "title": "Server Time",

@@ -189,12 +189,20 @@ class HandOverToBotIn(_Base):
         return dc.HandOverToBot(player_id=player_id, now=now)
 
 
+class PlayAgainIn(_Base):
+    type: Literal["PlayAgain"]
+
+    def to_domain(self, player_id: str, now: float) -> dc.Command:
+        return dc.PlayAgain(player_id=player_id, now=now)
+
+
 ClientCommand = Annotated[
     PickSuspectIn
     | SetReadyIn
     | UpdateSettingsIn
     | LeaveMatchIn
     | StartMatchIn
+    | PlayAgainIn
     | AddBotIn
     | RemoveBotIn
     | RollDiceIn

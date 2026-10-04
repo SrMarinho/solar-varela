@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 
 import AppModal from '@/design-system/AppModal.vue'
 import BaseButton from '@/design-system/BaseButton.vue'
@@ -8,15 +7,12 @@ import GameCard from '@/design-system/GameCard.vue'
 import SuspectAvatar from '@/design-system/SuspectAvatar.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
-import { useSessionStore } from '@/stores/session'
 
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ 'update:open': [boolean]; report: [] }>()
 
 const match = useMatchStore()
 const catalog = useCatalogStore()
-const session = useSessionStore()
-const router = useRouter()
 
 const outcome = computed(() => match.view?.outcome ?? null)
 const winner = computed(() =>
@@ -43,10 +39,8 @@ const stats = computed(() => {
   return { turns, perPlayer }
 })
 
-function toMenu() {
-  session.signOut()
-  match.reset()
-  void router.replace({ name: 'menu' })
+async function playAgain() {
+  await match.send({ type: 'PlayAgain' })
 }
 </script>
 
@@ -97,7 +91,13 @@ function toMenu() {
     <template #footer>
       <BaseButton variant="secondary" @click="emit('update:open', false)">Ver tabuleiro</BaseButton>
       <BaseButton variant="secondary" @click="emit('report')">Ver relatório</BaseButton>
-      <BaseButton variant="primary" @click="toMenu">Jogar novamente</BaseButton>
+      <BaseButton
+        variant="primary"
+        :loading="match.sending"
+        :disabled="match.sending"
+        @click="playAgain"
+        >Jogar novamente</BaseButton
+      >
     </template>
   </AppModal>
 </template>

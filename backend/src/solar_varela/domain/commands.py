@@ -57,6 +57,11 @@ class StartMatch(Command):
 
 
 @dataclass(frozen=True, kw_only=True)
+class PlayAgain(Command):
+    pass
+
+
+@dataclass(frozen=True, kw_only=True)
 class AddBot(Command):
     difficulty: str
 

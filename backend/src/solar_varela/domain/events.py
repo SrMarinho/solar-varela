@@ -107,6 +107,11 @@ class MatchClosed(Event):
     reason: str
 
 
+@dataclass(frozen=True, kw_only=True)
+class LobbyReopened(Event):
+    pass
+
+
 # -- setup -------------------------------------------------------------------
 @dataclass(frozen=True, kw_only=True)
 class MatchStarted(Event):

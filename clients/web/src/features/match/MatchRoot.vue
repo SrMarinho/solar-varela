@@ -37,7 +37,7 @@ useAttentionTitle(
 )
 
 watch(
-  () => [phase.value, props.matchId] as const,
+  () => [phase.value, props.matchId, match.view?.round_start_version] as const,
   ([value, id]) => {
     if (value && value !== 'lobby') void notebook.load(id)
   },

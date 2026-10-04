@@ -55,6 +55,7 @@ class LobbySystem(System):
             cmd.SetReady: self._set_ready,
             cmd.UpdateSettings: self._update_settings,
             cmd.StartMatch: self._start,
+            cmd.PlayAgain: self._play_again,
             cmd.AddBot: self._add_bot,
             cmd.RemoveBot: self._remove_bot,
         }
@@ -159,6 +160,11 @@ class LobbySystem(System):
         if not state.has_player(c.bot_id) or not state.is_bot(c.bot_id):
             raise fail(ErrorCode.NOT_ALLOWED, "Este jogador não é um bot.")
         d.emit(ev.PlayerLeft(player_id=c.bot_id))
+
+    def _play_again(self, d: Decision, c: cmd.PlayAgain) -> None:
+        require_member(d.state, c.player_id)
+        require_phase(d.state, MatchPhase.FINALIZADA)
+        d.emit(ev.LobbyReopened())
 
     def _start(self, d: Decision, c: cmd.StartMatch) -> None:
         state = d.state

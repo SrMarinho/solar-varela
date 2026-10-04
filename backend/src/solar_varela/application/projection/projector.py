@@ -79,6 +79,7 @@ class Projector:
             match_id=state.match_id,
             code=code,
             version=state.version,
+            round_start_version=state.round_start_version,
             server_time=now,
             phase=state.phase.value,
             host_id=state.host_id,
@@ -100,6 +101,8 @@ class Projector:
         ctx = LogContext(state, viewer_id)
         views: list[EventView] = []
         for record in records:
+            if record.version < state.round_start_version:
+                continue
             if not is_visible(record, viewer_id):
                 continue
             audience = record.event.audience()

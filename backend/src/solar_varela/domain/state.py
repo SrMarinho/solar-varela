@@ -77,6 +77,7 @@ class MatchState:
     created_at: float
     world: World = field(default_factory=World)
     version: int = 0
+    round_start_version: int = 0
     phase: MatchPhase = MatchPhase.LOBBY
     settings: RoomSettings = field(default_factory=RoomSettings)
     host_id: str | None = None
@@ -175,6 +176,7 @@ class MatchState:
             "created_at": self.created_at,
             "world": self.world.to_dict(),
             "version": self.version,
+            "round_start_version": self.round_start_version,
             "phase": self.phase.value,
             "settings": self.settings.to_dict(),
             "host_id": self.host_id,
@@ -196,6 +198,7 @@ class MatchState:
             created_at=data["created_at"],
             world=World.from_dict(data["world"]),
             version=data["version"],
+            round_start_version=data.get("round_start_version", 0),
             phase=MatchPhase(data["phase"]),
             settings=RoomSettings.from_dict(data["settings"]),
             host_id=data["host_id"],

@@ -25,7 +25,7 @@ class GetMatchReport:
             raise NotFinished()
         records: list[RecordedEvent] = []
         while True:
-            since = records[-1].version if records else 0
+            since = records[-1].version if records else state.round_start_version
             chunk = await self._uow.matches.events_since(match_id, since)
             records.extend(chunk)
             if len(chunk) < MAX_EVENTS_PER_READ:

@@ -149,6 +149,9 @@ class SubmitCommand:
             raise
         await self._uow.matches.save(state, events)
         await self._uow.players.set_client_seq(player.player_id, envelope.client_seq)
+        if isinstance(command, dc.PlayAgain):
+            for member in state.humans():
+                await self._uow.notebooks.save(member.player_id, {}, now)
         await self._uow.players.touch(player.player_id, now)
         if isinstance(command, dc.LeaveMatch):
             # Leaving revokes the credentials; there is no view left to return.

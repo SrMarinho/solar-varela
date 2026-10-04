@@ -159,7 +159,7 @@ class BotRunner:
     ) -> list[EventView]:
         """Every event this seat may see, from the start (the bot's memory)."""
         records = []
-        since = 0
+        since = state.round_start_version
         while True:
             chunk = await uow.matches.events_since(state.match_id, since)
             records.extend(chunk)

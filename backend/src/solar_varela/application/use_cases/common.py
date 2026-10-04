@@ -73,6 +73,8 @@ class ViewAssembler:
 
     async def update(self, state: MatchState, player_id: str, since: int) -> ViewUpdate:
         view = await self.view(state, player_id)
-        records = await self._uow.matches.events_since(state.match_id, since)
+        records = await self._uow.matches.events_since(
+            state.match_id, max(since, state.round_start_version - 1)
+        )
         events = self._projector.events(state, records, player_id)
         return ViewUpdate(view=view, events=events)

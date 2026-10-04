@@ -147,7 +147,7 @@ export const useNotebookStore = defineStore('notebook', () => {
 
   const persist = useDebounceFn(async () => {
     const matchId = session.matchId
-    if (!matchId) return
+    if (!matchId || match.view?.phase === 'lobby') return
     saving.value = true
     try {
       await api.saveNotebook(matchId, toPayload())
@@ -177,15 +177,16 @@ export const useNotebookStore = defineStore('notebook', () => {
   }
 
   watch(
-    () => session.matchId,
-    (id) => {
-      if (id !== loadedFor.value) {
+    () => [session.matchId, match.view?.round_start_version] as const,
+    ([id, round], previous) => {
+      if (id !== loadedFor.value || round !== previous?.[1]) {
         manual.value = {}
         notes.value = {}
         generalNotes.value = ''
         loadedFor.value = null
       }
     },
+    { flush: 'sync' },
   )
 
   return {

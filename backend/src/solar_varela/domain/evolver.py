@@ -29,6 +29,7 @@ from solar_varela.domain.components import (
     TurnFlags,
     WeaponToken,
 )
+from solar_varela.domain.ecs import World
 from solar_varela.domain.settings import RoomSettings
 from solar_varela.domain.state import (
     MatchPhase,
@@ -71,6 +72,7 @@ class StateEvolver:
         self.on(ev.ReadyChanged, _ready_changed)
         self.on(ev.SettingsUpdated, _settings_updated)
         self.on(ev.MatchClosed, _match_closed)
+        self.on(ev.LobbyReopened, _lobby_reopened)
         self.on(ev.MatchStarted, _match_started)
         self.on(ev.EnvelopeSealed, _envelope_sealed)
         self.on(ev.HandDealt, _hand_dealt)
@@ -169,6 +171,31 @@ def _settings_updated(state: MatchState, e: ev.SettingsUpdated) -> None:
     state.settings = RoomSettings.from_dict(e.settings)
     for _, seat in state.world.query(LobbySeat):
         seat.ready = False
+
+
+def _lobby_reopened(state: MatchState, e: ev.LobbyReopened) -> None:
+    players = [
+        (p, state.lobby_seat(p.player_id), state.bot_of(p.player_id)) for p in state.players()
+    ]
+    state.world = World()
+    for player, seat, bot in players:
+        seat.ready = bot is not None and not bot.takeover
+        entity = state.world.create(
+            state.player_entity(player.player_id),
+            player,
+            seat,
+            PlayerStatus(),
+            TurnFlags(),
+            SeenCards(),
+        )
+        if bot is not None and not bot.takeover:
+            state.world.add(entity, bot)
+    state.phase = MatchPhase.LOBBY
+    state.turn_order = ()
+    state.turn = None
+    state.refutation = None
+    state.outcome = None
+    state.round_start_version = state.version + 1
 
 
 def _match_closed(state: MatchState, e: ev.MatchClosed) -> None:

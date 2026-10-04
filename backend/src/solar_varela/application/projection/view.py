@@ -143,6 +143,7 @@ class PlayerView(ViewModel):
     match_id: str
     code: str
     version: int
+    round_start_version: int = 0
     server_time: float
     phase: str
     host_id: str | None
