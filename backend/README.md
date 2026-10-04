@@ -30,11 +30,18 @@ Novo comando = novo handler num *system* (o engine não muda).
 | GET | `/api/matches/{id}/view?since=v` | Polling: `{view, events}` ou 204 |
 | WS | `/api/matches/{id}/ws` | Push da view a cada mudança (alternativa ao polling) |
 | GET/PUT | `/api/matches/{id}/notebook` | Bloco do detetive (privado) |
+| GET | `/api/matches/{id}/report` | Relatório de fim de partida (409 `MATCH_NOT_FINISHED` antes) |
 
 Autenticação: `Authorization: Bearer <token>`.
 
 Comandos de sala: `AddBot {difficulty: "facil"|"normal"}` e `RemoveBot {bot_id}` (anfitrião,
 no lobby). Bots não têm token: só o servidor joga por eles (`application/bots`).
+
+Relatório (`application/report`): montado do log completo quando a partida termina, por isso
+pode revelar as mãos de todos. Traz resumo (duração, turnos, rodadas, turno médio/maior,
+palpites, refutações automáticas, tempos esgotados, acusações), números por jogador (tempo
+de turno, palpites, cartas vistas/mostradas, casas andadas, média dos dados, passagens,
+convocações), destaques, quando cada carta do envelope entrou num palpite e linha do tempo.
 
 ## Tempo real (WebSocket)
 
