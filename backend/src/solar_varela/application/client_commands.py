@@ -49,6 +49,7 @@ class SettingsPatch(BaseModel):
     public_failed_accusation: bool | None = None
     last_standing_wins: bool | None = None
     bot_on_disconnect: bool | None = None
+    mode: Literal["classico", "habilidades"] | None = None
 
 
 class UpdateSettingsIn(_Base):
@@ -99,7 +100,7 @@ class RollDiceIn(_Base):
 
 class MoveToIn(_Base):
     type: Literal["MoveTo"]
-    path: Annotated[list[PosKey], Field(min_length=1, max_length=12)]
+    path: Annotated[list[PosKey], Field(min_length=1, max_length=20)]
 
     def to_domain(self, player_id: str, now: float) -> dc.Command:
         return dc.MoveTo(player_id=player_id, now=now, path=tuple(self.path))
@@ -196,6 +197,40 @@ class PlayAgainIn(_Base):
         return dc.PlayAgain(player_id=player_id, now=now)
 
 
+class AbilityTargetIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    player_id: PlayerId | None = None
+    card_id: Id | None = None
+    suspect_id: Id | None = None
+    weapon_id: Id | None = None
+    room_id: Id | None = None
+    value: Annotated[int, Field(ge=1, le=6)] | None = None
+    ability_id: Id | None = None
+
+
+class ChooseAbilityIn(_Base):
+    type: Literal["ChooseAbility"]
+    ability_id: Id
+
+    def to_domain(self, player_id: str, now: float) -> dc.Command:
+        return dc.ChooseAbility(player_id=player_id, now=now, ability_id=self.ability_id)
+
+
+class UseAbilityIn(_Base):
+    type: Literal["UseAbility"]
+    ability_id: Id
+    target: AbilityTargetIn = AbilityTargetIn()
+
+    def to_domain(self, player_id: str, now: float) -> dc.Command:
+        return dc.UseAbility(
+            player_id=player_id,
+            now=now,
+            ability_id=self.ability_id,
+            target=dc.AbilityTarget(**self.target.model_dump()),
+        )
+
+
 ClientCommand = Annotated[
     PickSuspectIn
     | SetReadyIn
@@ -216,7 +251,9 @@ ClientCommand = Annotated[
     | CancelAccusationIn
     | EndTurnIn
     | ReturnFromAwayIn
-    | HandOverToBotIn,
+    | HandOverToBotIn
+    | ChooseAbilityIn
+    | UseAbilityIn,
     Field(discriminator="type"),
 ]
 

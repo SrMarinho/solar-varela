@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID
 from solar_varela.domain.board import room_of
 from solar_varela.domain.catalog import ROOMS_BY_ID, SUSPECTS_BY_ID, WEAPONS_BY_ID, card_name
 from solar_varela.domain.state import MatchState
@@ -43,6 +44,27 @@ def _room(rid: str) -> str:
 
 def _verb(ctx: LogContext, player_id: str, mine: str, theirs: str) -> str:
     return mine if player_id == ctx.viewer_id else theirs
+
+
+def _ability(aid: str) -> str:
+    return ABILITIES_BY_ID[aid].name
+
+
+def _used(e: ev.AbilityUsed, c: LogContext) -> str:
+    on = f" em {c.whom(e.target_player_id)}" if e.target_player_id else ""
+    return f"{c.who(e.player_id)} usou {_ability(e.ability_id)}{on}."
+
+
+def _triggered(e: ev.EffectTriggered, c: LogContext) -> str | None:
+    if e.kind == "immune":
+        return f"A Imunidade de {c.whom(e.player_id)} manteve o peão no lugar."
+    if e.kind == "second_chance":
+        return f"{c.who(e.player_id)} tinha uma Segunda chance: continua no caso."
+    return None
+
+
+def _plural(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
 
 
 def _auto_shown(e: ev.CardRevealed, c: LogContext) -> str:
@@ -146,6 +168,40 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ev.MatchWon: lambda e, c: f"{c.who(e.winner_id)} resolveu o caso.",
     ev.MatchEndedNoWinner: lambda e, c: "Ninguém resolveu o caso.",
     ev.MatchClosed: lambda e, c: "A sala foi fechada.",
+    ev.AbilitiesOffered: lambda e, c: "Escolha sua habilidade entre as três sorteadas.",
+    ev.AbilityChosen: lambda e, c: (
+        f"Você ficou com {_ability(e.ability_id)}"
+        + (" (escolha automática)." if e.automatic else ".")
+    ),
+    ev.AbilityDrawn: lambda e, c: (
+        f"Uma acusação errada agitou o caso: você recebeu {_ability(e.ability_id)}."
+        if e.reason == "acusacao"
+        else f"Você recebeu {_ability(e.ability_id)}."
+    ),
+    ev.AbilitiesDealt: lambda e, c: (
+        "Quem ainda está no caso recebeu uma habilidade nova." if e.reason == "acusacao" else None
+    ),
+    ev.AbilityUsed: _used,
+    ev.EffectTriggered: _triggered,
+    ev.CardDisclosed: lambda e, c: (
+        f"{_ability(e.ability_id)}: {c.who(e.from_player_id)} tem {card_name(e.card_id)}."
+        if e.from_player_id
+        else f"{_ability(e.ability_id)}: {card_name(e.card_id)} não está no envelope."
+    ),
+    ev.QueryAnswered: lambda e, c: (
+        f"{_ability(e.ability_id)}: {c.who(e.about_player_id)} "
+        f"{'tem' if e.answer else 'não tem'} {card_name(e.card_id)}."
+    ),
+    ev.HandProfiled: lambda e, c: (
+        f"Dossiê de {c.who(e.about_player_id)}: {_plural(e.suspects, 'suspeito', 'suspeitos')}, "
+        f"{_plural(e.weapons, 'arma', 'armas')}, {_plural(e.rooms, 'cômodo', 'cômodos')}."
+    ),
+    ev.TheoryScored: lambda e, c: (
+        f"Teoria do crime ({_suspect(e.suspect_id)}, {_weapon(e.weapon_id)}, "
+        f"{_room(e.room_id)}): {e.hits} de 3 certas."
+    ),
+    ev.MovementBonus: lambda e, c: f"{c.who(e.player_id)} ganhou +{e.amount} casas.",
+    ev.MovementForfeited: lambda e, c: f"{c.who(e.player_id)} não se moveu neste turno.",
 }
 
 

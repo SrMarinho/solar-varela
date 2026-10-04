@@ -51,6 +51,8 @@ class TurnInfo:
     has_suggested: bool = False
     accusation_deadline: float | None = None
     return_to: TurnState | None = None
+    # Extra squares on top of the dice (abilities mode).
+    bonus: int = 0
 
 
 @dataclass(slots=True)
@@ -222,6 +224,7 @@ def _turn_from_dict(data: dict[str, Any]) -> TurnInfo:
         has_suggested=data["has_suggested"],
         accusation_deadline=data["accusation_deadline"],
         return_to=TurnState(data["return_to"]) if data["return_to"] else None,
+        bonus=data.get("bonus", 0),
     )
 
 

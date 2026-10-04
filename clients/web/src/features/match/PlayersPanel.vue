@@ -91,6 +91,12 @@ function shownStatus(p: {
             {{ p.name }}<span v-if="p.player_id === match.myId" class="muted"> · você</span>
           </span>
           <span class="body-sm muted player__suspect">
+            <span
+              v-if="p.intuition != null"
+              class="player__intuition"
+              :title="`Intuição ${p.intuition} · ${p.ability_count} habilidade(s)`"
+              >✦{{ p.intuition }} ·
+            </span>
             {{ p.suspect_id ? catalog.card(p.suspect_id).shortName : '' }} ·
             {{ p.hand_size }} cartas
             <template v-if="p.bot"> · {{ p.bot === 'facil' ? 'fácil' : 'normal' }}</template>
@@ -191,6 +197,10 @@ ol {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+.player__intuition {
+  color: #b48ee0;
+  font-weight: 600;
 }
 .player__timer :deep(.timer__label) {
   display: none;

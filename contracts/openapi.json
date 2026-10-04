@@ -1,6 +1,215 @@
 {
   "components": {
     "schemas": {
+      "AbilityOptionView": {
+        "properties": {
+          "ability_id": {
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "ready_in": {
+            "title": "Ready In",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "usable": {
+            "title": "Usable",
+            "type": "boolean"
+          },
+          "uses_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uses Left"
+          }
+        },
+        "required": [
+          "ability_id",
+          "usable",
+          "reason",
+          "cost",
+          "ready_in",
+          "uses_left"
+        ],
+        "title": "AbilityOptionView",
+        "type": "object"
+      },
+      "AbilityOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "cooldown": {
+            "title": "Cooldown",
+            "type": "integer"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "uses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uses"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "cost",
+          "cooldown",
+          "target",
+          "description",
+          "uses"
+        ],
+        "title": "AbilityOut",
+        "type": "object"
+      },
+      "AbilityTargetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ability_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ability Id"
+          },
+          "card_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "room_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Id"
+          },
+          "suspect_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspect Id"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "weapon_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weapon Id"
+          }
+        },
+        "title": "AbilityTargetIn",
+        "type": "object"
+      },
       "AddBotIn": {
         "additionalProperties": false,
         "properties": {
@@ -27,6 +236,28 @@
       },
       "AffordancesView": {
         "properties": {
+          "abilities": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AbilityOptionView"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
+          "ability_offer": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ability Offer"
+          },
           "can_accuse": {
             "title": "Can Accuse",
             "type": "boolean"
@@ -154,6 +385,36 @@
           "reasons"
         ],
         "title": "AffordancesView",
+        "type": "object"
+      },
+      "ArmedEffectView": {
+        "properties": {
+          "ability_id": {
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "kind",
+          "ability_id",
+          "target"
+        ],
+        "title": "ArmedEffectView",
         "type": "object"
       },
       "BoardOut": {
@@ -339,6 +600,14 @@
       },
       "CatalogOut": {
         "properties": {
+          "abilities": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AbilityOut"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
           "board": {
             "$ref": "#/components/schemas/BoardOut"
           },
@@ -408,6 +677,29 @@
         "title": "CellMark",
         "type": "object"
       },
+      "ChooseAbilityIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ability_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ChooseAbility",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ability_id"
+        ],
+        "title": "ChooseAbilityIn",
+        "type": "object"
+      },
       "CommandEnvelope": {
         "additionalProperties": false,
         "description": "Body of ``POST /matches/{id}/commands`` (GDD 5.1).",
@@ -423,6 +715,7 @@
               "mapping": {
                 "AddBot": "#/components/schemas/AddBotIn",
                 "CancelAccusation": "#/components/schemas/CancelAccusationIn",
+                "ChooseAbility": "#/components/schemas/ChooseAbilityIn",
                 "ConfirmAccusation": "#/components/schemas/ConfirmAccusationIn",
                 "EndTurn": "#/components/schemas/EndTurnIn",
                 "HandOverToBot": "#/components/schemas/HandOverToBotIn",
@@ -440,6 +733,7 @@
                 "StartMatch": "#/components/schemas/StartMatchIn",
                 "StayInRoom": "#/components/schemas/StayInRoomIn",
                 "UpdateSettings": "#/components/schemas/UpdateSettingsIn",
+                "UseAbility": "#/components/schemas/UseAbilityIn",
                 "UseSecretPassage": "#/components/schemas/UseSecretPassageIn"
               },
               "propertyName": "type"
@@ -504,6 +798,12 @@
               },
               {
                 "$ref": "#/components/schemas/HandOverToBotIn"
+              },
+              {
+                "$ref": "#/components/schemas/ChooseAbilityIn"
+              },
+              {
+                "$ref": "#/components/schemas/UseAbilityIn"
               }
             ],
             "title": "Command"
@@ -956,6 +1256,14 @@
       },
       "MeView": {
         "properties": {
+          "armed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArmedEffectView"
+            },
+            "title": "Armed",
+            "type": "array"
+          },
           "controlled_by_bot": {
             "default": false,
             "title": "Controlled By Bot",
@@ -1041,7 +1349,7 @@
               "pattern": "^(@[a-z_]+|\\d{1,2},\\d{1,2})$",
               "type": "string"
             },
-            "maxItems": 12,
+            "maxItems": 20,
             "minItems": 1,
             "title": "Path",
             "type": "array"
@@ -1504,6 +1812,17 @@
       },
       "PublicPlayerView": {
         "properties": {
+          "ability_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ability Count"
+          },
           "bot": {
             "anyOf": [
               {
@@ -1540,6 +1859,28 @@
           "has_accused": {
             "title": "Has Accused",
             "type": "boolean"
+          },
+          "intuition": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intuition"
+          },
+          "intuition_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intuition Cap"
           },
           "is_host": {
             "title": "Is Host",
@@ -1927,6 +2268,21 @@
             ],
             "title": "Last Standing Wins"
           },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "classico",
+                  "habilidades"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
           "public_failed_accusation": {
             "anyOf": [
               {
@@ -1978,6 +2334,11 @@
           "last_standing_wins": {
             "title": "Last Standing Wins",
             "type": "boolean"
+          },
+          "mode": {
+            "default": "classico",
+            "title": "Mode",
+            "type": "string"
           },
           "public_failed_accusation": {
             "title": "Public Failed Accusation",
@@ -2275,6 +2636,33 @@
           "settings"
         ],
         "title": "UpdateSettingsIn",
+        "type": "object"
+      },
+      "UseAbilityIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ability_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z_]+$",
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/AbilityTargetIn",
+            "default": {}
+          },
+          "type": {
+            "const": "UseAbility",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ability_id"
+        ],
+        "title": "UseAbilityIn",
         "type": "object"
       },
       "UseSecretPassageIn": {

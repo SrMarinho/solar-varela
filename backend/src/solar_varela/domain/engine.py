@@ -12,10 +12,12 @@ from collections.abc import Iterable, Sequence
 
 from solar_varela.domain import commands as cmd
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities.rules import AbilityRules
 from solar_varela.domain.components import PlayerState
 from solar_varela.domain.errors import DomainError, ErrorCode
 from solar_varela.domain.evolver import StateEvolver
 from solar_varela.domain.state import MatchPhase, MatchState
+from solar_varela.domain.systems.abilities import AbilitySystem
 from solar_varela.domain.systems.accusation import AccusationSystem
 from solar_varela.domain.systems.affordances import AffordanceCalculator, Affordances
 from solar_varela.domain.systems.base import Decision, Handler, System
@@ -109,6 +111,7 @@ def build_engine() -> GameEngine:
     """Composition root of the domain."""
     movement_rules = MovementRules()
     suggestion_rules = SuggestionRules()
+    ability_rules = AbilityRules()
     turns = TurnSystem()
     suggestions = SuggestionSystem(suggestion_rules)
     accusations = AccusationSystem(turns)
@@ -120,5 +123,8 @@ def build_engine() -> GameEngine:
         accusations,
         TimeoutSystem(turns, suggestions, accusations),
         BotSystem(),
+        AbilitySystem(ability_rules),
     ]
-    return GameEngine(systems, AffordanceCalculator(movement_rules, suggestion_rules))
+    return GameEngine(
+        systems, AffordanceCalculator(movement_rules, suggestion_rules, ability_rules)
+    )

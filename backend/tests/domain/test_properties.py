@@ -8,11 +8,44 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from solar_varela.domain import commands as c
-from solar_varela.domain.catalog import ROOM_IDS, SUSPECT_IDS, WEAPON_IDS
+from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID, TargetKind
+from solar_varela.domain.abilities.rules import AbilityRules
+from solar_varela.domain.catalog import ALL_CARD_IDS, ROOM_IDS, SUSPECT_IDS, WEAPON_IDS
 from solar_varela.domain.errors import DomainError
 from solar_varela.domain.state import MatchPhase, MatchState
 
 from .helpers import Game, started
+
+
+def random_target(game: Game, player: str, ability_id: str, rng: random.Random) -> c.AbilityTarget:
+    kind = ABILITIES_BY_ID[ability_id].target
+    others = [p for p in game.state.turn_order if p != player]
+    return c.AbilityTarget(
+        player_id=rng.choice(others)
+        if kind in (TargetKind.PLAYER, TargetKind.PLAYER_CARD)
+        else None,
+        card_id=rng.choice(ALL_CARD_IDS),
+        suspect_id=rng.choice(SUSPECT_IDS),
+        weapon_id=rng.choice(WEAPON_IDS),
+        room_id=rng.choice(ROOM_IDS),
+        value=rng.randint(1, 6),
+    )
+
+
+def ability_options(
+    game: Game, player: str, rng: random.Random
+) -> list[tuple[type[c.Command], dict[str, object]]]:
+    a = game.engine.affordances(game.state, player)
+    options: list[tuple[type[c.Command], dict[str, object]]] = []
+    if a.ability_offer:
+        options.append((c.ChooseAbility, {"ability_id": rng.choice(a.ability_offer)}))
+    for option in a.abilities:
+        if not option.usable:
+            continue
+        target = random_target(game, player, option.ability_id, rng)
+        if AbilityRules().target_error(game.state, player, option.ability_id, target) is None:
+            options.append((c.UseAbility, {"ability_id": option.ability_id, "target": target}))
+    return options
 
 
 def legal_step(game: Game, rng: random.Random) -> None:
@@ -59,6 +92,7 @@ def legal_step(game: Game, rng: random.Random) -> None:
         options.append((c.CancelAccusation, {}))
     if a.can_end_turn:
         options.append((c.EndTurn, {}))
+    options.extend(ability_options(game, player, rng))
     if not options or rng.random() < 0.05:
         deadline = game.engine.next_deadline(state)
         assert deadline is not None
@@ -70,9 +104,13 @@ def legal_step(game: Game, rng: random.Random) -> None:
 
 
 @settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
-@given(players=st.integers(min_value=3, max_value=6), seed=st.integers(0, 10_000))
-def test_random_play_keeps_invariants_and_replays(players: int, seed: int) -> None:
-    game = started(players, seed=seed)
+@given(
+    players=st.integers(min_value=3, max_value=6),
+    seed=st.integers(0, 10_000),
+    mode=st.sampled_from(["classico", "habilidades"]),
+)
+def test_random_play_keeps_invariants_and_replays(players: int, seed: int, mode: str) -> None:
+    game = started(players, seed=seed, mode=mode)
     rng = random.Random(seed)
     for _ in range(250):
         if game.state.phase is not MatchPhase.EM_ANDAMENTO:

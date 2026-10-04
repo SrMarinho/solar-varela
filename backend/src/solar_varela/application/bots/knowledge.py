@@ -80,13 +80,41 @@ def derive_marks(view: PlayerView, events: Iterable[EventView]) -> Notebook:
     for card in view.me.hand:
         _place(book, card, me)
     for seen in view.me.seen_cards:
-        _place(book, seen.card_id, seen.from_player_id)
+        if seen.from_player_id:
+            _place(book, seen.card_id, seen.from_player_id)
+        else:
+            # Shown by an ability with no owner named: only "not in the envelope".
+            book.set(seen.card_id, ENVELOPE, Mark.NAO_TEM)
     if view.me.envelope is not None:
         solved = view.me.envelope
         for card in (solved.suspect_id, solved.weapon_id, solved.room_id):
             _place(book, card, ENVELOPE)
     _failed_refutations(book, events)
+    _ability_answers(book, events)
     return book
+
+
+def _ability_answers(book: Notebook, events: Iterable[EventView]) -> None:
+    """Private answers of the "Habilidades" mode (questions, hand profiles, theories)."""
+    for event in events:
+        data = event.data
+        if event.type == "QueryAnswered":
+            if data["answer"]:
+                _place(book, data["card_id"], data["about_player_id"])
+            elif book.get(data["card_id"], data["about_player_id"]) is not Mark.TEM:
+                book.set(data["card_id"], data["about_player_id"], Mark.NAO_TEM)
+        elif event.type == "HandProfiled":
+            counts = (data["suspects"], data["weapons"], data["rooms"])
+            for group, count in zip(GROUPS, counts, strict=True):
+                if count == 0:
+                    for card in group:
+                        book.set(card, data["about_player_id"], Mark.NAO_TEM)
+        elif event.type == "TheoryScored" and data["hits"] in (0, 3):
+            for card in (data["suspect_id"], data["weapon_id"], data["room_id"]):
+                if data["hits"] == 3:
+                    _place(book, card, ENVELOPE)
+                else:
+                    book.set(card, ENVELOPE, Mark.NAO_TEM)
 
 
 def _failed_refutations(book: Notebook, events: Iterable[EventView]) -> None:

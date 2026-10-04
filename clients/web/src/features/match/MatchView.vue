@@ -9,6 +9,7 @@ import BaseButton from '@/design-system/BaseButton.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
 import TimerRing from '@/design-system/TimerRing.vue'
 import AccusationFlow from '@/features/accusation/AccusationFlow.vue'
+import AbilityBar from '@/features/abilities/AbilityBar.vue'
 import AccusationReveal from '@/features/accusation/AccusationReveal.vue'
 import AppHeader from '@/features/common/AppHeader.vue'
 import CardRevealOverlay from '@/features/refutation/CardRevealOverlay.vue'
@@ -44,6 +45,9 @@ const resultOpen = ref(false)
 const reportOpen = ref(false)
 const handOpen = ref(false)
 const finished = computed(() => match.view?.phase === 'finalizada')
+const abilitiesMode = computed(
+  () => match.view?.settings.mode === 'habilidades' && match.view?.phase === 'em_andamento',
+)
 const ACCUSATION = new Set(['AccusationMade', 'AccusationFailed'])
 // A finished match has no turn: the header keeps the last one played.
 const turnNumber = ref(0)
@@ -160,11 +164,13 @@ async function openAccusation() {
           @suggest="suggesting = true"
           @accuse="openAccusation"
         />
+        <AbilityBar v-if="abilitiesMode && !isDesktop" class="panel" />
       </main>
 
       <!-- Side columns have a fixed height: docking the suggestion track there keeps the
            board from jumping whenever a suggestion starts or ends. -->
       <aside v-if="isDesktop" class="col col--right panel">
+        <AbilityBar v-if="abilitiesMode" class="ability-panel" />
         <NotebookPanel />
         <RefutationTrack docked />
       </aside>
@@ -264,6 +270,10 @@ async function openAccusation() {
 }
 .col--left > .players {
   flex: 0 1 auto;
+}
+.col--right > .ability-panel {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
 }
 .col--left > .action-bar,
 .col--left > :last-child {

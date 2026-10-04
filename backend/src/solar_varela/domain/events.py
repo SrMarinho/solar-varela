@@ -356,3 +356,153 @@ class MatchEndedNoWinner(Event):
     weapon_id: str
     room_id: str
     reason: str = "all_eliminated"
+
+
+# -- "Habilidades" mode -------------------------------------------------------
+@dataclass(frozen=True, kw_only=True)
+class AbilitiesOffered(Event):
+    player_id: str
+    options: tuple[str, ...]
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class AbilityChosen(Event):
+    player_id: str
+    ability_id: str
+    automatic: bool = False
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class AbilityDrawn(Event):
+    """An ability drawn without choice: after a failed accusation, or by an ability."""
+
+    player_id: str
+    ability_id: str
+    reason: str
+    # Set when the new ability takes the place of one given up (Troca).
+    replaces: str = ""
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class AbilitiesDealt(Event):
+    """Public side of a round of draws: who got one more ability, not which."""
+
+    player_ids: tuple[str, ...]
+    reason: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class AbilityUsed(Event):
+    """Public: who used which ability, and on whom. What it revealed stays private."""
+
+    player_id: str
+    ability_id: str
+    # Recorded so a replay never depends on later catalog tuning.
+    cost: int
+    cooldown: int
+    target_player_id: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
+class IntuitionChanged(Event):
+    player_id: str
+    delta: int
+    reason: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class EffectArmed(Event):
+    player_id: str
+    kind: str
+    ability_id: str
+    target: str = ""
+    expires_at: int = 0
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class EffectTriggered(Event):
+    """An armed effect changed the game. ``consumed`` effects are spent by it."""
+
+    player_id: str
+    kind: str
+    ability_id: str
+    consumed: bool = True
+
+
+@dataclass(frozen=True, kw_only=True)
+class CardDisclosed(Event):
+    """A card shown to one player by an ability (``from_player_id`` empty if no one)."""
+
+    player_id: str
+    card_id: str
+    from_player_id: str
+    ability_id: str
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class QueryAnswered(Event):
+    player_id: str
+    ability_id: str
+    about_player_id: str
+    card_id: str
+    answer: bool
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class HandProfiled(Event):
+    player_id: str
+    about_player_id: str
+    suspects: int
+    weapons: int
+    rooms: int
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class TheoryScored(Event):
+    player_id: str
+    suspect_id: str
+    weapon_id: str
+    room_id: str
+    hits: int
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class MovementBonus(Event):
+    player_id: str
+    amount: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class MovementForfeited(Event):
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class AccusationForgiven(Event):
+    """Segunda chance: a wrong accusation that neither eliminates nor reveals."""
+
+    player_id: str

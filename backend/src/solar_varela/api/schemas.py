@@ -79,6 +79,17 @@ class BoardOut(BaseModel):
     starts: dict[str, tuple[int, int]]
 
 
+class AbilityOut(BaseModel):
+    id: str
+    name: str
+    category: str
+    cost: int
+    cooldown: int
+    target: str
+    description: str
+    uses: int | None
+
+
 class CatalogOut(BaseModel):
     suspects: list[SuspectOut]
     weapons: list[NamedOut]
@@ -86,3 +97,5 @@ class CatalogOut(BaseModel):
     board: BoardOut
     min_players: int
     max_players: int
+    # Abilities of the "Habilidades" mode that can be dealt (the playable ones).
+    abilities: list[AbilityOut] = []

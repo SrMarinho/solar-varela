@@ -12,6 +12,10 @@ const TURN_OPTIONS: { value: number | null; label: string }[] = [
   { value: null, label: 'Sem limite' },
 ]
 const REFUTE_OPTIONS = [15, 30, 60]
+const MODES: { value: 'classico' | 'habilidades'; label: string }[] = [
+  { value: 'classico', label: 'Clássico' },
+  { value: 'habilidades', label: 'Habilidades' },
+]
 
 const TOGGLES: { key: keyof SettingsView; label: string; hint: string }[] = [
   {
@@ -46,6 +50,25 @@ function update(patch: SettingsPatch) {
   <section class="settings panel" aria-labelledby="room-settings-title">
     <h2 id="room-settings-title" class="label muted">Configurações da sala</h2>
     <p v-if="!editable" class="body-sm subtle">Somente o anfitrião pode alterar.</p>
+
+    <fieldset :disabled="!editable">
+      <legend class="body-sm">Modo de jogo</legend>
+      <div class="chips">
+        <button
+          v-for="opt in MODES"
+          :key="opt.value"
+          class="chip"
+          :aria-pressed="(settings.mode ?? 'classico') === opt.value"
+          @click="update({ mode: opt.value })"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+      <p v-if="settings.mode === 'habilidades'" class="body-sm subtle hint">
+        Cada detetive escolhe uma habilidade entre três e a usa pagando Intuição, que cresce a cada
+        turno.
+      </p>
+    </fieldset>
 
     <fieldset :disabled="!editable">
       <legend class="body-sm">Tempo de turno</legend>

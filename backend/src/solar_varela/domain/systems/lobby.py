@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 from solar_varela.domain import commands as cmd
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities import dealer
 from solar_varela.domain.board import BOARD, room_pos
 from solar_varela.domain.catalog import (
     DEALT_CARDS,
@@ -212,4 +213,5 @@ class LobbySystem(System):
         )
         for player_id in order:
             d.emit(ev.HandDealt(player_id=player_id, cards=hands[player_id]))
+        dealer.offer_all(d, order)
         self._turns.start_first_turn(d, order[0])

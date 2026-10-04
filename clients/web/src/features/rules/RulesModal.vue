@@ -47,6 +47,17 @@ const steps = [
           <p class="muted">{{ step.text }}</p>
         </li>
       </ol>
+      <section class="mode panel">
+        <h2 class="subheading">Modo Habilidades</h2>
+        <p class="muted">
+          Opcional, escolhido pelo anfitrião no lobby. No início, cada detetive recebe três
+          habilidades sorteadas e fica com uma. Elas custam <b>Intuição</b>, que começa em 1 e
+          cresce 1 a cada turno seu (máximo 6), e precisam de alguns turnos para recarregar. Só
+          podem ser usadas na sua vez. Toda vez que alguém erra uma acusação, quem ainda está no
+          caso sorteia mais uma habilidade (até três). Todos veem quando você usa uma habilidade; o
+          que ela revela, só você.
+        </p>
+      </section>
       <p class="body-sm subtle">
         Tempo de turno, refutação e acusação aparecem num anel; se acabar, a vez passa
         automaticamente.
@@ -75,6 +86,13 @@ const steps = [
   gap: var(--space-2);
   padding: var(--space-4);
 }
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.mode h2,
 .step h2 {
   font-family: var(--font-display);
   color: var(--accent);

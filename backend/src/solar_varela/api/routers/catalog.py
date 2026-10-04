@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 from functools import lru_cache
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
 from solar_varela.api.schemas import (
+    AbilityOut,
     BoardOut,
     CatalogOut,
     DoorOut,
@@ -15,6 +17,8 @@ from solar_varela.api.schemas import (
     RoomOut,
     SuspectOut,
 )
+from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID
+from solar_varela.domain.abilities.effects import playable_ids
 from solar_varela.domain.board import BOARD, coords
 from solar_varela.domain.board.layout import (
     DOORS,
@@ -49,12 +53,36 @@ def build_catalog() -> CatalogOut:
         ),
         min_players=MIN_PLAYERS,
         max_players=MAX_PLAYERS,
+        abilities=[
+            AbilityOut(
+                id=a.id,
+                name=a.name,
+                category=a.category.value,
+                cost=a.cost,
+                cooldown=a.cooldown,
+                target=a.target.value,
+                description=a.description,
+                uses=a.uses,
+            )
+            for a in (ABILITIES_BY_ID[i] for i in playable_ids())
+        ],
     )
 
 
+@lru_cache(maxsize=1)
+def catalog_etag() -> str:
+    return '"' + hashlib.sha256(build_catalog().model_dump_json().encode()).hexdigest()[:16] + '"'
+
+
 @router.get("/catalog", response_model=CatalogOut)
-async def catalog(response: Response) -> CatalogOut:
-    response.headers["Cache-Control"] = "public, max-age=3600"
+async def catalog(request: Request, response: Response) -> CatalogOut | Response:
+    # Revalidated on every load: a new release (new abilities, a new board) is never
+    # hidden behind a stale copy, and an unchanged catalog costs a 304.
+    etag = catalog_etag()
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag})
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["ETag"] = etag
     return build_catalog()
 
 

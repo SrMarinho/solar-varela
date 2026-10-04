@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 from solar_varela.domain import commands as cmd
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities import armed
 from solar_varela.domain.board import room_of, room_pos
 from solar_varela.domain.catalog import SUSPECTS_BY_ID, WEAPONS_BY_ID
 from solar_varela.domain.components import Position, TurnFlags
@@ -74,22 +75,52 @@ class SuggestionSystem(System):
             )
         )
         pawn_from = state.pawn_pos(c.suspect_id)
-        if pawn_from != target:
+        immune = self._immune_controller(state, c.suspect_id)
+        if pawn_from != target and immune is not None:
+            d.emit(
+                ev.EffectTriggered(
+                    player_id=immune, kind=armed.IMMUNE, ability_id="imunidade", consumed=False
+                )
+            )
+        elif pawn_from != target:
             d.emit(ev.PawnSummoned(suspect_id=c.suspect_id, from_pos=pawn_from, to_room=room))
         weapon_from = state.world.get(state.weapon_entity(c.weapon_id), Position).pos
         if weapon_from != target:
             d.emit(ev.WeaponMoved(weapon_id=c.weapon_id, from_pos=weapon_from, to_room=room))
         self._begin_refutation(d, c.player_id, c.suspect_id, c.weapon_id, room)
 
+    @staticmethod
+    def _immune_controller(state: MatchState, suspect_id: str) -> str | None:
+        """The player whose pawn this is, if an armed Imunidade keeps it in place."""
+        controller = state.controller_of(suspect_id)
+        if controller is not None and armed.active(state, controller, armed.IMMUNE):
+            return controller
+        return None
+
+    @staticmethod
+    def _refuters(d: Decision, suggester: str) -> list[str]:
+        """Who is asked, in order: the next seats, or starting from a chosen one (Pressão)."""
+        state = d.state
+        order = state.turn_order
+        start = order.index(suggester)
+        others = [order[(start + offset) % len(order)] for offset in range(1, len(order))]
+        pressure = armed.active(state, suggester, armed.REFUTE_FIRST)
+        if pressure is None:
+            return others
+        d.emit(
+            ev.EffectTriggered(player_id=suggester, kind=armed.REFUTE_FIRST, ability_id=pressure[1])
+        )
+        if pressure[2] not in others:
+            return others
+        first = others.index(pressure[2])
+        return others[first:] + others[:first]
+
     def _begin_refutation(
         self, d: Decision, suggester: str, suspect: str, weapon: str, room: str
     ) -> None:
         state = d.state
-        order = state.turn_order
-        start = order.index(suggester)
         cited = {suspect, weapon, room}
-        for offset in range(1, len(order)):
-            candidate = order[(start + offset) % len(order)]
+        for candidate in self._refuters(d, suggester):
             matches = tuple(sorted(cited.intersection(state.hand(candidate))))
             if not matches:
                 d.emit(ev.PlayerCouldNotRefute(player_id=candidate))

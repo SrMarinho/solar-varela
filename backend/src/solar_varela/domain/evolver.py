@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities import appliers as abilities
 from solar_varela.domain.board import room_pos
 from solar_varela.domain.catalog import ALL_CARD_IDS, SUSPECT_IDS, card_kind
 from solar_varela.domain.components import (
@@ -104,6 +105,7 @@ class StateEvolver:
         self.on(ev.PlayerEliminated, _player_eliminated)
         self.on(ev.MatchWon, _match_won)
         self.on(ev.MatchEndedNoWinner, _match_ended_no_winner)
+        abilities.register(self.on)
 
 
 def _noop(state: MatchState, event: ev.Event) -> None:
@@ -224,6 +226,7 @@ def _match_started(state: MatchState, e: ev.MatchStarted) -> None:
         state.world.create(
             state.weapon_entity(weapon_id), WeaponToken(weapon_id=weapon_id), Position(pos=pos)
         )
+    abilities.on_match_started(state)
 
 
 def _envelope_sealed(state: MatchState, e: ev.EnvelopeSealed) -> None:
@@ -248,6 +251,7 @@ def _turn_started(state: MatchState, e: ev.TurnStarted) -> None:
         deadline=e.deadline,
         started_in_room=e.started_in_room,
     )
+    abilities.on_turn_started(state, e.player_id)
 
 
 def _turn_ended(state: MatchState, e: ev.TurnEnded) -> None:

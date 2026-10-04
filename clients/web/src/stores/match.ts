@@ -9,6 +9,8 @@ import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toasts'
 
 const MAX_EVENTS = 1500
+// Private answers to the viewer's own abilities ("Habilidades" mode).
+const ABILITY_ANSWERS = new Set(['CardDisclosed', 'QueryAnswered', 'HandProfiled', 'TheoryScored'])
 
 /**
  * Projection store (GDD 7.6): the logical state from the server is applied at once;
@@ -90,7 +92,11 @@ export const useMatchStore = defineStore('match', () => {
       // Someone else's suggestion dragged my pawn into their room.
       const summoned =
         event.type === 'PawnSummoned' && event.data.suspect_id === view.value?.me.suspect_id
-      announcer.say(event.text, urgent || autoShown || summoned)
+      // What my own ability revealed: worth a toast, it is the point of using it.
+      const answered =
+        event.private && ABILITY_ANSWERS.has(event.type) && event.data.player_id === myId.value
+      announcer.say(event.text, urgent || autoShown || summoned || answered)
+      if (answered) toasts.push(event.text, 'info', 6000)
       if (autoShown || summoned) toasts.push(event.text, 'alerta', 6000)
       else if (urgent) toasts.push(event.text, 'info', 2500)
     }

@@ -66,6 +66,36 @@ export function deriveAutoMarks(
         for (const column of all) set(grid, card, column, column === refuter ? 'tem' : 'nao_tem')
         break
       }
+      // "Habilidades" mode: private answers to the abilities this player used.
+      case 'CardDisclosed': {
+        if (d.player_id !== myId) break
+        const card = d.card_id as string
+        const owner = d.from_player_id as string
+        if (owner)
+          for (const column of all) set(grid, card, column, column === owner ? 'tem' : 'nao_tem')
+        else set(grid, card, ENVELOPE, 'nao_tem')
+        break
+      }
+      case 'QueryAnswered': {
+        if (d.player_id !== myId) break
+        const card = d.card_id as string
+        const about = d.about_player_id as string
+        if (d.answer)
+          for (const column of all) set(grid, card, column, column === about ? 'tem' : 'nao_tem')
+        else if (grid[card]?.[about] !== 'tem') set(grid, card, about, 'nao_tem')
+        break
+      }
+      case 'TheoryScored': {
+        if (d.player_id !== myId || (d.hits !== 0 && d.hits !== 3)) break
+        for (const key of ['suspect_id', 'weapon_id', 'room_id']) {
+          const card = d[key] as string
+          if (d.hits === 3)
+            for (const column of all)
+              set(grid, card, column, column === ENVELOPE ? 'tem' : 'nao_tem')
+          else set(grid, card, ENVELOPE, 'nao_tem')
+        }
+        break
+      }
       case 'EnvelopeRevealed': {
         if (d.player_id !== myId) break
         for (const key of ['suspect_id', 'weapon_id', 'room_id']) {

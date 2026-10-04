@@ -135,6 +135,31 @@ class HandOverToBot(Command):
     """The player lets a bot play their seat until they act again."""
 
 
+# -- "Habilidades" mode -------------------------------------------------------
+@dataclass(frozen=True, kw_only=True)
+class AbilityTarget:
+    """What an ability is aimed at; which fields matter depends on its ``TargetKind``."""
+
+    player_id: str | None = None
+    card_id: str | None = None
+    suspect_id: str | None = None
+    weapon_id: str | None = None
+    room_id: str | None = None
+    value: int | None = None
+    ability_id: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class ChooseAbility(Command):
+    ability_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class UseAbility(Command):
+    ability_id: str
+    target: AbilityTarget = field(default_factory=AbilityTarget)
+
+
 # -- synthetic ---------------------------------------------------------------
 SYSTEM_PLAYER = "__system__"
 

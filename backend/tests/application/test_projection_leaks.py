@@ -7,18 +7,32 @@ import random
 import pytest
 
 from solar_varela.application.projection.projector import Projector
-from solar_varela.domain.components import CardPlace
+from solar_varela.domain.components import AbilityOffer, CardPlace
 from solar_varela.domain.state import MatchPhase
 from solar_varela.domain.systems.accusation import envelope
 from tests.domain.helpers import started
 from tests.domain.test_properties import legal_step
 
-PRIVATE_TYPES = {"HandDealt", "RefutationOptions", "CardRevealed", "EnvelopeRevealed"}
+PRIVATE_TYPES = {
+    "HandDealt",
+    "RefutationOptions",
+    "CardRevealed",
+    "EnvelopeRevealed",
+    "AbilitiesOffered",
+    "AbilityChosen",
+    "AbilityDrawn",
+    "EffectArmed",
+    "CardDisclosed",
+    "QueryAnswered",
+    "HandProfiled",
+    "TheoryScored",
+}
 
 
+@pytest.mark.parametrize("mode", ["classico", "habilidades"])
 @pytest.mark.parametrize("seed", range(12))
-def test_views_never_leak(seed: int) -> None:
-    game = started(3 + seed % 4, seed=seed)
+def test_views_never_leak(seed: int, mode: str) -> None:
+    game = started(3 + seed % 4, seed=seed, mode=mode)
     rng = random.Random(seed)
     projector = Projector(game.engine)
     for _ in range(120):
@@ -56,7 +70,13 @@ def check_all_views(game, projector: Projector) -> None:  # type: ignore[no-unty
             assert "options" not in view.refutation.model_dump()
 
         for card in view.me.seen_cards:
-            assert card.card_id in state.hand(card.from_player_id)
+            if card.from_player_id:
+                assert card.card_id in state.hand(card.from_player_id)
+
+        # Others see how many abilities a player holds, never which; offers stay private.
+        assert "abilities" not in view.players[0].model_dump()
+        if view.affordances.ability_offer is not None:
+            assert state.world.has(state.player_entity(viewer), AbilityOffer)
 
         for event in projector.events(state, game.log, viewer):
             if event.type == "EnvelopeSealed":

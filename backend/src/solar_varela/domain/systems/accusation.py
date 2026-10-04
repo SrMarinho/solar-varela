@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 from solar_varela.domain import commands as cmd
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities import armed, dealer
 from solar_varela.domain.board import PATHFINDER, is_room
 from solar_varela.domain.catalog import (
     ACCUSATION_TIMER_SECONDS,
@@ -101,6 +102,19 @@ class AccusationSystem(System):
             d.emit(ev.MatchWon(winner_id=c.player_id, suspect_id=s, weapon_id=w, room_id=r))
             return
 
+        chance = armed.active(state, c.player_id, armed.SECOND_CHANCE)
+        if chance is not None:
+            # Segunda chance: wrong, but neither out nor shown the envelope.
+            d.emit(
+                ev.AccusationFailed(player_id=c.player_id),
+                ev.EffectTriggered(
+                    player_id=c.player_id, kind=armed.SECOND_CHANCE, ability_id=chance[1]
+                ),
+                ev.AccusationForgiven(player_id=c.player_id),
+            )
+            self._turns.end_turn(d, "accused")
+            return
+
         d.emit(
             ev.AccusationFailed(player_id=c.player_id),
             ev.EnvelopeRevealed(player_id=c.player_id, suspect_id=s, weapon_id=w, room_id=r),
@@ -126,4 +140,5 @@ class AccusationSystem(System):
                 )
             )
         else:
+            dealer.after_failed_accusation(d)
             self._turns.end_turn(d, "eliminated")

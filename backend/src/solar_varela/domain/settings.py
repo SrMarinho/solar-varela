@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from solar_varela.domain.abilities.catalog import MODE_CLASSIC, MODES
 from solar_varela.domain.errors import DomainError, ErrorCode
 
 TURN_TIMER_OPTIONS: tuple[int | None, ...] = (60, 90, 120, None)
@@ -20,12 +21,16 @@ class RoomSettings:
     last_standing_wins: bool = False
     # A bot plays for whoever stays disconnected past the reconnect grace (GDD 3.9).
     bot_on_disconnect: bool = False
+    # "classico" or "habilidades" (abilities paid with Intuição).
+    mode: str = MODE_CLASSIC
 
     def __post_init__(self) -> None:
         if self.turn_timer not in TURN_TIMER_OPTIONS:
             raise DomainError(ErrorCode.INVALID_SETTINGS, "Tempo de turno inválido.")
         if self.refute_timer not in REFUTE_TIMER_OPTIONS:
             raise DomainError(ErrorCode.INVALID_SETTINGS, "Tempo de refutação inválido.")
+        if self.mode not in MODES:
+            raise DomainError(ErrorCode.INVALID_SETTINGS, "Modo de jogo inválido.")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

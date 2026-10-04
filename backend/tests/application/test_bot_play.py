@@ -26,8 +26,8 @@ from tests.domain.helpers import Game, lobby
 MAX_STEPS = 6000
 
 
-def bot_match(bots: int, difficulty: str, seed: int) -> Game:
-    game = lobby(1, seed=seed)
+def bot_match(bots: int, difficulty: str, seed: int, mode: str = "classico") -> Game:
+    game = lobby(1, seed=seed, mode=mode)
     game.run(c.PickSuspect, "p1", suspect_id="celeste")
     game.run(c.SetReady, "p1", ready=True)
     for _ in range(bots):
@@ -57,10 +57,13 @@ def play(game: Game, brains: dict[str, BotBrain]) -> int:
     raise AssertionError("match did not finish")
 
 
+@pytest.mark.parametrize("mode", ["classico", "habilidades"])
 @pytest.mark.parametrize("difficulty", ["normal", "facil"])
 @pytest.mark.parametrize("seed", range(8))
-def test_bots_finish_matches_and_never_accuse_wrongly(difficulty: str, seed: int) -> None:
-    game = bot_match(2 + seed % 4, difficulty, seed)
+def test_bots_finish_matches_and_never_accuse_wrongly(
+    difficulty: str, seed: int, mode: str
+) -> None:
+    game = bot_match(2 + seed % 4, difficulty, seed, mode)
     solution = envelope(game.state)
     brains = {pid: brain_for(difficulty, random.Random(seed)) for pid in game.state.turn_order}
     play(game, brains)
@@ -121,6 +124,16 @@ class TestNotebook:
         book.set(SUSPECT_IDS[0], "a", Mark.TEM)
         resolve(book, hand_sizes={"a": 1})
         assert book.get(WEAPON_IDS[0], "a") is Mark.NAO_TEM
+
+
+def test_bots_use_abilities() -> None:
+    used = 0
+    for seed in range(4):
+        game = bot_match(3, "normal", seed, "habilidades")
+        brains = {pid: brain_for("normal", random.Random(seed)) for pid in game.state.turn_order}
+        play(game, brains)
+        used += sum(1 for r in game.log if r.event.type == "AbilityUsed")
+    assert used > 0
 
 
 def test_every_room_is_reachable_from_every_tile() -> None:

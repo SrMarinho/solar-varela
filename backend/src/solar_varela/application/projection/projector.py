@@ -10,7 +10,9 @@ from collections.abc import Iterable, Mapping
 
 from solar_varela.application.projection.log_formatter import LogContext, format_event
 from solar_varela.application.projection.view import (
+    AbilityOptionView,
     AffordancesView,
+    ArmedEffectView,
     BoardPosition,
     BoardView,
     EventView,
@@ -26,9 +28,11 @@ from solar_varela.application.projection.view import (
     SolutionView,
     TurnView,
 )
+from solar_varela.domain.abilities import armed
 from solar_varela.domain.board import Pos, coords, room_of
 from solar_varela.domain.catalog import RECONNECT_GRACE_SECONDS
 from solar_varela.domain.components import (
+    ArmedEffects,
     CardPlace,
     KnownEnvelope,
     Position,
@@ -163,6 +167,10 @@ class Projector:
             envelope=solution,
             # Only meaningful while playing: once over, nobody is "being played for".
             controlled_by_bot=playing and BotSystem.under_takeover(state, viewer_id),
+            armed=[
+                ArmedEffectView(kind=kind, ability_id=ability, target=target or None)
+                for kind, ability, target, _ in _armed_effects(state, viewer_id)
+            ],
         )
 
     @staticmethod
@@ -176,6 +184,8 @@ class Projector:
             seat = state.lobby_seat(info.player_id)
             status = state.status(info.player_id)
             bot = state.bot_of(info.player_id)
+            intuition = armed.intuition(state, info.player_id)
+            abilities = armed.hand(state, info.player_id)
             idle = now - last_seen.get(info.player_id, now)
             if (bot is not None and not bot.takeover) or idle <= CONNECTED_WINDOW_SECONDS:
                 connection = "conectado"
@@ -197,6 +207,9 @@ class Projector:
                     has_accused=status.has_accused,
                     bot=bot.difficulty.value if bot is not None and not bot.takeover else None,
                     controlled_by_bot=playing and bot is not None and bot.takeover,
+                    intuition=intuition.points if intuition is not None else None,
+                    intuition_cap=intuition.cap if intuition is not None else None,
+                    ability_count=len(abilities.slots) if abilities is not None else None,
                 )
             )
         return result
@@ -243,6 +256,18 @@ class Projector:
             can_set_ready=a.can_set_ready,
             can_update_settings=a.can_update_settings,
             can_start=a.can_start,
+            abilities=[
+                AbilityOptionView(
+                    ability_id=o.ability_id,
+                    usable=o.usable,
+                    reason=o.reason,
+                    cost=o.cost,
+                    ready_in=o.ready_in,
+                    uses_left=o.uses_left,
+                )
+                for o in a.abilities
+            ],
+            ability_offer=list(a.ability_offer) if a.ability_offer is not None else None,
             reasons=dict(a.reasons),
         )
 
@@ -272,6 +297,11 @@ class Projector:
         return OutcomeView(
             winner_id=state.outcome.winner_id, reason=state.outcome.reason, envelope=solution
         )
+
+
+def _armed_effects(state: MatchState, viewer_id: str) -> tuple[armed.Effect, ...]:
+    effects = state.world.try_get(state.player_entity(viewer_id), ArmedEffects)
+    return effects.effects if effects is not None else ()
 
 
 def _jsonable(value: object) -> dict[str, object]:

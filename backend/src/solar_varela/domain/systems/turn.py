@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 from solar_varela.domain import commands as cmd
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities import dealer
 from solar_varela.domain.board import room_of
 from solar_varela.domain.components import PlayerState
 from solar_varela.domain.errors import ErrorCode
@@ -61,6 +62,8 @@ class TurnSystem(System):
         turn = d.state.turn
         assert turn is not None
         current, number = turn.active_player_id, turn.number
+        # Whoever ends a turn still holding the opening offer gets one of the three.
+        dealer.auto_choose(d, current)
         d.emit(ev.TurnEnded(player_id=current, reason=reason))
         next_player = self.next_player(d.state, current)
         if next_player is not None:

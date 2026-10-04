@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 
 import { api } from '@/api/client'
-import type { Catalog, CardKind } from '@/api/types'
+import type { AbilityInfo, Catalog, CardKind } from '@/api/types'
 
 export interface CardInfo {
   id: string
@@ -84,9 +84,39 @@ export const useCatalogStore = defineStore('catalog', () => {
   const weapons = computed(() => cards.value.filter((c) => c.kind === 'weapon'))
   const rooms = computed(() => cards.value.filter((c) => c.kind === 'room'))
 
+  const abilities = computed(
+    () => new Map<string, AbilityInfo>((data.value?.abilities ?? []).map((a) => [a.id, a])),
+  )
+
+  function ability(id: string): AbilityInfo {
+    return (
+      abilities.value.get(id) ?? {
+        id,
+        name: id,
+        category: '',
+        cost: 0,
+        cooldown: 0,
+        target: 'none',
+        description: '',
+        uses: null,
+      }
+    )
+  }
+
   function suspectColor(id: string | null | undefined): string {
     return id ? `var(--suspect-${id})` : 'var(--border-strong)'
   }
 
-  return { data, ensureLoaded, cards, card, suspects, weapons, rooms, suspectColor }
+  return {
+    data,
+    ensureLoaded,
+    cards,
+    card,
+    suspects,
+    weapons,
+    rooms,
+    abilities,
+    ability,
+    suspectColor,
+  }
 })

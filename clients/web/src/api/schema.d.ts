@@ -145,6 +145,57 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbilityOptionView */
+        AbilityOptionView: {
+            /** Ability Id */
+            ability_id: string;
+            /** Cost */
+            cost: number;
+            /** Ready In */
+            ready_in: number;
+            /** Reason */
+            reason: string | null;
+            /** Usable */
+            usable: boolean;
+            /** Uses Left */
+            uses_left: number | null;
+        };
+        /** AbilityOut */
+        AbilityOut: {
+            /** Category */
+            category: string;
+            /** Cooldown */
+            cooldown: number;
+            /** Cost */
+            cost: number;
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Target */
+            target: string;
+            /** Uses */
+            uses: number | null;
+        };
+        /** AbilityTargetIn */
+        AbilityTargetIn: {
+            /** Ability Id */
+            ability_id?: string | null;
+            /** Card Id */
+            card_id?: string | null;
+            /** Player Id */
+            player_id?: string | null;
+            /** Room Id */
+            room_id?: string | null;
+            /** Suspect Id */
+            suspect_id?: string | null;
+            /** Value */
+            value?: number | null;
+            /** Weapon Id */
+            weapon_id?: string | null;
+        };
         /** AddBotIn */
         AddBotIn: {
             /**
@@ -160,6 +211,13 @@ export interface components {
         };
         /** AffordancesView */
         AffordancesView: {
+            /**
+             * Abilities
+             * @default []
+             */
+            abilities: components["schemas"]["AbilityOptionView"][];
+            /** Ability Offer */
+            ability_offer?: string[] | null;
             /** Can Accuse */
             can_accuse: boolean;
             /** Can Cancel Accusation */
@@ -200,6 +258,15 @@ export interface components {
             };
             /** Suggestion Room */
             suggestion_room: string | null;
+        };
+        /** ArmedEffectView */
+        ArmedEffectView: {
+            /** Ability Id */
+            ability_id: string;
+            /** Kind */
+            kind: string;
+            /** Target */
+            target: string | null;
         };
         /** BoardOut */
         BoardOut: {
@@ -269,6 +336,11 @@ export interface components {
         };
         /** CatalogOut */
         CatalogOut: {
+            /**
+             * Abilities
+             * @default []
+             */
+            abilities: components["schemas"]["AbilityOut"][];
             board: components["schemas"]["BoardOut"];
             /** Max Players */
             max_players: number;
@@ -294,6 +366,16 @@ export interface components {
              */
             mark: "vazio" | "nao_tem" | "tem" | "talvez";
         };
+        /** ChooseAbilityIn */
+        ChooseAbilityIn: {
+            /** Ability Id */
+            ability_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ChooseAbility";
+        };
         /**
          * CommandEnvelope
          * @description Body of ``POST /matches/{id}/commands`` (GDD 5.1).
@@ -302,7 +384,7 @@ export interface components {
             /** Client Seq */
             client_seq: number;
             /** Command */
-            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["PlayAgainIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"] | components["schemas"]["HandOverToBotIn"];
+            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["PlayAgainIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"] | components["schemas"]["HandOverToBotIn"] | components["schemas"]["ChooseAbilityIn"] | components["schemas"]["UseAbilityIn"];
             /** Expected Version */
             expected_version?: number | null;
         };
@@ -456,6 +538,11 @@ export interface components {
         };
         /** MeView */
         MeView: {
+            /**
+             * Armed
+             * @default []
+             */
+            armed: components["schemas"]["ArmedEffectView"][];
             /**
              * Controlled By Bot
              * @default false
@@ -633,6 +720,8 @@ export interface components {
         };
         /** PublicPlayerView */
         PublicPlayerView: {
+            /** Ability Count */
+            ability_count?: number | null;
             /** Bot */
             bot?: ("facil" | "normal") | null;
             /**
@@ -649,6 +738,10 @@ export interface components {
             hand_size: number;
             /** Has Accused */
             has_accused: boolean;
+            /** Intuition */
+            intuition?: number | null;
+            /** Intuition Cap */
+            intuition_cap?: number | null;
             /** Is Host */
             is_host: boolean;
             /** Name */
@@ -785,6 +878,8 @@ export interface components {
             bot_on_disconnect?: boolean | null;
             /** Last Standing Wins */
             last_standing_wins?: boolean | null;
+            /** Mode */
+            mode?: ("classico" | "habilidades") | null;
             /** Public Failed Accusation */
             public_failed_accusation?: boolean | null;
             /** Refute Timer */
@@ -803,6 +898,11 @@ export interface components {
             bot_on_disconnect: boolean;
             /** Last Standing Wins */
             last_standing_wins: boolean;
+            /**
+             * Mode
+             * @default classico
+             */
+            mode: string;
             /** Public Failed Accusation */
             public_failed_accusation: boolean;
             /** Refute Timer */
@@ -905,6 +1005,18 @@ export interface components {
              * @enum {string}
              */
             type: "UpdateSettings";
+        };
+        /** UseAbilityIn */
+        UseAbilityIn: {
+            /** Ability Id */
+            ability_id: string;
+            /** @default {} */
+            target: components["schemas"]["AbilityTargetIn"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "UseAbility";
         };
         /** UseSecretPassageIn */
         UseSecretPassageIn: {

@@ -14,6 +14,7 @@ from functools import lru_cache
 from typing import Protocol
 
 from solar_varela.application import client_commands as cc
+from solar_varela.application.bots.abilities import AbilityPlanner, choose
 from solar_varela.application.bots.knowledge import (
     GROUPS,
     Notebook,
@@ -39,6 +40,8 @@ BotCommand = (
     | cc.ConfirmAccusationIn
     | cc.CancelAccusationIn
     | cc.EndTurnIn
+    | cc.ChooseAbilityIn
+    | cc.UseAbilityIn
 )
 
 UNREACHABLE = 10_000
@@ -89,6 +92,7 @@ class DeductionBrain:
     def __init__(self, style: Style, rng: random.Random | None = None) -> None:
         self._style = style
         self._rng = rng or random.Random()
+        self._abilities = AbilityPlanner(self._rng, targeted=style.chained_deduction)
 
     # -- entry point -------------------------------------------------------------
     def decide(self, view: PlayerView, events: Sequence[EventView]) -> BotCommand | None:
@@ -125,6 +129,11 @@ class DeductionBrain:
             )
         if solution is not None and a.can_accuse:
             return cc.OpenAccusationIn(type="OpenAccusation")
+        if a.ability_offer:
+            return choose(a.ability_offer, self._rng)
+        ability = self._abilities.plan(view, book, self._target_rooms(book, exclude=None))
+        if ability is not None:
+            return ability
         if a.can_suggest and self._rng.random() >= self._style.skip_suggestion:
             suspect, weapon = self._suggestion(view, book)
             return cc.MakeSuggestionIn(type="MakeSuggestion", suspect_id=suspect, weapon_id=weapon)

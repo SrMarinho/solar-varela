@@ -6,11 +6,12 @@ from collections.abc import Mapping
 
 from solar_varela.domain import commands as cmd
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities import armed
 from solar_varela.domain.board import BOARD, PATHFINDER, Pos, is_room, room_of
 from solar_varela.domain.catalog import DICE_FACES
 from solar_varela.domain.components import TurnFlags
 from solar_varela.domain.errors import ErrorCode
-from solar_varela.domain.state import MatchState, TurnState
+from solar_varela.domain.state import MatchState, TurnInfo, TurnState
 from solar_varela.domain.systems.base import (
     Decision,
     Handler,
@@ -21,11 +22,20 @@ from solar_varela.domain.systems.base import (
 )
 
 
+def steps(turn: TurnInfo) -> int:
+    """Squares the active player may walk: the dice plus any ability bonus."""
+    assert turn.dice is not None
+    return sum(turn.dice) + turn.bonus
+
+
 class MovementRules:
     """Read-only movement queries, shared by the system and the affordances."""
 
     @staticmethod
     def blocked_tiles(state: MatchState, mover_suspect: str) -> set[Pos]:
+        mover = state.controller_of(mover_suspect)
+        if mover is not None and armed.active(state, mover, armed.WALK_THROUGH):
+            return set()
         return {
             pos
             for suspect, pos in state.pawn_positions().items()
@@ -38,7 +48,7 @@ class MovementRules:
             return {}
         suspect = state.suspect_of(player_id)
         return PATHFINDER.reachable(
-            state.pawn_pos(suspect), sum(turn.dice), self.blocked_tiles(state, suspect)
+            state.pawn_pos(suspect), steps(turn), self.blocked_tiles(state, suspect)
         )
 
     @staticmethod
@@ -78,7 +88,7 @@ class MovementSystem(System):
         suspect = state.suspect_of(c.player_id)
         start = state.pawn_pos(suspect)
         error = PATHFINDER.validate(
-            start, c.path, sum(turn.dice), self._rules.blocked_tiles(state, suspect)
+            start, c.path, steps(turn), self._rules.blocked_tiles(state, suspect)
         )
         if error == "TOO_FAR":
             raise fail(ErrorCode.TOO_FAR, "Caminho maior que o valor dos dados.")

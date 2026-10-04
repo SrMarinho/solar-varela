@@ -28,6 +28,19 @@ const affordances = z.object({
   can_set_ready: z.boolean(),
   can_update_settings: z.boolean(),
   can_start: z.boolean(),
+  abilities: z
+    .array(
+      z.object({
+        ability_id: z.string(),
+        usable: z.boolean(),
+        reason: z.string().nullable(),
+        cost: z.number().int(),
+        ready_in: z.number().int(),
+        uses_left: z.number().int().nullable(),
+      }),
+    )
+    .optional(),
+  ability_offer: z.array(z.string()).nullable().optional(),
   reasons: z.record(z.string(), z.string()),
 })
 
@@ -44,6 +57,9 @@ const player = z.object({
   has_accused: z.boolean(),
   bot: z.enum(['facil', 'normal']).nullable().optional(),
   controlled_by_bot: z.boolean().optional(),
+  intuition: z.number().int().nullable().optional(),
+  intuition_cap: z.number().int().nullable().optional(),
+  ability_count: z.number().int().nullable().optional(),
 })
 
 const solution = z.object({ suspect_id: z.string(), weapon_id: z.string(), room_id: z.string() })
@@ -62,6 +78,7 @@ const view = z.object({
     public_failed_accusation: z.boolean(),
     last_standing_wins: z.boolean(),
     bot_on_disconnect: z.boolean().optional(),
+    mode: z.enum(['classico', 'habilidades']).optional(),
   }),
   turn_order: z.array(z.string()),
   turn: z
@@ -88,6 +105,9 @@ const view = z.object({
     ),
     envelope: solution.nullable(),
     controlled_by_bot: z.boolean().optional(),
+    armed: z
+      .array(z.object({ kind: z.string(), ability_id: z.string(), target: z.string().nullable() }))
+      .optional(),
   }),
   players: z.array(player),
   public_cards: z.array(z.string()),

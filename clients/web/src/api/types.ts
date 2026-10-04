@@ -23,6 +23,20 @@ export type CellMark = S['CellMark']
 export type ApiErrorBody = S['ErrorOut']
 export type MatchReport = S['MatchReport']
 export type PlayerReport = S['PlayerReport']
+export type AbilityInfo = S['AbilityOut']
+export type AbilityOption = S['AbilityOptionView']
+export type AbilityTarget = S['AbilityTargetIn']
+export type AbilityTargetKind =
+  | 'none'
+  | 'player'
+  | 'player_card'
+  | 'card'
+  | 'suspect'
+  | 'weapon'
+  | 'room'
+  | 'value'
+  | 'trio'
+  | 'ability'
 
 export type ClientCommand = S['CommandEnvelope']['command']
 export type CommandType = ClientCommand['type']

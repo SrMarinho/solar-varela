@@ -28,6 +28,15 @@ class ShowCardRequestView(ViewModel):
     deadline: float
 
 
+class AbilityOptionView(ViewModel):
+    ability_id: str
+    usable: bool
+    reason: str | None
+    cost: int
+    ready_in: int
+    uses_left: int | None
+
+
 class AffordancesView(ViewModel):
     can_roll: bool
     can_use_passage: str | None
@@ -46,6 +55,8 @@ class AffordancesView(ViewModel):
     can_set_ready: bool
     can_update_settings: bool
     can_start: bool
+    abilities: list[AbilityOptionView] = []
+    ability_offer: list[str] | None = None
     reasons: dict[str, str]
 
 
@@ -61,6 +72,12 @@ class SeenCardView(ViewModel):
     turn: int
 
 
+class ArmedEffectView(ViewModel):
+    kind: str
+    ability_id: str
+    target: str | None
+
+
 class MeView(ViewModel):
     player_id: str
     name: str
@@ -72,6 +89,8 @@ class MeView(ViewModel):
     seen_cards: list[SeenCardView]
     envelope: SolutionView | None
     controlled_by_bot: bool = False
+    # "Habilidades" mode: the viewer's armed effects (kind, ability).
+    armed: list[ArmedEffectView] = []
 
 
 class PublicPlayerView(ViewModel):
@@ -89,6 +108,10 @@ class PublicPlayerView(ViewModel):
     bot: Literal["facil", "normal"] | None = None
     # A bot is playing for this person while they are disconnected.
     controlled_by_bot: bool = False
+    # "Habilidades" mode (public): Intuição and how many abilities, never which.
+    intuition: int | None = None
+    intuition_cap: int | None = None
+    ability_count: int | None = None
 
 
 class TurnView(ViewModel):
@@ -123,6 +146,7 @@ class SettingsView(ViewModel):
     public_failed_accusation: bool
     last_standing_wins: bool
     bot_on_disconnect: bool = False
+    mode: str = "classico"
 
 
 class BoardView(ViewModel):

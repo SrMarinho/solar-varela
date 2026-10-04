@@ -253,6 +253,35 @@ O motor deve garantir em qualquer estado válido:
 7. Uma refutação pendente bloqueia todas as outras ações da partida.
 8. Nenhum evento enviado a um jogador contém informação privada de outro.
 
+### 3.12 Modo Habilidades (opcional)
+
+O anfitrião escolhe no lobby entre **Clássico** (as regras acima, intactas) e **Habilidades**.
+No modo Habilidades, valem todas as regras clássicas, mais:
+
+- **Intuição:** recurso com que se pagam as habilidades. Começa em 1, ganha +1 no início de cada
+  turno do jogador e tem máximo 6. É pública, como o tamanho da mão.
+- **Escolha inicial:** no começo da partida, cada detetive recebe 3 habilidades sorteadas e fica
+  com 1. As outras voltam ao baralho. Não há fase de espera: pode-se escolher a qualquer
+  momento, e quem encerra um turno sem ter escolhido recebe uma das três sorteada.
+- **Uso:** só na própria vez, fora de refutação e de acusação. Cada habilidade tem custo em
+  Intuição e recarga (em turnos do próprio jogador); algumas valem uma vez por partida.
+  Habilidades de reação são **armadas** na sua vez e disparam depois (ex.: Imunidade,
+  Segunda chance), então não há janelas de reação nem timers novos.
+- **Acusação errada:** além das regras clássicas, cada jogador ainda no caso sorteia mais uma
+  habilidade, sem escolha, entre as que ninguém tem. Máximo de 3 habilidades por jogador.
+- **Privacidade:** quais habilidades cada um tem é privado (os outros veem só a quantidade).
+  Usar uma habilidade é público (quem, qual e em quem); o que ela revela chega só a quem usou.
+- **Segunda chance:** se armada, uma acusação errada não elimina, não revela o envelope e não
+  dispara o sorteio extra; o jogador só fica sabendo que errou e pode acusar de novo depois.
+- **Autoridade:** o servidor valida custo, recarga, usos, vez e alvo de toda habilidade; toda
+  aleatoriedade fica registrada nos eventos (replay exato), como no resto do motor.
+
+O catálogo das 50 habilidades (custo, recarga, alvo, efeito) fica em
+`backend/src/solar_varela/domain/abilities/catalog.py`. Só entram no sorteio as que já têm
+efeito implementado em `effects.py`; hoje são 12: Lupa, Interrogatório, Dossiê, Teoria do
+crime, Atalho, Segundo fôlego, Passos leves, Pressão, Imunidade, Furto, Meditação e Segunda
+chance.
+
 ---
 
 ## 4. Máquinas de estado
@@ -840,4 +869,4 @@ flowchart TB
   deduções diretas, às vezes escolhe destino ao acaso (30%) ou não dá palpite (15%). Ao refutar,
   ambos preferem repetir uma carta que o palpitador já viu. Bots veem apenas a própria projeção.
 - Ranking, histórico de partidas e replays.
-- Variante "dois envelopes" ou modos alternativos.
+- Variante "dois envelopes".

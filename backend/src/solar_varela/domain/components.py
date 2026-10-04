@@ -118,3 +118,36 @@ class CardLocation(Component):
 
     def __post_init__(self) -> None:
         self.place = CardPlace(self.place)
+
+
+# -- "Habilidades" mode -----------------------------------------------------
+@dataclass(slots=True)
+class Intuition(Component):
+    """The resource abilities are paid with. ``turns`` counts the owner's own turns: the
+    clock for cooldowns and for effects that last "until your next turn"."""
+
+    points: int = 1
+    cap: int = 6
+    turns: int = 0
+
+
+@dataclass(slots=True)
+class AbilityHand(Component):
+    """Abilities held: (ability_id, ready_at_turn, uses_left), ``uses_left`` -1 = unlimited."""
+
+    slots: tuple[tuple[str, int, int], ...] = field(default_factory=tuple)
+
+
+@dataclass(slots=True)
+class AbilityOffer(Component):
+    """The three abilities drawn at the start, waiting for the player to keep one."""
+
+    options: tuple[str, ...] = field(default_factory=tuple)
+
+
+@dataclass(slots=True)
+class ArmedEffects(Component):
+    """Effects waiting to fire: (kind, ability_id, target_or_empty, expires_at_turn), where
+    ``expires_at_turn`` 0 means it stays until it fires."""
+
+    effects: tuple[tuple[str, str, str, int], ...] = field(default_factory=tuple)
