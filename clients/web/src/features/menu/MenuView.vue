@@ -245,6 +245,7 @@ async function retryConnection() {
 .menu__row {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-2);
 }
 .menu__error {
