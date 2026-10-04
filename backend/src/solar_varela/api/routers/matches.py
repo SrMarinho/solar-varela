@@ -1,4 +1,4 @@
-"""Match endpoints: create, join, commands, polling view, notebook."""
+"""Match endpoints: create, join, commands, polling view, notebook, report."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from solar_varela.api.security import bearer_scheme, bearer_token, limiter
 from solar_varela.application.client_commands import CommandEnvelope
 from solar_varela.application.notebook import NotebookData
 from solar_varela.application.projection.view import ViewUpdate
+from solar_varela.application.report.view import MatchReport
 from solar_varela.application.use_cases.matches import (
     CreateMatch,
     GetView,
@@ -20,6 +21,7 @@ from solar_varela.application.use_cases.matches import (
     SubmitCommand,
 )
 from solar_varela.application.use_cases.notebook import GetNotebook, SaveNotebook
+from solar_varela.application.use_cases.report import GetMatchReport
 from solar_varela.infrastructure.settings import get_settings
 
 router = APIRouter(prefix="/api/matches", tags=["matches"], route_class=DishkaRoute)
@@ -110,6 +112,14 @@ async def save_notebook(
     use_case: FromDishka[SaveNotebook],
 ) -> NotebookData:
     return await use_case(bearer_token(auth), match_id, body)
+
+
+@router.get("/{match_id}/report", response_model=MatchReport, responses=ERRORS)
+@limiter.limit(lambda: get_settings().rate_limit_view)
+async def get_report(
+    request: Request, match_id: MatchId, auth: Bearer, use_case: FromDishka[GetMatchReport]
+) -> MatchReport:
+    return await use_case(bearer_token(auth), match_id)
 
 
 def _out(credentials: object) -> CredentialsOut:

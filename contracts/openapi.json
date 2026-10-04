@@ -319,6 +319,24 @@
         "title": "CancelAccusationIn",
         "type": "object"
       },
+      "CardCount": {
+        "properties": {
+          "card_id": {
+            "title": "Card Id",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "count"
+        ],
+        "title": "CardCount",
+        "type": "object"
+      },
       "CatalogOut": {
         "properties": {
           "board": {
@@ -630,6 +648,36 @@
         "title": "EndTurnIn",
         "type": "object"
       },
+      "EnvelopeDiscovery": {
+        "properties": {
+          "card_id": {
+            "title": "Card Id",
+            "type": "string"
+          },
+          "first_suggested_turn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Suggested Turn"
+          },
+          "times_suggested": {
+            "title": "Times Suggested",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "first_suggested_turn",
+          "times_suggested"
+        ],
+        "title": "EnvelopeDiscovery",
+        "type": "object"
+      },
       "ErrorOut": {
         "properties": {
           "code": {
@@ -709,6 +757,34 @@
         "title": "HandOverToBotIn",
         "type": "object"
       },
+      "Highlight": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "player_id",
+          "value"
+        ],
+        "title": "Highlight",
+        "type": "object"
+      },
       "JoinMatchIn": {
         "additionalProperties": false,
         "properties": {
@@ -777,6 +853,101 @@
           "weapon_id"
         ],
         "title": "MakeSuggestionIn",
+        "type": "object"
+      },
+      "MatchReport": {
+        "properties": {
+          "envelope": {
+            "$ref": "#/components/schemas/SolutionView"
+          },
+          "envelope_discovery": {
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeDiscovery"
+            },
+            "title": "Envelope Discovery",
+            "type": "array"
+          },
+          "highlights": {
+            "items": {
+              "$ref": "#/components/schemas/Highlight"
+            },
+            "title": "Highlights",
+            "type": "array"
+          },
+          "most_suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "most_visited_room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerReport"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "public_cards": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Public Cards",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReportSummary"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEntry"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "winner_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Id"
+          }
+        },
+        "required": [
+          "winner_id",
+          "reason",
+          "envelope",
+          "summary",
+          "players",
+          "highlights",
+          "public_cards",
+          "envelope_discovery",
+          "most_suggested",
+          "most_visited_room",
+          "timeline"
+        ],
+        "title": "MatchReport",
         "type": "object"
       },
       "MeView": {
@@ -1021,6 +1192,165 @@
           "suspect_id"
         ],
         "title": "PickSuspectIn",
+        "type": "object"
+      },
+      "PlayerReport": {
+        "properties": {
+          "accusation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "certa",
+                  "errada"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accusation"
+          },
+          "avg_turn_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Turn Seconds"
+          },
+          "bot": {
+            "anyOf": [
+              {
+                "enum": [
+                  "facil",
+                  "normal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot"
+          },
+          "bot_took_over": {
+            "title": "Bot Took Over",
+            "type": "boolean"
+          },
+          "cards_received": {
+            "title": "Cards Received",
+            "type": "integer"
+          },
+          "cards_shown": {
+            "title": "Cards Shown",
+            "type": "integer"
+          },
+          "could_not_refute": {
+            "title": "Could Not Refute",
+            "type": "integer"
+          },
+          "dice_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice Avg"
+          },
+          "hand": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hand",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passages": {
+            "title": "Passages",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "squares_walked": {
+            "title": "Squares Walked",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestions": {
+            "title": "Suggestions",
+            "type": "integer"
+          },
+          "summoned": {
+            "title": "Summoned",
+            "type": "integer"
+          },
+          "suspect_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspect Id"
+          },
+          "timeouts": {
+            "title": "Timeouts",
+            "type": "integer"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          },
+          "unrefuted": {
+            "title": "Unrefuted",
+            "type": "integer"
+          },
+          "winner": {
+            "title": "Winner",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "suspect_id",
+          "bot",
+          "bot_took_over",
+          "status",
+          "winner",
+          "accusation",
+          "turns",
+          "avg_turn_seconds",
+          "suggestions",
+          "unrefuted",
+          "cards_received",
+          "cards_shown",
+          "could_not_refute",
+          "squares_walked",
+          "dice_avg",
+          "passages",
+          "summoned",
+          "timeouts",
+          "hand"
+        ],
+        "title": "PlayerReport",
         "type": "object"
       },
       "PlayerView": {
@@ -1343,6 +1673,95 @@
           "bot_id"
         ],
         "title": "RemoveBotIn",
+        "type": "object"
+      },
+      "ReportSummary": {
+        "properties": {
+          "accusations_right": {
+            "title": "Accusations Right",
+            "type": "integer"
+          },
+          "accusations_wrong": {
+            "title": "Accusations Wrong",
+            "type": "integer"
+          },
+          "auto_reveals": {
+            "title": "Auto Reveals",
+            "type": "integer"
+          },
+          "avg_turn_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Turn Seconds"
+          },
+          "duration_seconds": {
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "longest_turn_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Turn Player Id"
+          },
+          "longest_turn_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Turn Seconds"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "number"
+          },
+          "suggestions": {
+            "title": "Suggestions",
+            "type": "integer"
+          },
+          "timeouts": {
+            "title": "Timeouts",
+            "type": "integer"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          },
+          "unrefuted": {
+            "title": "Unrefuted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "duration_seconds",
+          "turns",
+          "rounds",
+          "avg_turn_seconds",
+          "longest_turn_seconds",
+          "longest_turn_player_id",
+          "suggestions",
+          "unrefuted",
+          "auto_reveals",
+          "timeouts",
+          "accusations_right",
+          "accusations_wrong"
+        ],
+        "title": "ReportSummary",
         "type": "object"
       },
       "ReturnFromAwayIn": {
@@ -1699,6 +2118,46 @@
           "start"
         ],
         "title": "SuspectOut",
+        "type": "object"
+      },
+      "TimelineEntry": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "turn",
+          "seconds",
+          "kind",
+          "player_id",
+          "text"
+        ],
+        "title": "TimelineEntry",
         "type": "object"
       },
       "TurnView": {
@@ -2344,6 +2803,94 @@
           }
         ],
         "summary": "Save Notebook",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/matches/{match_id}/report": {
+      "get": {
+        "operationId": "get_report_api_matches__match_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Report",
         "tags": [
           "matches"
         ]

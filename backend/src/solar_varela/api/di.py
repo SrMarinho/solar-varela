@@ -28,6 +28,7 @@ from solar_varela.application.use_cases.matches import (
     SubmitCommand,
 )
 from solar_varela.application.use_cases.notebook import GetNotebook, SaveNotebook
+from solar_varela.application.use_cases.report import GetMatchReport
 from solar_varela.domain.engine import GameEngine, build_engine
 from solar_varela.infrastructure.db.repositories import SqlUnitOfWork, SqlUnitOfWorkFactory
 from solar_varela.infrastructure.db.session import make_engine, make_session_factory
@@ -126,3 +127,4 @@ class RequestProvider(Provider):
     get_view = provide(GetView)
     get_notebook = provide(GetNotebook)
     save_notebook = provide(SaveNotebook)
+    get_report = provide(GetMatchReport)

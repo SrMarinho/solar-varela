@@ -132,3 +132,27 @@ class TestTakeover:
             dropped,
             lambda v: not v["me"]["controlled_by_bot"],
         )
+
+
+class TestMatchReport:
+    async def test_report_once_a_bot_match_ends(self, client: httpx.AsyncClient) -> None:
+        host = await host_with_bots(client)
+        url = f"/api/matches/{host.match_id}/report"
+        early = await client.get(url, headers=host.headers)
+        assert early.status_code == 409
+        assert early.json()["code"] == "MATCH_NOT_FINISHED"
+
+        other = await create(client)
+        stranger = await client.get(url, headers=other.headers)
+        assert stranger.status_code == 401
+
+        await host.ok({"type": "StartMatch"})
+        await host.ok({"type": "HandOverToBot"})
+        await wait_for(host, lambda v: v["phase"] == "finalizada")
+
+        response = await client.get(url, headers=host.headers)
+        assert response.status_code == 200, response.text
+        report = response.json()
+        assert len(report["players"]) == 3
+        assert report["summary"]["turns"] >= 1
+        assert all(p["hand"] for p in report["players"])

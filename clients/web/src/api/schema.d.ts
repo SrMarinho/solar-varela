@@ -107,6 +107,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/matches/{match_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_matches__match_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/matches/{match_id}/view": {
         parameters: {
             query?: never;
@@ -243,6 +260,13 @@ export interface components {
              */
             type: "CancelAccusation";
         };
+        /** CardCount */
+        CardCount: {
+            /** Card Id */
+            card_id: string;
+            /** Count */
+            count: number;
+        };
         /** CatalogOut */
         CatalogOut: {
             board: components["schemas"]["BoardOut"];
@@ -330,6 +354,15 @@ export interface components {
              */
             type: "EndTurn";
         };
+        /** EnvelopeDiscovery */
+        EnvelopeDiscovery: {
+            /** Card Id */
+            card_id: string;
+            /** First Suggested Turn */
+            first_suggested_turn: number | null;
+            /** Times Suggested */
+            times_suggested: number;
+        };
         /** ErrorOut */
         ErrorOut: {
             /** Code */
@@ -362,6 +395,17 @@ export interface components {
              */
             type: "HandOverToBot";
         };
+        /** Highlight */
+        Highlight: {
+            /** Key */
+            key: string;
+            /** Player Id */
+            player_id: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: string;
+        };
         /** JoinMatchIn */
         JoinMatchIn: {
             /** Code */
@@ -388,6 +432,27 @@ export interface components {
             type: "MakeSuggestion";
             /** Weapon Id */
             weapon_id: string;
+        };
+        /** MatchReport */
+        MatchReport: {
+            envelope: components["schemas"]["SolutionView"];
+            /** Envelope Discovery */
+            envelope_discovery: components["schemas"]["EnvelopeDiscovery"][];
+            /** Highlights */
+            highlights: components["schemas"]["Highlight"][];
+            most_suggested: components["schemas"]["CardCount"] | null;
+            most_visited_room: components["schemas"]["CardCount"] | null;
+            /** Players */
+            players: components["schemas"]["PlayerReport"][];
+            /** Public Cards */
+            public_cards: string[];
+            /** Reason */
+            reason: string;
+            summary: components["schemas"]["ReportSummary"];
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEntry"][];
+            /** Winner Id */
+            winner_id: string | null;
         };
         /** MeView */
         MeView: {
@@ -479,6 +544,51 @@ export interface components {
              * @enum {string}
              */
             type: "PickSuspect";
+        };
+        /** PlayerReport */
+        PlayerReport: {
+            /** Accusation */
+            accusation: ("certa" | "errada") | null;
+            /** Avg Turn Seconds */
+            avg_turn_seconds: number | null;
+            /** Bot */
+            bot: ("facil" | "normal") | null;
+            /** Bot Took Over */
+            bot_took_over: boolean;
+            /** Cards Received */
+            cards_received: number;
+            /** Cards Shown */
+            cards_shown: number;
+            /** Could Not Refute */
+            could_not_refute: number;
+            /** Dice Avg */
+            dice_avg: number | null;
+            /** Hand */
+            hand: string[];
+            /** Name */
+            name: string;
+            /** Passages */
+            passages: number;
+            /** Player Id */
+            player_id: string;
+            /** Squares Walked */
+            squares_walked: number;
+            /** Status */
+            status: string;
+            /** Suggestions */
+            suggestions: number;
+            /** Summoned */
+            summoned: number;
+            /** Suspect Id */
+            suspect_id: string | null;
+            /** Timeouts */
+            timeouts: number;
+            /** Turns */
+            turns: number;
+            /** Unrefuted */
+            unrefuted: number;
+            /** Winner */
+            winner: boolean;
         };
         /** PlayerView */
         PlayerView: {
@@ -582,6 +692,33 @@ export interface components {
              * @enum {string}
              */
             type: "RemoveBot";
+        };
+        /** ReportSummary */
+        ReportSummary: {
+            /** Accusations Right */
+            accusations_right: number;
+            /** Accusations Wrong */
+            accusations_wrong: number;
+            /** Auto Reveals */
+            auto_reveals: number;
+            /** Avg Turn Seconds */
+            avg_turn_seconds: number | null;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Longest Turn Player Id */
+            longest_turn_player_id: string | null;
+            /** Longest Turn Seconds */
+            longest_turn_seconds: number | null;
+            /** Rounds */
+            rounds: number;
+            /** Suggestions */
+            suggestions: number;
+            /** Timeouts */
+            timeouts: number;
+            /** Turns */
+            turns: number;
+            /** Unrefuted */
+            unrefuted: number;
         };
         /** ReturnFromAwayIn */
         ReturnFromAwayIn: {
@@ -716,6 +853,19 @@ export interface components {
             short_name: string;
             /** Start */
             start: string;
+        };
+        /** TimelineEntry */
+        TimelineEntry: {
+            /** Kind */
+            kind: string;
+            /** Player Id */
+            player_id: string | null;
+            /** Seconds */
+            seconds: number;
+            /** Text */
+            text: string;
+            /** Turn */
+            turn: number;
         };
         /** TurnView */
         TurnView: {
@@ -1115,6 +1265,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotebookData"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_report_api_matches__match_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchReport"];
                 };
             };
             /** @description Unauthorized */

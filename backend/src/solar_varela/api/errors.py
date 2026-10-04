@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
-from solar_varela.application.errors import ApplicationError, NotFound, Unauthorized
+from solar_varela.application.errors import ApplicationError
 from solar_varela.domain.errors import DomainError, ErrorCode
 
 log = structlog.get_logger()
@@ -35,8 +35,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ApplicationError)
     async def application_error(request: Request, exc: ApplicationError) -> JSONResponse:
-        status = 401 if isinstance(exc, Unauthorized) else 404 if isinstance(exc, NotFound) else 400
-        return _error(status, exc.code, exc.reason)
+        return _error(exc.status, exc.code, exc.reason)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
