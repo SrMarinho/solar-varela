@@ -6,20 +6,27 @@ import TimerRing from '@/design-system/TimerRing.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
-defineProps<{ docked?: boolean }>()
+const props = defineProps<{ docked?: boolean }>()
 
 const match = useMatchStore()
 const catalog = useCatalogStore()
 
-/** Current turn's suggestion and how the consultation went (all public information). */
+/**
+ * The latest suggestion and how the consultation went (all public information).
+ * ``live`` while it belongs to the current turn; docked, the last one stays on screen.
+ */
 const current = computed(() => {
   const view = match.view
-  if (!view?.turn) return null
+  if (!view || (!view.turn && !props.docked)) return null
   const events = match.events
   let start = -1
+  let live = view.phase === 'em_andamento'
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]!
-    if (e.type === 'TurnStarted') break
+    if (e.type === 'TurnStarted') {
+      if (!props.docked) break
+      live = false
+    }
     if (e.type === 'SuggestionMade') {
       start = i
       break
@@ -39,6 +46,7 @@ const current = computed(() => {
   const idx = order.indexOf(suggester)
   const consulted = order.slice(idx + 1).concat(order.slice(0, idx))
   return {
+    live,
     suggester,
     cards: [made.data.suspect_id, made.data.weapon_id, made.data.room_id] as string[],
     consulted,
@@ -75,11 +83,14 @@ function state(playerId: string): keyof typeof MARK {
   <section
     v-if="current"
     class="track"
-    :class="{ 'track--docked': docked }"
-    aria-live="polite" aria-label="Palpite em andamento">
+    :class="{ 'track--docked': docked, 'track--past': !current.live }"
+    aria-live="polite"
+    :aria-label="current.live ? 'Palpite em andamento' : 'Último palpite'"
+  >
     <p class="track__who">
+      <span v-if="!current.live" class="track__tag">Último palpite</span>
       <strong>{{ whom(current.suggester) === 'você' ? 'Você' : whom(current.suggester) }}</strong>
-      <span class="subtle">sugere</span>
+      <span class="subtle">{{ current.live ? 'sugere' : 'sugeriu' }}</span>
     </p>
     <ul class="track__cards" aria-label="Cartas do palpite">
       <li
@@ -128,6 +139,9 @@ function state(playerId: string): keyof typeof MARK {
         </template>
       </template>
     </p>
+  </section>
+  <section v-else-if="docked" class="track track--docked track--empty" aria-label="Palpite">
+    <p class="subtle body-sm">Nenhum palpite ainda. Eles aparecem aqui.</p>
   </section>
 </template>
 
@@ -234,9 +248,28 @@ ol {
 }
 .track--docked {
   flex: none;
+  /* Fixed slot: the notebook above never changes size as suggestions come and go. */
+  height: 148px;
+  overflow: auto;
+  align-content: flex-start;
   margin: 0 var(--space-3) var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-color: var(--border-strong);
+}
+.track--past > * {
+  opacity: 0.6;
+}
+.track--empty {
+  align-content: center;
+  justify-content: center;
+  text-align: center;
+}
+.track__tag {
+  margin-right: var(--space-1);
+  color: var(--text-subtle);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .track--docked .track__result {
   flex-basis: 100%;
