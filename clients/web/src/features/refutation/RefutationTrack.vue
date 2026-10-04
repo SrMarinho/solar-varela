@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import CardBack from '@/design-system/CardBack.vue'
-import GameCard from '@/design-system/GameCard.vue'
 import SuspectAvatar from '@/design-system/SuspectAvatar.vue'
 import TimerRing from '@/design-system/TimerRing.vue'
+import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
 const match = useMatchStore()
+const catalog = useCatalogStore()
 
 /** Current turn's suggestion and how the consultation went (all public information). */
 const current = computed(() => {
@@ -52,7 +52,15 @@ function whom(playerId: string) {
   return playerId === match.myId ? 'você' : match.playerName(playerId)
 }
 
-function state(playerId: string) {
+const MARK = { passed: '✗', shown: '✓', thinking: '…', idle: '' } as const
+const STATE_LABEL = {
+  passed: 'não pôde refutar',
+  shown: 'mostrou uma carta',
+  thinking: 'decidindo',
+  idle: 'aguardando',
+} as const
+
+function state(playerId: string): keyof typeof MARK {
   const c = current.value!
   if (c.passed.has(playerId)) return 'passed'
   if (c.refuter === playerId) return c.done ? 'shown' : 'thinking'
@@ -61,54 +69,59 @@ function state(playerId: string) {
 </script>
 
 <template>
+  <!-- One compact row: the board below must keep its room (wraps only on narrow screens). -->
   <section v-if="current" class="track" aria-live="polite" aria-label="Palpite em andamento">
-    <div class="track__suggestion">
-      <span class="label subtle">{{ match.playerName(current.suggester) }} sugere</span>
-      <div class="track__cards">
-        <GameCard v-for="card in current.cards" :key="card" :card-id="card" size="xs" />
-      </div>
-    </div>
-    <ol class="track__line">
-      <li v-for="id in current.consulted" :key="id" :class="`is-${state(id)}`">
+    <p class="track__who">
+      <strong>{{ whom(current.suggester) === 'você' ? 'Você' : whom(current.suggester) }}</strong>
+      <span class="subtle">sugere</span>
+    </p>
+    <ul class="track__cards" aria-label="Cartas do palpite">
+      <li
+        v-for="card in current.cards"
+        :key="card"
+        class="chip"
+        :class="{ 'chip--revealed': card === current.revealedCard }"
+        :title="catalog.card(card).name"
+      >
+        {{ catalog.card(card).shortName }}
+      </li>
+    </ul>
+    <ol class="track__line" aria-label="Ordem de refutação">
+      <li
+        v-for="id in current.consulted"
+        :key="id"
+        :class="`is-${state(id)}`"
+        :title="`${match.playerName(id)}: ${STATE_LABEL[state(id)]}`"
+        :aria-label="`${match.playerName(id)}: ${STATE_LABEL[state(id)]}`"
+      >
         <SuspectAvatar
           :suspect-id="match.playersById.get(id)?.suspect_id"
-          :size="30"
+          :size="26"
           :dimmed="state(id) === 'passed'"
         />
-        <span class="body-sm">{{ match.playerName(id) }}</span>
         <TimerRing
           v-if="state(id) === 'thinking' && match.view?.refutation"
+          class="track__timer"
           :deadline="match.view.refutation.deadline"
           :total="match.view.settings.refute_timer"
-          :size="26"
+          :size="30"
         />
-        <span class="mark" aria-hidden="true">
-          {{
-            state(id) === 'passed'
-              ? '✗'
-              : state(id) === 'shown'
-                ? '✓'
-                : state(id) === 'thinking'
-                  ? '…'
-                  : ''
-          }}
-        </span>
+        <span v-if="MARK[state(id)]" class="mark" aria-hidden="true">{{ MARK[state(id)] }}</span>
       </li>
     </ol>
-    <div class="track__result">
-      <p v-if="current.unrefuted" class="banner">Ninguém pôde refutar.</p>
-      <p v-else-if="current.done && current.refuter" class="body-sm">
+    <p class="track__result body-sm">
+      <span v-if="current.unrefuted" class="banner">Ninguém pôde refutar</span>
+      <template v-else-if="current.done && current.refuter">
         <template v-if="current.revealedCard && current.suggester === match.myId">
           {{ match.playerName(current.refuter) }} lhe mostrou
+          <span class="chip chip--revealed">{{ catalog.card(current.revealedCard).shortName }}</span>
         </template>
-        <template v-else
-          >{{ match.playerName(current.refuter) }} mostrou uma carta a
-          {{ whom(current.suggester) }}</template
-        >
-      </p>
-      <GameCard v-if="current.revealedCard" :card-id="current.revealedCard" size="xs" highlighted />
-      <CardBack v-else-if="current.done && current.refuter" size="xs" />
-    </div>
+        <template v-else>
+          {{ match.playerName(current.refuter) }} mostrou uma carta a
+          {{ whom(current.suggester) }}
+        </template>
+      </template>
+    </p>
   </section>
 </template>
 
@@ -117,46 +130,75 @@ function state(playerId: string) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2) var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-2);
 }
-.track__suggestion {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.track__cards {
+.track__who {
   display: flex;
   gap: var(--space-1);
-}
-.track__line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  list-style: none;
   margin: 0;
-  padding: 0;
+  font-size: 13px;
+  white-space: nowrap;
 }
-.track__line li {
+ul,
+ol {
   display: flex;
   align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.track__cards {
+  gap: var(--space-1);
+}
+.chip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--surface-1);
+}
+.chip--revealed {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.track__line {
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+}
+.track__line li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.track__timer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 .is-thinking {
-  border-color: var(--info) !important;
+  border-radius: var(--radius-full);
   animation: glow 1.2s ease-in-out infinite;
 }
-.is-shown {
-  border-color: var(--success) !important;
-}
 .mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  font-size: 10px;
   font-weight: 700;
+  line-height: 1;
 }
 .is-passed .mark {
   color: var(--danger);
@@ -164,19 +206,24 @@ function state(playerId: string) {
 .is-shown .mark {
   color: var(--success);
 }
+.is-thinking .mark {
+  color: var(--info);
+}
 .track__result {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
+  gap: var(--space-1);
+  margin: 0 0 0 auto;
+  color: var(--text-muted);
 }
 .banner {
-  padding: var(--space-2) var(--space-4);
+  padding: 2px var(--space-3);
   border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   color: var(--accent);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 15px;
 }
 @keyframes glow {
   50% {
