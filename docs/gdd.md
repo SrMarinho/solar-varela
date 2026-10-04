@@ -505,7 +505,7 @@ flowchart LR
 - **Estados da tela:** `aguardando_jogadores` (< 3), `aguardando_prontos`, `pode_iniciar` (host vê CTA ativo), `iniciando`.
 
 #### Preparação (transição)
-- Animação curta (≤ 3 s, pulável): envelope recebe três cartas viradas, as demais são distribuídas em leque, cartas públicas são reveladas no centro.
+- Animação de preparação (~9 s, pulável com toque ou Esc): o baralho é separado em três montes por tipo, cada monte é virado e embaralhado, uma carta de cada vai para o envelope (que é lacrado), o restante é juntado, embaralhado e distribuído em rodízio aos assentos; as sobras viram cartas públicas no centro e as suas cartas viram para cima em leque.
 - Com `prefers-reduced-motion`: fade direto para a partida com resumo "Você recebeu N cartas".
 
 #### Partida (tela principal)
