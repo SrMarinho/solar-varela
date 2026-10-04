@@ -794,7 +794,7 @@ export class BoardRenderer {
       return
     }
     const point = isRoomKey(key) ? this.roomCenter(key) : this.center(key, 'pawn', this.followed)
-    const scale = Math.min(1.4, this.overviewScale() * 1.8)
+    const scale = Math.min(1.4, this.overviewScale() * 1.6)
     this.moveCamera(point.x, point.y, scale, animate)
   }
 
