@@ -71,7 +71,7 @@ function whom(playerId: string) {
 
 const MARK = { passed: '✗', shown: '✓', thinking: '…', idle: '' } as const
 const STATE_LABEL = {
-  passed: 'não pôde refutar',
+  passed: 'não tem nenhuma das 3 cartas',
   shown: 'mostrou uma carta',
   thinking: 'decidindo',
   idle: 'aguardando',
@@ -347,6 +347,7 @@ ol {
   text-transform: uppercase;
 }
 .track--docked .track__cards {
+  align-self: center;
   flex-wrap: nowrap;
   gap: var(--space-2);
 }
