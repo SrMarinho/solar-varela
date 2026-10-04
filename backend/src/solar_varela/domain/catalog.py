@@ -54,14 +54,14 @@ WEAPONS: tuple[Weapon, ...] = (
 )
 
 ROOMS: tuple[Room, ...] = (
-    Room("biblioteca", "Biblioteca", "adega"),
+    Room("biblioteca", "Biblioteca"),
     Room("salao", "Salão de Baile"),
-    Room("estufa", "Estufa Tropical", "observatorio"),
-    Room("adega", "Adega", "biblioteca"),
-    Room("observatorio", "Observatório", "estufa"),
+    Room("estufa", "Estufa Tropical"),
+    Room("adega", "Adega", "observatorio"),
+    Room("observatorio", "Observatório", "adega"),
     Room("musica", "Sala de Música"),
-    Room("cozinha", "Cozinha"),
-    Room("escritorio", "Escritório do Barão"),
+    Room("cozinha", "Cozinha", "escritorio"),
+    Room("escritorio", "Escritório do Barão", "cozinha"),
     Room("galeria", "Galeria de Retratos"),
 )
 

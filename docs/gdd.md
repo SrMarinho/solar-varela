@@ -95,19 +95,21 @@ As casas iniciais (S1–S6) ficam na borda do tabuleiro, distribuídas de forma 
 | `bengala` | Bengala com castão de marfim |
 
 #### Cômodos (9)
-| ID | Nome | Passagem secreta para |
-|---|---|---|
-| `biblioteca` | Biblioteca | `adega` |
-| `salao` | Salão de Baile | — |
-| `estufa` | Estufa Tropical | `observatorio` |
-| `adega` | Adega | `biblioteca` |
-| `observatorio` | Observatório | `estufa` |
-| `musica` | Sala de Música | — |
-| `cozinha` | Cozinha | — |
-| `escritorio` | Escritório do Barão | — |
-| `galeria` | Galeria de Retratos | — |
+| ID | Nome | Posição | Portas | Passagem secreta para |
+|---|---|---|---|---|
+| `cozinha` | Cozinha | Canto NO | 1: sul | `escritorio` |
+| `salao` | Salão de Baile | Topo, centro | 4: 2 ao sul, oeste, leste | — |
+| `observatorio` | Observatório | Canto NE | 1: sul | `adega` |
+| `estufa` | Estufa Tropical | Lateral oeste | 2: norte, leste | — |
+| `musica` | Sala de Música | Lateral leste (alto) | 2: oeste, sul | — |
+| `biblioteca` | Biblioteca | Lateral leste (baixo) | 2: norte, oeste | — |
+| `adega` | Adega | Canto SO | 1: norte | `observatorio` |
+| `galeria` | Galeria de Retratos | Base, centro | 3: 2 ao norte, leste | — |
+| `escritorio` | Escritório do Barão | Canto SE | 1: norte | `cozinha` |
 
-As passagens ligam cômodos em cantos opostos do tabuleiro. São bidirecionais.
+O Saguão ocupa o centro: é feito de casas de corredor (não é cômodo, não aceita palpite) e
+só se entra nele pelas aberturas norte e sul. As passagens ligam cômodos em cantos opostos
+do tabuleiro e são bidirecionais. Cada porta fica onde a arte do cômodo tem uma abertura na parede.
 
 #### Totais
 - 6 + 6 + 9 = **21 cartas**.
@@ -829,7 +831,8 @@ flowchart TB
 
 ### 10.3 Itens em aberto
 
-- Layout exato do tabuleiro (coordenadas das casas, portas e casas iniciais).
+- ~~Layout exato do tabuleiro (coordenadas das casas, portas e casas iniciais).~~ Decidido: grade
+  23×26 em `backend/src/solar_varela/domain/board/layout.py`, seguindo a tabela de cômodos (3.1).
 - ~~Comportamento dos bots (níveis de dificuldade e estratégia de dedução).~~ Decidido: dois
   níveis. **Normal** usa a dedução encadeada do bloco (cartas vistas, quem não refutou, "tem uma
   de {A,B,C}", tamanho da mão, eliminação por grupo), anda até o cômodo ainda possível mais

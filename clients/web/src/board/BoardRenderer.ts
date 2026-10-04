@@ -26,7 +26,10 @@ const ROOM_INSET = 2
 const WALL_RATIO = 0.065
 const WALL_COLOR = 0x15171c
 const PAWN = 34
-const WEAPON = 30
+/** Weapon token: the icon sits on an ivory disc with a gold ring so it reads over any floor. */
+const WEAPON = 38
+const WEAPON_ICON = 32
+const WEAPON_DISC = 0xf3efe6
 
 export interface BoardColors {
   bg: number
@@ -57,10 +60,6 @@ export interface BoardCallbacks {
 
 const SUSPECT_ORDER = ['celeste', 'otavio', 'henrique', 'odette', 'iris', 'bento']
 const WEAPON_ORDER = ['abridor', 'arsenico', 'revolver', 'cordao', 'estatueta', 'bengala']
-const PASSAGES: [string, string][] = [
-  ['biblioteca', 'adega'],
-  ['estufa', 'observatorio'],
-]
 const SUSPECT_COLORS: Record<string, number> = {
   celeste: 0xc2415a,
   otavio: 0xe0b04a,
@@ -103,7 +102,7 @@ export class BoardRenderer {
   private weaponsLayer = new Container()
   private pawnsLayer = new Container()
   private pawnSprites = new Map<string, Sprite>()
-  private weaponSprites = new Map<string, Sprite>()
+  private weaponSprites = new Map<string, Container>()
   private roomFrames = new Map<string, Graphics>()
   private textures = new Map<string, Texture>()
   private snapshot: BoardSnapshot | null = null
@@ -279,14 +278,14 @@ export class BoardRenderer {
     for (const child of this.roomsLayer.removeChildren()) child.destroy({ children: true })
     this.drawHall()
     for (const room of Object.keys(this.board.rooms)) this.drawRoom(room)
-    this.drawPassages()
   }
 
   /** Corridor squares plus every square under rooms and hall (shows through the art). */
   private floorSquares(): [number, number][] {
     const squares: [number, number][] = [...this.board.tiles]
     for (const r of [...Object.values(this.board.rooms), this.board.hall])
-      for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) squares.push([x, y])
+      for (let x = r.x; x < r.x + r.w; x++)
+        for (let y = r.y; y < r.y + r.h; y++) squares.push([x, y])
     return squares
   }
 
@@ -364,8 +363,8 @@ export class BoardRenderer {
 
   /**
    * Room art (trimmed, transparent outside its walls) stretched over the room rect.
-   * A wall-coloured underlay closes the art's own openings; the real doors (from the
-   * board layout) are then cut into the wall showing the floor tile.
+   * The layout puts each door where the art leaves an opening, so the floor tile of a
+   * door goes behind the art and only shows through that opening.
    */
   private drawRoom(room: string) {
     const rect = this.roomRect(room)
@@ -388,6 +387,9 @@ export class BoardRenderer {
         .fill({ color: WALL_COLOR }),
     )
 
+    const doors = this.drawDoorOpenings(room, rect, art, { x: wallX, y: wallY })
+    container.addChild(doors.floor)
+
     const texture = this.textures.get(`room:${room}`)
     if (texture) {
       const sprite = new Sprite(texture)
@@ -400,7 +402,7 @@ export class BoardRenderer {
       )
     }
 
-    this.drawDoorOpenings(room, rect, art, { x: wallX, y: wallY }, container)
+    container.addChild(doors.thresholds)
 
     const frame = new Graphics()
     container.addChild(frame)
@@ -416,14 +418,9 @@ export class BoardRenderer {
   }
 
   /** Floor-tiled gap through the wall plus a gold threshold for each door of the room. */
-  private drawDoorOpenings(
-    room: string,
-    rect: Rect,
-    art: Rect,
-    wall: { x: number; y: number },
-    container: Container,
-  ) {
-    const floor = this.textures.get('corridor')
+  private drawDoorOpenings(room: string, rect: Rect, art: Rect, wall: { x: number; y: number }) {
+    const texture = this.textures.get('corridor')
+    const floor = new Container()
     const thresholds = new Graphics()
     const pad = 6
     const r = this.board.rooms[room]!
@@ -454,13 +451,13 @@ export class BoardRenderer {
         const edge = top ? rect.y : rect.y + rect.h
         line = [x, edge, x + gap.w, edge]
       }
-      if (floor) {
-        const tile = new Sprite(floor)
+      if (texture) {
+        const tile = new Sprite(texture)
         tile.position.set(gap.x, gap.y)
         tile.setSize(gap.w, gap.h)
-        container.addChild(tile)
+        floor.addChild(tile)
       } else {
-        container.addChild(
+        floor.addChild(
           new Graphics().rect(gap.x, gap.y, gap.w, gap.h).fill({ color: this.colors.corridor }),
         )
       }
@@ -469,7 +466,7 @@ export class BoardRenderer {
         .lineTo(line[2], line[3])
         .stroke({ color: this.colors.accent, width: 3, alpha: 0.95 })
     }
-    container.addChild(thresholds)
+    return { floor, thresholds }
   }
 
   /** Room name on a dark art-deco plaque inside the room. */
@@ -487,26 +484,6 @@ export class BoardRenderer {
     )
     plaque.position.set(x, y)
     return plaque
-  }
-
-  private drawPassages() {
-    const g = new Graphics()
-    for (const [a, b] of PASSAGES) {
-      const ra = this.roomRect(a)
-      const rb = this.roomRect(b)
-      const left = ra.x < this.worldWidth / 2
-      const x = left ? ra.x + 22 : ra.x + ra.w - 22
-      const y1 = ra.y + ra.h - 10
-      const y2 = rb.y + 10
-      for (let y = y1; y < y2; y += 10) g.moveTo(x, y).lineTo(x, Math.min(y + 5, y2))
-      g.stroke({ color: this.colors.accent, width: 2, alpha: 0.9 })
-      for (const [cx, cy] of [
-        [x, y1],
-        [x, y2],
-      ] as const)
-        g.circle(cx, cy, 6).fill({ color: this.colors.accent })
-    }
-    this.roomsLayer.addChild(g)
   }
 
   // -- dynamic ---------------------------------------------------------------
@@ -645,11 +622,7 @@ export class BoardRenderer {
     for (const [weapon, key] of Object.entries(s.weapons)) {
       let sprite = this.weaponSprites.get(weapon)
       if (!sprite) {
-        sprite = new Sprite(this.textures.get(`weapon:${weapon}`))
-        sprite.anchor.set(0.5)
-        const tex = sprite.texture
-        const scale = WEAPON / Math.max(tex.width, tex.height, 1)
-        sprite.scale.set(scale)
+        sprite = this.weaponToken(weapon)
         const { x, y } = this.center(key, 'weapon', weapon)
         sprite.position.set(x, y)
         this.weaponSprites.set(weapon, sprite)
@@ -659,11 +632,42 @@ export class BoardRenderer {
     }
   }
 
+  private weaponToken(weapon: string): Container {
+    const token = new Container()
+    const r = WEAPON / 2
+    token.addChild(
+      new Graphics().circle(0, 3, r).fill({ color: 0x000000, alpha: 0.45 }),
+      new Graphics()
+        .circle(0, 0, r)
+        .fill({ color: WEAPON_DISC })
+        .stroke({ color: this.colors.accent, width: 2.5 }),
+    )
+    const icon = new Sprite(this.textures.get(`weapon:${weapon}`))
+    icon.anchor.set(0.5)
+    icon.scale.set(WEAPON_ICON / Math.max(icon.texture.width, icon.texture.height, 1))
+    token.addChild(icon)
+    return token
+  }
+
+  /** A gold ring that swells and fades around a weapon that just landed in a room. */
+  private pulse(token: Container) {
+    if (this.reducedMotion) return
+    const ring = new Graphics()
+      .circle(0, 0, WEAPON / 2)
+      .stroke({ color: this.colors.accent, width: 3 })
+    token.addChildAt(ring, 0)
+    const timeline = gsap
+      .timeline({ repeat: 2, onComplete: () => ring.destroy() })
+      .fromTo(ring.scale, { x: 1, y: 1 }, { x: 1.8, y: 1.8, duration: 0.8, ease: 'power2.out' })
+      .fromTo(ring, { alpha: 1 }, { alpha: 0, duration: 0.8, ease: 'power2.out' }, '<')
+    this.track(timeline)
+  }
+
   private isBusy(id: string) {
     return this.animating.has(id) || !!this.snapshot?.pending.has(id)
   }
 
-  private settle(sprite: Sprite, to: { x: number; y: number }) {
+  private settle(sprite: Container, to: { x: number; y: number }) {
     if (Math.abs(sprite.x - to.x) < 0.5 && Math.abs(sprite.y - to.y) < 0.5) return
     if (this.reducedMotion) {
       sprite.position.set(to.x, to.y)
@@ -709,6 +713,7 @@ export class BoardRenderer {
     this.track(timeline)
     await timeline.then()
     this.animating.delete(key)
+    if (kind === 'weapon') this.pulse(sprite)
   }
 
   skip() {
@@ -794,7 +799,7 @@ export class BoardRenderer {
       return
     }
     const point = isRoomKey(key) ? this.roomCenter(key) : this.center(key, 'pawn', this.followed)
-    const scale = Math.min(1.4, this.overviewScale() * 1.6)
+    const scale = Math.min(1.2, this.overviewScale() * 1.3)
     this.moveCamera(point.x, point.y, scale, animate)
   }
 

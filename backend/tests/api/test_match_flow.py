@@ -86,7 +86,7 @@ class TestAuthAndValidation:
         assert response.status_code == 200
         data = response.json()
         assert len(data["suspects"]) == 6
-        assert data["board"]["width"] == 24
+        assert data["board"]["width"] == 23
 
     async def test_missing_and_wrong_token(self, client: httpx.AsyncClient) -> None:
         host = await create(client)

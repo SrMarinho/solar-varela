@@ -71,23 +71,23 @@ class TestMovement:
 
     def test_entering_room_ends_move_and_allows_suggestion(self) -> None:
         game = started()
-        game.place_pawn(game.active, tile(3, 7))
+        game.place_pawn(game.active, tile(3, 8))
         roll(game, (3, 3))
-        game.run(c.MoveTo, game.active, path=(tile(3, 6), room_pos("biblioteca")))
+        game.run(c.MoveTo, game.active, path=(tile(3, 7), room_pos("cozinha")))
         assert game.state.turn is not None
         assert game.state.turn.state is TurnState.NO_COMODO
         assert game.engine.affordances(game.state, game.active).can_suggest
 
     def test_room_must_be_last_step(self) -> None:
         game = started()
-        game.place_pawn(game.active, tile(3, 7))
+        game.place_pawn(game.active, tile(3, 8))
         roll(game, (3, 3))
         expect_error(
             ErrorCode.INVALID_PATH,
             game.run,
             c.MoveTo,
             game.active,
-            path=(tile(3, 6), room_pos("biblioteca"), tile(7, 3)),
+            path=(tile(3, 7), room_pos("cozinha"), tile(8, 3)),
         )
 
     def test_cannot_reenter_starting_room(self) -> None:
@@ -102,7 +102,7 @@ class TestMovement:
             game.run,
             c.MoveTo,
             game.active,
-            path=(tile(3, 6), room_pos("biblioteca")),
+            path=(tile(20, 13), room_pos("biblioteca")),
         )
 
     def test_reachable_paths_are_valid(self) -> None:
@@ -117,11 +117,11 @@ class TestMovement:
 
     def test_secret_passage(self) -> None:
         game = started()
-        game.place_in_room(game.active, "biblioteca")
+        game.place_in_room(game.active, "cozinha")
         affordances = game.engine.affordances(game.state, game.active)
-        assert affordances.can_use_passage == "adega"
+        assert affordances.can_use_passage == "escritorio"
         game.run(c.UseSecretPassage, game.active)
-        assert game.state.pawn_pos(game.state.suspect_of(game.active)) == room_pos("adega")
+        assert game.state.pawn_pos(game.state.suspect_of(game.active)) == room_pos("escritorio")
 
     def test_no_passage(self) -> None:
         game = started()

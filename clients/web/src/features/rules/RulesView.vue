@@ -9,7 +9,7 @@ const router = useRouter()
 const steps = [
   {
     title: '1. Mover',
-    text: 'Na sua vez, role 2 dados e ande até esse número de casas, sem diagonais e sem passar pela mesma casa duas vezes. Peões bloqueiam corredores. Em cômodos com passagem secreta (Biblioteca ↔ Adega, Estufa ↔ Observatório) você pode usá-la no lugar dos dados.',
+    text: 'Na sua vez, role 2 dados e ande até esse número de casas, sem diagonais e sem passar pela mesma casa duas vezes. Peões bloqueiam corredores. Em cômodos com passagem secreta (Cozinha ↔ Escritório do Barão, Observatório ↔ Adega) você pode usá-la no lugar dos dados.',
   },
   {
     title: '2. Entrar em cômodo',

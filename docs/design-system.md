@@ -144,11 +144,13 @@ Abridor de cartas de prata, frasco de arsênico, revólver de bolso, cordão de 
 Estilo: ilustração de objeto isolado em vista ¾, sombreamento simples em 2–3 tons, sobre fundo neutro. Acompanha um ícone de linha para uso em tamanhos pequenos.
 
 ## Cômodos do tabuleiro
-Biblioteca, Salão de Baile, Estufa Tropical, Adega, Observatório, Sala de Música, Cozinha, Escritório do Barão e Galeria de Retratos. O Saguão central guarda o envelope do crime.
+Biblioteca, Salão de Baile, Estufa Tropical, Adega, Observatório, Sala de Música, Cozinha, Escritório do Barão e Galeria de Retratos. O Saguão central guarda o envelope do crime; suas casas são de corredor e ele só abre ao norte e ao sul.
 - Visão de cima, plana (top-down), com plantas baixas estilizadas e móveis simplificados em formas geométricas.
 - Cada cômodo tem um matiz próprio aplicado com baixa saturação sobre `--surface-1`, e um ícone identificador.
 - Corredores como grade de casas com bordas finas; casas alcançáveis recebem o glow de destaque.
-- Passagens secretas: ícone de porta com seta e linha tracejada dourada ligando os cômodos.
+- Passagens secretas: triângulo dourado no canto do cômodo, já desenhado na arte.
+- Portas: o piso da porta fica atrás da arte e aparece pela abertura da parede, com soleira dourada.
+- Armas: token em disco marfim com anel dourado; ao chegar num cômodo por palpite, o anel pulsa.
 - Cômodo ocupado pelo jogador ativo ganha leve aumento de luminosidade e borda em `--accent`.
 
 ## Componentes
