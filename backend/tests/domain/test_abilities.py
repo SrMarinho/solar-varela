@@ -221,11 +221,22 @@ class TestMovement:
         game = match()
         player, other = game.active, others(game)[0]
         give(game, player, "passos_leves")
-        game.place_pawn(player, tile(8, 3))
-        game.place_pawn(other, tile(8, 4))
+        game.place_pawn(player, tile(8, 5))
+        game.place_pawn(other, tile(8, 6))
         use(game, player, "passos_leves")
         roll(game, (1, 1))
-        game.run(c.MoveTo, player, path=(tile(8, 4), tile(8, 5)))
+        game.run(c.MoveTo, player, path=(tile(8, 6), tile(8, 7)))
+
+    def test_passos_leves_cannot_stop_on_a_pawn(self) -> None:
+        game = match()
+        player, other = game.active, others(game)[0]
+        give(game, player, "passos_leves")
+        game.place_pawn(player, tile(8, 5))
+        game.place_pawn(other, tile(8, 6))
+        use(game, player, "passos_leves")
+        roll(game, (1, 0))
+        assert tile(8, 6) not in game.engine.affordances(game.state, player).reachable
+        expect_error(ErrorCode.BLOCKED, game.run, c.MoveTo, player, path=(tile(8, 6),))
 
 
 class TestSuggestion:

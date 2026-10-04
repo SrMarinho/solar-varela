@@ -13,8 +13,9 @@ where the art leaves an opening in the wall (the middle of a side):
     Adega    | Galeria        | Escritório
 The east column stacks four rooms, which sets the height: one corridor row under the
 Observatório and over the Escritório, two between Música and Biblioteca so their facing
-doors stay apart.
-Everything outside a room rectangle is corridor.
+doors stay apart. The west and middle columns keep their tighter spacing on rows 3-28
+(``MAIN_ROWS``), so the east column sticks out of the board above and below them.
+Everything else outside a room rectangle is corridor.
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ Pos = str
 WIDTH = 25
 HEIGHT = 32
 
+# Rows of the main body of the manor; only the east column (x >= EAST_X) goes beyond.
+MAIN_ROWS = range(3, 29)
+EAST_X = 18
+
 
 @dataclass(frozen=True, slots=True)
 class Rect:
@@ -42,14 +47,14 @@ class Rect:
 
 
 ROOM_RECTS: dict[str, Rect] = {
-    "cozinha": Rect(0, 0, 7, 7),
-    "salao": Rect(9, 0, 7, 7),
+    "cozinha": Rect(0, 3, 7, 7),
+    "salao": Rect(9, 3, 7, 7),
     "observatorio": Rect(18, 0, 7, 7),
     "musica": Rect(18, 8, 7, 7),
     "estufa": Rect(0, 12, 7, 7),
     "biblioteca": Rect(18, 17, 7, 7),
-    "adega": Rect(0, 25, 7, 7),
-    "galeria": Rect(9, 25, 7, 7),
+    "adega": Rect(0, 22, 7, 7),
+    "galeria": Rect(9, 22, 7, 7),
     "escritorio": Rect(18, 25, 7, 7),
 }
 
@@ -61,11 +66,11 @@ HALL_DOORS: tuple[tuple[int, int], ...] = ((12, 11), (12, 19))
 
 # Corridor tile -> room it opens into.
 DOORS: tuple[tuple[str, int, int], ...] = (
-    ("cozinha", 3, 7),
-    ("salao", 11, 7),
-    ("salao", 13, 7),
-    ("salao", 8, 3),
-    ("salao", 16, 3),
+    ("cozinha", 3, 10),
+    ("salao", 11, 10),
+    ("salao", 13, 10),
+    ("salao", 8, 6),
+    ("salao", 16, 6),
     ("observatorio", 21, 7),
     ("estufa", 3, 11),
     ("estufa", 7, 15),
@@ -73,20 +78,20 @@ DOORS: tuple[tuple[str, int, int], ...] = (
     ("musica", 21, 15),
     ("biblioteca", 21, 16),
     ("biblioteca", 17, 20),
-    ("adega", 3, 24),
-    ("galeria", 11, 24),
-    ("galeria", 13, 24),
-    ("galeria", 16, 28),
+    ("adega", 3, 21),
+    ("galeria", 11, 21),
+    ("galeria", 13, 21),
+    ("galeria", 16, 25),
     ("escritorio", 21, 24),
 )
 
 START_TILES: dict[str, tuple[int, int]] = {
-    "S1": (8, 0),
-    "S2": (16, 0),
+    "S1": (8, 3),
+    "S2": (16, 3),
     "S3": (24, 7),
-    "S4": (16, 31),
-    "S5": (8, 31),
-    "S6": (0, 21),
+    "S4": (16, 28),
+    "S5": (8, 28),
+    "S6": (0, 20),
 }
 
 
@@ -120,7 +125,8 @@ class Board:
             tile(x, y)
             for x in range(WIDTH)
             for y in range(HEIGHT)
-            if not any(rect.contains(x, y) for rect in ROOM_RECTS.values())
+            if (x >= EAST_X or y in MAIN_ROWS)
+            and not any(rect.contains(x, y) for rect in ROOM_RECTS.values())
         )
 
     @cached_property

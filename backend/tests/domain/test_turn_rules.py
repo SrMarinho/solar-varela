@@ -71,16 +71,16 @@ class TestMovement:
 
     def test_entering_room_ends_move_and_allows_suggestion(self) -> None:
         game = started()
-        game.place_pawn(game.active, tile(3, 8))
+        game.place_pawn(game.active, tile(3, 11))
         roll(game, (3, 3))
-        game.run(c.MoveTo, game.active, path=(tile(3, 7), room_pos("cozinha")))
+        game.run(c.MoveTo, game.active, path=(tile(3, 10), room_pos("cozinha")))
         assert game.state.turn is not None
         assert game.state.turn.state is TurnState.NO_COMODO
         assert game.engine.affordances(game.state, game.active).can_suggest
 
     def test_room_must_be_last_step(self) -> None:
         game = started()
-        game.place_pawn(game.active, tile(3, 8))
+        game.place_pawn(game.active, tile(3, 11))
         roll(game, (3, 3))
         expect_error(
             ErrorCode.INVALID_PATH,
@@ -137,7 +137,7 @@ class TestMovement:
 class TestSuggestion:
     def setup_in_room(self, room: str = "salao") -> Game:
         game = started()
-        game.place_pawn(game.active, tile(11, 7))
+        game.place_pawn(game.active, tile(11, 10))
         roll(game, (1, 1))
         game.run(c.MoveTo, game.active, path=(room_pos(room),))
         return game
@@ -219,7 +219,7 @@ class TestRefutation:
         for card in cited:
             if card in game.state.hand(second):
                 game.give_card(order[3], card)
-        game.place_pawn(suggester, tile(11, 7))
+        game.place_pawn(suggester, tile(11, 10))
         roll(game, (1, 1))
         game.run(c.MoveTo, suggester, path=(room_pos("salao"),))
         events = game.run(c.MakeSuggestion, suggester, suspect_id="bento", weapon_id="cordao")

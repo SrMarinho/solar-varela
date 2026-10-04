@@ -32,24 +32,32 @@ class MovementRules:
     """Read-only movement queries, shared by the system and the affordances."""
 
     @staticmethod
-    def blocked_tiles(state: MatchState, mover_suspect: str) -> set[Pos]:
-        mover = state.controller_of(mover_suspect)
-        if mover is not None and armed.active(state, mover, armed.WALK_THROUGH):
-            return set()
+    def occupied_tiles(state: MatchState, mover_suspect: str) -> set[Pos]:
+        """Corridor tiles holding another pawn: nobody may stop on them."""
         return {
             pos
             for suspect, pos in state.pawn_positions().items()
             if suspect != mover_suspect and not is_room(pos)
         }
 
+    @classmethod
+    def blocked_tiles(cls, state: MatchState, mover_suspect: str) -> set[Pos]:
+        """Tiles the path cannot cross (Passos leves walks through pawns)."""
+        mover = state.controller_of(mover_suspect)
+        if mover is not None and armed.active(state, mover, armed.WALK_THROUGH):
+            return set()
+        return cls.occupied_tiles(state, mover_suspect)
+
     def reachable(self, state: MatchState, player_id: str) -> dict[Pos, tuple[Pos, ...]]:
         turn = state.turn
         if turn is None or turn.dice is None:
             return {}
         suspect = state.suspect_of(player_id)
-        return PATHFINDER.reachable(
+        paths = PATHFINDER.reachable(
             state.pawn_pos(suspect), steps(turn), self.blocked_tiles(state, suspect)
         )
+        occupied = self.occupied_tiles(state, suspect)
+        return {pos: path for pos, path in paths.items() if pos not in occupied}
 
     @staticmethod
     def passage_target(state: MatchState, player_id: str) -> str | None:
@@ -96,6 +104,8 @@ class MovementSystem(System):
             raise fail(ErrorCode.BLOCKED, "Caminho bloqueado por outro peão.")
         if error is not None:
             raise fail(ErrorCode.INVALID_PATH, "Caminho inválido.")
+        if c.path[-1] in self._rules.occupied_tiles(state, suspect):
+            raise fail(ErrorCode.BLOCKED, "Já há um peão nessa casa.")
         d.emit(ev.PawnMoved(suspect_id=suspect, path=tuple(c.path), to=c.path[-1]))
 
     def _passage(self, d: Decision, c: cmd.UseSecretPassage) -> None:
