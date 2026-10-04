@@ -244,18 +244,19 @@ const focusedLabel = computed(() => {
     <p class="sr-only" aria-live="polite">{{ focusedLabel }}</p>
 
     <div class="board__tools" role="toolbar" aria-label="Controles do tabuleiro">
-      <button aria-label="Aproximar" @click="renderer?.zoom(0.25)">
-        <SvIcon name="zoom-in" />
+      <button aria-label="Aproximar" title="Aproximar" @click="renderer?.zoom(0.25)">
+        <SvIcon name="zoom-in" :size="16" />
       </button>
-      <button aria-label="Afastar" @click="renderer?.zoom(-0.2)"><SvIcon name="zoom-out" /></button>
+      <button aria-label="Afastar" title="Afastar" @click="renderer?.zoom(-0.2)">
+        <SvIcon name="zoom-out" :size="16" />
+      </button>
       <button
         class="camera-toggle"
         :aria-label="cameraMode === 'follow' ? 'Ver tabuleiro todo' : 'Aproximar do peão da vez'"
         :title="cameraMode === 'follow' ? 'Ver tabuleiro todo' : 'Aproximar do peão da vez'"
         @click="toggleCamera"
       >
-        <SvIcon :name="cameraMode === 'follow' ? 'recenter' : 'move'" />
-        <span>{{ cameraMode === 'follow' ? 'Tabuleiro' : 'Peão' }}</span>
+        <SvIcon :name="cameraMode === 'follow' ? 'recenter' : 'move'" :size="16" />
       </button>
     </div>
 
@@ -292,36 +293,42 @@ const focusedLabel = computed(() => {
 .board__canvas:focus-visible {
   outline-offset: -3px;
 }
+/* Small floating pill: it must not cover the board. */
 .board__tools {
   position: absolute;
-  right: var(--space-3);
-  bottom: var(--space-3);
+  right: var(--space-2);
+  bottom: var(--space-2);
   display: flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--surface-2) 90%, transparent);
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
+  opacity: 0.85;
+  transition: opacity var(--dur-fast);
+}
+.board__tools:hover,
+.board__tools:focus-within {
+  opacity: 1;
 }
 .board__tools button {
   display: grid;
   place-items: center;
-  width: var(--touch);
-  height: var(--touch);
+  width: 28px;
+  height: 28px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
 }
-.board__tools .camera-toggle {
-  width: auto;
-  gap: var(--space-1);
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--space-3);
-  font-size: 13px;
-  font-weight: 600;
+/* Fingers need bigger targets. */
+@media (pointer: coarse) {
+  .board__tools button {
+    width: 40px;
+    height: 40px;
+  }
 }
 .board__tools button:hover {
   background: var(--surface-3);
