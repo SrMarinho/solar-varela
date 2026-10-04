@@ -448,7 +448,6 @@ async function leave() {
   .lobby__left {
     min-height: 0;
     overflow: auto;
-    scrollbar-width: thin;
   }
   .lobby__right {
     min-height: 0;
