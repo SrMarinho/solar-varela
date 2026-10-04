@@ -36,6 +36,7 @@ const sheet = ref<'notebook' | 'log' | 'players' | null>(null)
 const tablet = ref<'notebook' | 'log'>('notebook')
 const resultOpen = ref(false)
 const reportOpen = ref(false)
+const handOpen = ref(false)
 const finished = computed(() => match.view?.phase === 'finalizada')
 
 function openReport() {
@@ -121,9 +122,15 @@ async function openAccusation() {
         <RefutationTrack v-if="isMobile" />
         <div class="board-wrap">
           <GameBoard @move="move" />
+          <HandPanel v-model:open="handOpen" />
         </div>
-        <ActionBar class="panel action-bar" @suggest="suggesting = true" @accuse="openAccusation" />
-        <HandPanel class="panel" />
+        <ActionBar
+          class="panel action-bar"
+          :hand-open="handOpen"
+          @hand="handOpen = !handOpen"
+          @suggest="suggesting = true"
+          @accuse="openAccusation"
+        />
       </main>
 
       <!-- Side columns have a fixed height: docking the suggestion track there keeps the
@@ -243,8 +250,11 @@ async function openAccusation() {
   gap: var(--space-2);
 }
 .board-wrap {
+  position: relative;
   flex: 1;
   min-height: 320px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 .action-bar {
   flex: none;

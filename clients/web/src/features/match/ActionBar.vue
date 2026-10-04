@@ -3,11 +3,13 @@ import { computed } from 'vue'
 
 import BaseButton from '@/design-system/BaseButton.vue'
 import DicePair from '@/design-system/DicePair.vue'
+import SvIcon from '@/design-system/SvIcon.vue'
 import { useAnimationStore } from '@/stores/animation'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
-defineEmits<{ suggest: []; accuse: [] }>()
+defineProps<{ handOpen: boolean }>()
+defineEmits<{ suggest: []; accuse: []; hand: [] }>()
 
 const match = useMatchStore()
 const catalog = useCatalogStore()
@@ -123,17 +125,78 @@ const noMoves = computed(
     >
       Deixar bot jogar
     </BaseButton>
+    <!-- Pinned to the corner so it never moves as the turn's buttons come and go. -->
+    <button
+      class="hand-toggle"
+      :class="{ 'is-open': handOpen }"
+      :aria-expanded="handOpen"
+      aria-controls="hand"
+      :aria-label="`Sua mão · ${match.me?.hand.length ?? 0} cartas`"
+      :title="handOpen ? 'Guardar cartas' : 'Ver suas cartas'"
+      @click="$emit('hand')"
+    >
+      <SvIcon name="show-card" :size="18" />
+      <span>Cartas</span>
+      <span class="count">{{ match.me?.hand.length ?? 0 }}</span>
+    </button>
   </div>
 </template>
 
 <style scoped>
 .actions {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-4);
+  /* Room for the pinned hand toggle. */
+  padding-right: 128px;
+}
+.hand-toggle {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast);
+}
+.count {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3, var(--border-strong));
+  font-size: 11px;
+}
+.hand-toggle:hover {
+  border-color: var(--accent);
+}
+.hand-toggle.is-open {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  color: var(--accent);
+}
+@media (pointer: coarse) {
+  .hand-toggle {
+    height: 44px;
+  }
 }
 .waiting {
   flex: 1 1 180px;

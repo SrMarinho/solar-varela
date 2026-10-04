@@ -77,7 +77,7 @@ test('three players play a turn, keep hands private and one accuses wrongly', as
 
   for (const page of pages) {
     await skipSetup(page)
-    await expect(page.getByRole('heading', { name: /Sua mão · 6 cartas/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Sua mão · 6 cartas/ })).toBeVisible()
   }
 
   // Hands are private and disjoint.

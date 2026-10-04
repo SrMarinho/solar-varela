@@ -1,170 +1,171 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onKeyStroke, useBreakpoints } from '@vueuse/core'
+import { computed } from 'vue'
 
-import EmptyState from '@/design-system/EmptyState.vue'
 import GameCard from '@/design-system/GameCard.vue'
-import SvIcon from '@/design-system/SvIcon.vue'
-import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
+/**
+ * The hand floats over the bottom of the board, fanned like cards held by the player.
+ * It has no panel of its own: the toggle lives next to the dice in the action bar.
+ */
+const open = defineModel<boolean>('open', { default: false })
+
 const match = useMatchStore()
-const catalog = useCatalogStore()
-/** Starts collapsed so the board gets the space; the header toggles it. */
-const open = ref(false)
+const narrow = useBreakpoints({ tablet: 768 }).smaller('tablet')
 const hand = computed(() => match.me?.hand ?? [])
 const publicCards = computed(() => match.view?.public_cards ?? [])
 const mustShow = computed(() => new Set(match.affordances?.must_show_card?.options ?? []))
 const locked = computed(() => match.turn?.state === 'aguardando_refutacao' && match.isMyTurn)
 
+onKeyStroke('Escape', () => (open.value = false))
+
 function tilt(index: number, total: number) {
-  const mid = (total - 1) / 2
-  return { '--r': `${(index - mid) * 4}deg`, '--y': `${Math.abs(index - mid) * 6}px` }
+  const offset = index - (total - 1) / 2
+  return {
+    '--r': `${offset * 6}deg`,
+    '--y': `${offset * offset * 5}px`,
+    '--i': index,
+  }
 }
 </script>
 
 <template>
-  <section class="hand" aria-labelledby="hand-title">
-    <button
-      class="hand__header"
-      :aria-expanded="open"
-      aria-controls="hand-body"
-      @click="open = !open"
-    >
-      <h2 id="hand-title" class="label muted">Sua mão · {{ hand.length }} cartas</h2>
-      <p v-if="open" class="body-sm subtle">Só você pode ver</p>
-      <ul v-else class="chips" aria-label="Suas cartas">
-        <li v-for="card in hand" :key="card" :class="`chip chip--${catalog.card(card).kind}`">
-          {{ catalog.card(card).shortName }}
-        </li>
-      </ul>
-      <SvIcon class="chevron" :name="open ? 'panel-collapse' : 'panel-expand'" :size="18" />
-    </button>
-    <div v-show="open" id="hand-body" class="hand__body">
-      <ul v-if="hand.length" class="fan" data-testid="hand" :class="{ 'is-locked': locked }">
+  <Transition name="hand">
+    <section v-show="open" id="hand" class="hand" aria-label="Sua mão">
+      <ul
+        v-if="hand.length"
+        class="fan"
+        data-testid="hand"
+        :class="{ 'is-locked': locked, 'is-narrow': narrow }"
+      >
         <li v-for="(card, i) in hand" :key="card" :style="tilt(i, hand.length)">
           <GameCard
             :card-id="card"
-            size="sm"
+            :size="narrow ? 'sm' : 'md'"
             :highlighted="mustShow.has(card)"
             :disabled="mustShow.size > 0 && !mustShow.has(card)"
           />
         </li>
       </ul>
-      <EmptyState v-else image="no-cards" text="Você não tem cartas." />
+      <p v-else class="empty body-sm">Você não tem cartas.</p>
 
-      <div v-if="publicCards.length" class="public">
-        <h3 class="label subtle">Cartas na mesa</h3>
+      <div v-if="publicCards.length" class="table">
+        <span class="label">Na mesa</span>
         <ul>
           <li v-for="card in publicCards" :key="card"><GameCard :card-id="card" size="xs" /></li>
         </ul>
       </div>
-    </div>
-  </section>
+    </section>
+  </Transition>
 </template>
 
 <style scoped>
+/* Clicks pass through the empty space so the board stays usable around the cards. */
 .hand {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-4) 0;
-  min-width: 0;
-}
-.hand {
-  padding-bottom: var(--space-2);
-}
-.hand__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.hand__header:hover .label {
-  color: var(--text);
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.chip {
-  padding: 2px var(--space-2);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--chip, var(--border-strong));
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.chip--suspect {
-  --chip: var(--accuse);
-}
-.chip--weapon {
-  --chip: var(--text-muted);
-}
-.chip--room {
-  --chip: var(--info);
-}
-.chevron {
-  margin-left: auto;
-  color: var(--text-muted);
-}
-.hand__body {
-  display: flex;
+  justify-content: center;
   align-items: flex-end;
-  gap: var(--space-5);
-  min-width: 0;
+  pointer-events: none;
 }
 .fan {
   list-style: none;
   margin: 0;
-  padding: var(--space-6) 0 0;
+  padding: 0;
   display: flex;
   justify-content: center;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
+  /* The bottom of the cards sinks below the edge, as if held from below. */
+  transform: translateY(8%);
 }
 .fan li {
-  margin: 0 -10px;
-  transform: rotate(var(--r)) translateY(var(--y));
-  transform-origin: 50% 120%;
+  margin: 0 -14px;
+  pointer-events: auto;
+  transform: translateY(var(--y)) rotate(var(--r));
+  transform-origin: 50% 100%;
   transition: transform var(--dur-base) var(--ease-out);
+}
+.fan li :deep(.card) {
+  box-shadow:
+    0 10px 24px rgb(0 0 0 / 0.45),
+    0 2px 6px rgb(0 0 0 / 0.35);
 }
 .fan li:hover,
 .fan li:focus-within {
   z-index: 2;
-  transform: rotate(0) translateY(-14px) scale(1.12);
+  transform: translateY(-26%) rotate(0) scale(1.08);
+}
+.fan.is-narrow li {
+  margin: 0 -20px;
 }
 .fan.is-locked {
   opacity: 0.7;
 }
-.public h3 {
-  margin-bottom: var(--space-2);
+.empty {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
 }
-.public ul {
+.table {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  pointer-events: auto;
+}
+.table .label {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  color: var(--text-muted);
+}
+.table ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1);
+}
+
+/* Cards rise from below, one after the other. */
+.hand-enter-active li,
+.hand-leave-active li {
+  transition:
+    transform 320ms var(--ease-out) calc(var(--i) * 35ms),
+    opacity 220ms ease calc(var(--i) * 35ms);
+}
+.hand-enter-active,
+.hand-leave-active {
+  transition: opacity 320ms;
+}
+.hand-enter-from li,
+.hand-leave-to li {
+  opacity: 0;
+  transform: translateY(110%) rotate(0);
+}
+.hand-enter-from .table,
+.hand-leave-to .table {
+  opacity: 0;
+}
+.table {
+  transition: opacity 220ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-enter-active li,
+  .hand-leave-active li {
+    transition: opacity 120ms;
+  }
 }
 @media (max-width: 767px) {
-  .fan li {
-    margin: 0 -18px;
-  }
-  .public {
+  .table {
     display: none;
   }
 }
