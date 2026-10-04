@@ -6,6 +6,8 @@ import TimerRing from '@/design-system/TimerRing.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
+defineProps<{ docked?: boolean }>()
+
 const match = useMatchStore()
 const catalog = useCatalogStore()
 
@@ -70,7 +72,11 @@ function state(playerId: string): keyof typeof MARK {
 
 <template>
   <!-- One compact row: the board below must keep its room (wraps only on narrow screens). -->
-  <section v-if="current" class="track" aria-live="polite" aria-label="Palpite em andamento">
+  <section
+    v-if="current"
+    class="track"
+    :class="{ 'track--docked': docked }"
+    aria-live="polite" aria-label="Palpite em andamento">
     <p class="track__who">
       <strong>{{ whom(current.suggester) === 'você' ? 'Você' : whom(current.suggester) }}</strong>
       <span class="subtle">sugere</span>
@@ -153,6 +159,7 @@ ol {
   list-style: none;
 }
 .track__cards {
+  flex-wrap: wrap;
   gap: var(--space-1);
 }
 .chip {
@@ -224,6 +231,16 @@ ol {
   color: var(--accent);
   font-family: var(--font-display);
   font-size: 15px;
+}
+.track--docked {
+  flex: none;
+  margin: 0 var(--space-3) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-color: var(--border-strong);
+}
+.track--docked .track__result {
+  flex-basis: 100%;
+  margin-left: 0;
 }
 @keyframes glow {
   50% {

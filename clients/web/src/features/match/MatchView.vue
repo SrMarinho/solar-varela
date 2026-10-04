@@ -117,7 +117,8 @@ async function openAccusation() {
           </div>
         </div>
         <StatusBanners />
-        <RefutationTrack />
+        <!-- Phones have one column: the track sits above the board there. -->
+        <RefutationTrack v-if="isMobile" />
         <div class="board-wrap">
           <GameBoard @move="move" />
         </div>
@@ -125,8 +126,11 @@ async function openAccusation() {
         <HandPanel class="panel" />
       </main>
 
+      <!-- Side columns have a fixed height: docking the suggestion track there keeps the
+           board from jumping whenever a suggestion starts or ends. -->
       <aside v-if="isDesktop" class="col col--right panel">
         <NotebookPanel />
+        <RefutationTrack docked />
       </aside>
       <aside v-else-if="!isMobile" class="col col--tabs panel">
         <div class="tabs" role="tablist">
@@ -142,6 +146,7 @@ async function openAccusation() {
           <PlayersPanel />
           <GameLog />
         </template>
+        <RefutationTrack docked />
       </aside>
     </div>
 
@@ -202,6 +207,14 @@ async function openAccusation() {
   gap: var(--space-4);
   min-height: 0;
   overflow: auto;
+}
+.col--right {
+  gap: 0;
+}
+.col--right > .notebook,
+.col--tabs > .notebook {
+  flex: 1;
+  height: auto;
 }
 .log-panel {
   flex: 1;
