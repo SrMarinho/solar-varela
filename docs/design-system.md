@@ -168,7 +168,7 @@ Documente todos com estados: default, hover, pressionado, selecionado, desabilit
 6. **Modais e sheets:** superfície `--surface-2`, `--radius-lg`, `--shadow-3`, fundo com desfoque (backdrop-filter). No mobile, viram bottom sheets.
 7. **Painel de palpite:** três slots em fileira (suspeito, arma, cômodo) com borda tracejada quando vazios; a carta escolhida encaixa com animação. O cômodo vem preenchido e travado pela posição do jogador.
 8. **Refutação:** carta virada para o jogador que palpitou; os demais veem apenas "Fulano mostrou uma carta".
-9. **Tela de acusação final:** fundo `--bg` quase preto, foco de luz radial suave, envelope geométrico que se abre revelando as três cartas em sequência.
+9. **Tela de acusação final:** fundo `--bg` quase preto, foco de luz radial suave, envelope geométrico que treme, se abre e solta as três cartas viradas, uma por vez; elas viram em sequência para quem pode ver a solução. Vale para a acusação de qualquer jogador.
 10. **Log de jogo:** linha do tempo em `JetBrains Mono`, com avatar do suspeito, ação e horário; filtrável por jogador.
 11. **HUD do jogador:** avatar do suspeito, nome, indicador de vez e mão de cartas em leque inferior, com zoom no hover/toque.
 12. **Indicadores:** badge de vez, timer de turno (anel circular), toasts para eventos de jogo.

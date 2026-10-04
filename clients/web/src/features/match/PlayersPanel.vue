@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 import SuspectAvatar from '@/design-system/SuspectAvatar.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
@@ -17,6 +17,24 @@ const ordered = computed(() => {
   return order.map((id) => match.playersById.get(id)).filter((p) => !!p)
 })
 
+// When the list overflows its column it scrolls itself, keeping the player on turn in view.
+const list = ref<HTMLOListElement>()
+watch(
+  () => match.turn?.active_player_id,
+  async (id) => {
+    await nextTick()
+    const el = list.value
+    const row = id ? el?.querySelector<HTMLElement>(`[data-player="${id}"]`) : null
+    if (!el || !row || el.scrollHeight <= el.clientHeight) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({
+      top: row.offsetTop - (el.clientHeight - row.offsetHeight) / 2,
+      behavior: reduce ? 'auto' : 'smooth',
+    })
+  },
+  { immediate: true },
+)
+
 function status(
   playerId: string,
   base: string,
@@ -33,15 +51,28 @@ function status(
   if (connection !== 'conectado') return { label: 'Desconectado', tone: 'warning' }
   return { label: 'Aguardando', tone: 'muted' }
 }
+
+// The ring and the highlight already say whose turn it is, and "waiting" is everyone else:
+// the badge only speaks up for the states worth a glance.
+function shownStatus(p: {
+  player_id: string
+  status: string
+  connection: string
+  controlled_by_bot?: boolean
+}) {
+  const s = status(p.player_id, p.status, p.connection, p.controlled_by_bot)
+  return s.tone === 'muted' || s.label === 'Sua vez' ? null : s
+}
 </script>
 
 <template>
   <section class="players" aria-labelledby="players-title">
     <h2 id="players-title" class="label muted players__title">Jogadores</h2>
-    <ol>
+    <ol ref="list">
       <li
         v-for="p in ordered"
         :key="p.player_id"
+        :data-player="p.player_id"
         class="player"
         :class="{
           'is-active': match.turn?.active_player_id === p.player_id,
@@ -60,9 +91,17 @@ function status(
             {{ p.name }}<span v-if="p.player_id === match.myId" class="muted"> · você</span>
           </span>
           <span class="body-sm muted player__suspect">
-            <template v-if="p.bot">Bot {{ p.bot === 'facil' ? 'fácil' : 'normal' }} · </template>
             {{ p.suspect_id ? catalog.card(p.suspect_id).shortName : '' }} ·
             {{ p.hand_size }} cartas
+            <template v-if="p.bot"> · {{ p.bot === 'facil' ? 'fácil' : 'normal' }}</template>
+          </span>
+          <span
+            v-if="shownStatus(p)"
+            class="player__status"
+            :class="`tone--${shownStatus(p)!.tone}`"
+          >
+            <SvIcon v-if="p.connection !== 'conectado'" name="connection-lost" :size="12" />
+            {{ shownStatus(p)!.label }}
           </span>
         </div>
         <TimerRing
@@ -74,14 +113,6 @@ function status(
           :size="34"
           class="player__timer"
         />
-        <span
-          v-else
-          class="player__status"
-          :class="`tone--${status(p.player_id, p.status, p.connection, p.controlled_by_bot).tone}`"
-        >
-          <SvIcon v-if="p.connection !== 'conectado'" name="connection-lost" :size="14" />
-          {{ status(p.player_id, p.status, p.connection, p.controlled_by_bot).label }}
-        </span>
       </li>
     </ol>
   </section>
@@ -89,20 +120,31 @@ function status(
 
 <style scoped>
 .players {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: var(--space-4);
 }
 .players__title {
   margin-bottom: var(--space-3);
 }
 ol {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The bar rides the panel's edge: the list reaches over the side padding and keeps a
+     stable gutter, so its rows line up with the title whether or not it scrolls. */
+  scrollbar-gutter: stable;
+  margin: 0 calc(var(--space-4) * -1) 0 0;
+  padding: 0 calc(var(--space-4) - 10px) 0 0;
   list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 .player {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -132,15 +174,19 @@ ol {
   text-overflow: ellipsis;
 }
 .player__suspect {
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .player__status {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 4px;
-  padding: 2px var(--space-2);
+  margin-top: 3px;
+  padding: 1px 6px;
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;

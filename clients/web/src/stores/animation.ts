@@ -12,6 +12,8 @@ const ANIMATED = new Set([
   'WeaponMoved',
   'CardRevealed',
   'SuggestionUnrefuted',
+  'AccusationMade',
+  'AccusationFailed',
   'MatchStarted',
   'EnvelopeRevealed',
   'MatchWon',

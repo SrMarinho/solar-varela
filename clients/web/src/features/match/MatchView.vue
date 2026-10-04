@@ -9,6 +9,7 @@ import BaseButton from '@/design-system/BaseButton.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
 import TimerRing from '@/design-system/TimerRing.vue'
 import AccusationFlow from '@/features/accusation/AccusationFlow.vue'
+import AccusationReveal from '@/features/accusation/AccusationReveal.vue'
 import AppHeader from '@/features/common/AppHeader.vue'
 import CardRevealOverlay from '@/features/refutation/CardRevealOverlay.vue'
 import RefutationTrack from '@/features/refutation/RefutationTrack.vue'
@@ -19,6 +20,7 @@ import SuggestionPanel from '@/features/suggestion/SuggestionPanel.vue'
 import { useMatchStore } from '@/stores/match'
 
 import ActionBar from './ActionBar.vue'
+import AutoPlayToggle from './AutoPlayToggle.vue'
 import GameLog from './GameLog.vue'
 import HandPanel from './HandPanel.vue'
 import HandToggle from './HandToggle.vue'
@@ -42,6 +44,14 @@ const resultOpen = ref(false)
 const reportOpen = ref(false)
 const handOpen = ref(false)
 const finished = computed(() => match.view?.phase === 'finalizada')
+const ACCUSATION = new Set(['AccusationMade', 'AccusationFailed'])
+// A finished match has no turn: the header keeps the last one played.
+const turnNumber = ref(0)
+watch(
+  () => match.turn?.number,
+  (n) => n !== undefined && (turnNumber.value = n),
+  { immediate: true },
+)
 
 function openReport() {
   resultOpen.value = false
@@ -73,10 +83,13 @@ watch(
   () => match.view?.phase,
   (phase, previous) => {
     if (phase !== 'finalizada') return
-    const last = [...match.events].reverse().find((e) => e.type === 'AccusationMade')
-    const iJustAccused = previous === 'em_andamento' && last?.data.player_id === match.myId
-    // The accuser first sees the envelope reveal; AccusationFlow emits ``finished`` after it.
-    if (!iJustAccused) window.setTimeout(() => (resultOpen.value = true), previous ? 900 : 0)
+    // A live accusation first plays the envelope reveal, which opens the result itself.
+    const sinceTurn = match.events.slice(
+      match.events.map((e) => e.type).lastIndexOf('TurnStarted') + 1,
+    )
+    const accused = sinceTurn.some((e) => ACCUSATION.has(e.type))
+    if (previous === 'em_andamento' && accused) return
+    window.setTimeout(() => (resultOpen.value = true), previous ? 900 : 0)
   },
   { immediate: true },
 )
@@ -110,11 +123,11 @@ async function openAccusation() {
     </DefineHead>
 
     <AppHeader
-      subtitle="Rio de Janeiro · 1927"
-      :meta="`Sala ${match.view?.code} · Turno ${String(match.turn?.number ?? 0).padStart(2, '0')}`"
+      :meta="`Sala ${match.view?.code} · Turno ${String(turnNumber).padStart(2, '0')}`"
       @leave="router.push({ name: 'menu' })"
     >
       <template v-if="isDesktop" #title><ReuseHead /></template>
+      <AutoPlayToggle />
     </AppHeader>
 
     <div class="layout" :class="{ 'layout--desktop': isDesktop, 'layout--mobile': isMobile }">
@@ -197,7 +210,8 @@ async function openAccusation() {
     <SuggestionPanel v-model:open="suggesting" />
     <RefuterModal />
     <CardRevealOverlay />
-    <AccusationFlow @finished="match.view?.phase === 'finalizada' && (resultOpen = true)" />
+    <AccusationFlow />
+    <AccusationReveal @finished="finished && (resultOpen = true)" />
     <ResultOverlay v-model:open="resultOpen" @report="openReport" />
     <MatchReportModal v-model:open="reportOpen" />
   </div>
@@ -243,8 +257,20 @@ async function openAccusation() {
   flex: 1;
   height: auto;
 }
+/* The left column never scrolls as a whole: the log takes what is left and, once it is
+   down to its minimum, the player list shrinks and scrolls on its own. */
+.col--left {
+  overflow: hidden;
+}
+.col--left > .players {
+  flex: 0 1 auto;
+}
+.col--left > .action-bar,
+.col--left > :last-child {
+  flex-shrink: 0;
+}
 .log-panel {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 160px;
 }
 .center {

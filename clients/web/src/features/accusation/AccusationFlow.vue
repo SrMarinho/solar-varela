@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { gsap } from 'gsap'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
-import type { Solution } from '@/api/types'
 import AppModal from '@/design-system/AppModal.vue'
 import BaseButton from '@/design-system/BaseButton.vue'
 import GameCard from '@/design-system/GameCard.vue'
@@ -14,9 +12,7 @@ import { usePreferencesStore } from '@/stores/preferences'
 
 import HoldButton from './HoldButton.vue'
 
-type Step = 'montando' | 'confirmando' | 'revelando'
-
-const emit = defineEmits<{ finished: [] }>()
+type Step = 'montando' | 'confirmando'
 
 const match = useMatchStore()
 const catalog = useCatalogStore()
@@ -28,18 +24,16 @@ const suspect = ref<string | null>(null)
 const weapon = ref<string | null>(null)
 const room = ref<string | null>(null)
 const typed = ref('')
-const reveal = ref<{ solution: Solution; correct: boolean } | null>(null)
-const revealRoot = ref<HTMLElement | null>(null)
 
 const accusing = computed(() => match.isMyTurn && match.turn?.state === 'acusando')
-const open = computed(() => accusing.value || reveal.value !== null)
+const open = accusing
 const complete = computed(() => !!suspect.value && !!weapon.value && !!room.value)
 const accused = computed(() => [suspect.value, weapon.value, room.value] as string[])
 
 watch(
   accusing,
   (value) => {
-    if (!value || reveal.value) return
+    if (!value) return
     step.value = 'montando'
     typed.value = ''
     // Prefill from cards the notebook marks as "in the envelope" (optional, GDD 6.2).
@@ -50,44 +44,19 @@ watch(
   { immediate: true },
 )
 
+// The verdict is played for everyone by AccusationReveal once the server answers.
 async function confirm() {
   if (!complete.value) return
-  const ok = await match.send({
+  await match.send({
     type: 'ConfirmAccusation',
     suspect_id: suspect.value!,
     weapon_id: weapon.value!,
     room_id: room.value!,
   })
-  if (!ok) return
-  const view = match.view
-  const solution = view?.outcome?.envelope ?? view?.me.envelope ?? null
-  if (!solution) return
-  const correct =
-    solution.suspect_id === suspect.value &&
-    solution.weapon_id === weapon.value &&
-    solution.room_id === room.value
-  reveal.value = { solution, correct }
-  step.value = 'revelando'
-  await nextTick()
-  if (revealRoot.value && !preferences.reducedMotion) {
-    gsap.from(revealRoot.value.querySelectorAll('.reveal-card'), {
-      rotateY: 90,
-      opacity: 0,
-      duration: 0.42,
-      stagger: 0.3,
-      ease: 'power2.out',
-      delay: 0.3,
-    })
-  }
 }
 
 function cancel() {
   void match.send({ type: 'CancelAccusation' })
-}
-
-function finish() {
-  reveal.value = null
-  emit('finished')
 }
 
 const typedOk = computed(() => typed.value.trim().toUpperCase() === 'ACUSAR')
@@ -96,27 +65,17 @@ const typedOk = computed(() => typed.value.trim().toUpperCase() === 'ACUSAR')
 <template>
   <AppModal
     :open="open"
-    :title="
-      step === 'revelando'
-        ? reveal?.correct
-          ? 'Você desvendou o mistério'
-          : 'O mistério continua'
-        : step === 'confirmando'
-          ? 'A última palavra'
-          : 'Acusação'
-    "
+    :title="step === 'confirmando' ? 'A última palavra' : 'Acusação'"
     :description="
       step === 'montando'
         ? 'Escolha suspeito, arma e cômodo. Você não precisa estar no cômodo.'
-        : step === 'confirmando'
-          ? 'Confira sua hipótese antes de confirmar.'
-          : ''
+        : 'Confira sua hipótese antes de confirmar.'
     "
     :dismissible="false"
     tone="dark"
     width="1000px"
   >
-    <div v-if="step !== 'revelando'" class="timer">
+    <div class="timer">
       <TimerRing :deadline="match.turn?.accusation_deadline" :total="20" />
       <span class="body-sm muted">Ao fim do tempo a acusação é cancelada.</span>
     </div>
@@ -181,24 +140,6 @@ const typedOk = computed(() => typed.value.trim().toUpperCase() === 'ACUSAR')
       </div>
     </template>
 
-    <template v-else-if="reveal">
-      <div ref="revealRoot" class="reveal">
-        <img class="envelope" src="/assets/envelope/open.webp" alt="" />
-        <div class="final">
-          <GameCard class="reveal-card" :card-id="reveal.solution.suspect_id" size="md" />
-          <GameCard class="reveal-card" :card-id="reveal.solution.weapon_id" size="md" />
-          <GameCard class="reveal-card" :card-id="reveal.solution.room_id" size="md" />
-        </div>
-        <p class="body-sm muted">
-          {{
-            reveal.correct
-              ? 'Sua acusação estava correta.'
-              : 'Sua hipótese não foi confirmada. Você continua mostrando cartas quando solicitado.'
-          }}
-        </p>
-      </div>
-    </template>
-
     <template #footer>
       <template v-if="step === 'montando'">
         <BaseButton variant="ghost" @click="cancel">Cancelar</BaseButton>
@@ -211,15 +152,12 @@ const typedOk = computed(() => typed.value.trim().toUpperCase() === 'ACUSAR')
           Continuar
         </BaseButton>
       </template>
-      <template v-else-if="step === 'confirmando'">
+      <template v-else>
         <BaseButton variant="secondary" @click="step = 'montando'"
           >Voltar à investigação</BaseButton
         >
         <BaseButton variant="ghost" @click="cancel">Cancelar acusação</BaseButton>
       </template>
-      <BaseButton v-else variant="primary" @click="finish">
-        {{ reveal?.correct ? 'Ver resultado' : 'Acompanhar partida' }}
-      </BaseButton>
     </template>
   </AppModal>
 </template>
@@ -275,15 +213,5 @@ h3 {
   background: var(--surface-3);
   text-transform: uppercase;
   letter-spacing: 0.2em;
-}
-.reveal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  background: radial-gradient(circle at 50% 30%, rgb(212 175 106 / 0.12), transparent 60%);
-}
-.envelope {
-  width: min(280px, 60vw);
 }
 </style>

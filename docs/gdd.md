@@ -548,7 +548,7 @@ Três perspectivas da mesma etapa:
 - Acesso pelo botão "Acusar" (estilo vinho).
 - **Passo 1 — Montagem:** três slots (suspeito, arma, cômodo), todos livres. Pré-preenchimento opcional com sugestões do bloco ("Envelope" marcado).
 - **Passo 2 — Confirmação:** tela escura, aviso claro: "Se errar, você será eliminado." Botão "Acusar" exige pressionar e segurar (1,2 s) ou confirmar por digitação, conforme configuração de acessibilidade.
-- **Passo 3 — Revelação:** envelope se abre, cartas aparecem uma a uma. Resultado em seguida.
+- **Passo 3 — Revelação (para a mesa toda):** a acusação de qualquer jogador abre uma tela de suspense: a combinação acusada, o envelope tremendo, depois aberto, e as três cartas puxadas dele viradas, uma por vez. Elas só viram para quem pode ver a solução (todos, se acertou; só o acusador, se errou), com ✓/✗ contra o que foi acusado. Para os demais, uma acusação errada devolve as cartas ao envelope ainda viradas, e a tela fecha sozinha. Esc pula; o resultado abre em seguida.
 - **Estados:** `montando`, `confirmando`, `revelando`, `acertou`, `errou`.
 
 #### Resultado

@@ -45,17 +45,8 @@ const noMoves = computed(
     <DicePair :dice="match.turn?.dice" />
 
     <p v-if="waitingText" class="waiting body-sm muted" role="status">{{ waitingText }}</p>
-    <!-- The bot notice lives here (not as a banner above the board) to keep the board big. -->
-    <BaseButton
-      v-if="botPlaying && a?.can_return_from_away"
-      size="sm"
-      variant="primary"
-      :disabled="match.sending"
-      @click="match.send({ type: 'ReturnFromAway' })"
-    >
-      Retomar controle
-    </BaseButton>
-    <template v-else-if="a && match.isMyTurn">
+    <!-- The bot is switched on and off from the "Auto" toggle in the header. -->
+    <template v-if="a && match.isMyTurn && !botPlaying">
       <p v-if="noMoves" class="waiting body-sm" role="status">
         Nenhuma casa alcançável. Acuse ou encerre a vez.
       </p>
@@ -116,16 +107,6 @@ const noMoves = computed(
         Encerrar vez
       </BaseButton>
     </template>
-    <BaseButton
-      v-if="a?.can_hand_over_to_bot"
-      size="sm"
-      variant="ghost"
-      icon="add-bot"
-      :disabled="busy"
-      @click="match.send({ type: 'HandOverToBot' })"
-    >
-      Deixar bot jogar
-    </BaseButton>
     <!-- Pinned to the corner so it never moves as the turn's buttons come and go. Docked in
          the side column, the toggle sits on the board instead. -->
     <HandToggle v-if="!docked" class="hand-toggle" :open="!!handOpen" @click="$emit('hand')" />
