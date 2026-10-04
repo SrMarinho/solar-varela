@@ -17,6 +17,7 @@ from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID, TargetKind
 from solar_varela.domain.catalog import ROOM_IDS
 
 Use = cc.UseAbilityIn | None
+Tactic = Callable[[PlayerView, Notebook, Sequence[str]], cc.AbilityTargetIn | None]
 
 
 def _target(**fields: Any) -> cc.AbilityTargetIn:
@@ -57,9 +58,21 @@ class AbilityPlanner:
             "lupa": self._unknown_hand,
             "dossie": self._sometimes(self._unknown_hand, 0.3),
             "interrogatorio": self._ask_about_candidate,
+            "boato": self._rumor,
+            "olhar_atento": self._sometimes(self._unsolved, 0.3),
+            "grampo": self._sometimes(self._unknown_hand, 0.3),
+            "diario": self._unsolved,
+            "testemunho": self._unsolved,
+            "contraprova": self._ready_to_suggest,
+            "leitura_labial": self._ready_to_suggest,
+            "retrato": self._locate(0, "suspect_id"),
+            "laudo": self._locate(1, "weapon_id"),
+            "planta": self._locate(2, "room_id"),
             "teoria": self._test_theory,
             "atalho": self._short_of_a_room,
             "segundo_folego": self._short_of_a_room,
+            "dado_viciado": self._load_the_dice,
+            "corrida": self._sometimes(self._before_moving, 0.4),
             "passos_leves": self._sometimes(self._before_moving, 0.2),
             "pressao": self._sometimes(self._before_suggesting, 0.5),
             "imunidade": self._sometimes(self._before_moving, 0.3),
@@ -110,6 +123,44 @@ class AbilityPlanner:
             if askable:
                 return _target(player_id=self._rng.choice(askable), card_id=card)
         return None
+
+    def _open_candidates(self, book: Notebook, group: Sequence[str]) -> list[str]:
+        """Envelope candidates whose holder is still unknown, if the group is undecided."""
+        candidates = [c for c in book.envelope_candidates(group) if book.holder(c) is None]
+        return candidates if len(candidates) >= 2 else []
+
+    def _rumor(
+        self, view: PlayerView, book: Notebook, _: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        for group in GROUPS:
+            candidates = self._open_candidates(book, group)
+            if candidates:
+                return _target(card_id=self._rng.choice(candidates))
+        return None
+
+    def _locate(self, index: int, field: str) -> Tactic:
+        def tactic(view: PlayerView, book: Notebook, _: Sequence[str]) -> cc.AbilityTargetIn | None:
+            candidates = self._open_candidates(book, GROUPS[index])
+            return _target(**{field: self._rng.choice(candidates)}) if candidates else None
+
+        return tactic
+
+    @staticmethod
+    def _unsolved(view: PlayerView, book: Notebook, _: Sequence[str]) -> cc.AbilityTargetIn | None:
+        return _target() if book.solution() is None else None
+
+    @staticmethod
+    def _ready_to_suggest(
+        view: PlayerView, book: Notebook, _: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        unsolved = book.solution() is None
+        return _target() if unsolved and view.affordances.can_suggest else None
+
+    def _load_the_dice(
+        self, view: PlayerView, book: Notebook, targets: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        short = self._short_of_a_room(view, book, targets)
+        return None if short is None else _target(value=6)
 
     def _test_theory(
         self, view: PlayerView, book: Notebook, _: Sequence[str]

@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from solar_varela.domain import commands as cmd
 from solar_varela.domain import events as ev
 from solar_varela.domain.abilities import armed
-from solar_varela.domain.board import BOARD, PATHFINDER, Pos, is_room, room_of
+from solar_varela.domain.board import BOARD, PATHFINDER, Pos, is_room, room_of, room_pos
 from solar_varela.domain.catalog import DICE_FACES
 from solar_varela.domain.components import TurnFlags
 from solar_varela.domain.errors import ErrorCode
@@ -42,11 +42,17 @@ class MovementRules:
 
     @classmethod
     def blocked_tiles(cls, state: MatchState, mover_suspect: str) -> set[Pos]:
-        """Tiles the path cannot cross (Passos leves walks through pawns)."""
+        """Tiles the path cannot cross (Passos leves walks through pawns), plus rooms
+        someone else locked with Porta trancada."""
         mover = state.controller_of(mover_suspect)
+        locked = {
+            room_pos(effect[2])
+            for owner, effect in armed.everyone(state, armed.LOCKED_DOOR)
+            if owner != mover
+        }
         if mover is not None and armed.active(state, mover, armed.WALK_THROUGH):
-            return set()
-        return cls.occupied_tiles(state, mover_suspect)
+            return locked
+        return locked | cls.occupied_tiles(state, mover_suspect)
 
     def reachable(self, state: MatchState, player_id: str) -> dict[Pos, tuple[Pos, ...]]:
         turn = state.turn
@@ -100,6 +106,8 @@ class MovementSystem(System):
         )
         if error == "TOO_FAR":
             raise fail(ErrorCode.TOO_FAR, "Caminho maior que o valor dos dados.")
+        if error == "BLOCKED" and is_room(c.path[-1]):
+            raise fail(ErrorCode.BLOCKED, "Esse cômodo está trancado.")
         if error == "BLOCKED":
             raise fail(ErrorCode.BLOCKED, "Caminho bloqueado por outro peão.")
         if error is not None:

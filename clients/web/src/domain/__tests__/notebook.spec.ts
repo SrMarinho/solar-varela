@@ -18,6 +18,43 @@ const ME = 'me'
 const COLUMNS = [ME, 'ana', 'bia']
 
 describe('deriveAutoMarks', () => {
+  it('learns from the abilities that locate a card', () => {
+    const grid = deriveAutoMarks(
+      [
+        ev('CardLocated', { player_id: ME, card_id: 'revolver', holder_id: '' }),
+        ev('CardLocated', { player_id: ME, card_id: 'celeste', holder_id: 'bia' }),
+        ev('QueryAnswered', {
+          player_id: ME,
+          about_player_id: '',
+          card_id: 'adega',
+          answer: false,
+        }),
+      ],
+      ME,
+      COLUMNS,
+      [],
+    )
+    expect(grid.revolver?.[ENVELOPE]).toBe('tem')
+    expect(grid.celeste?.bia).toBe('tem')
+    expect(grid.celeste?.[ENVELOPE]).toBe('nao_tem')
+    expect(grid.adega?.[ENVELOPE]).toBe('tem')
+    expect(grid.adega?.ana).toBe('nao_tem')
+  })
+
+  it('rules out whoever lip reading says could not refute', () => {
+    const grid = deriveAutoMarks(
+      [
+        ev('SuggestionMade', { suspect_id: 'bento', weapon_id: 'cordao', room_id: 'salao' }),
+        ev('RefutersKnown', { player_id: ME, refuter_ids: ['ana'] }),
+      ],
+      ME,
+      COLUMNS,
+      [],
+    )
+    expect(grid.bento?.bia).toBe('nao_tem')
+    expect(grid.bento?.ana).toBeUndefined()
+  })
+
   it('marks own hand and public cards', () => {
     const grid = deriveAutoMarks(
       [ev('HandDealt', { player_id: ME, cards: ['revolver'] })],

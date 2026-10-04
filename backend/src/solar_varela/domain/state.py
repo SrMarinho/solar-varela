@@ -53,6 +53,8 @@ class TurnInfo:
     return_to: TurnState | None = None
     # Extra squares on top of the dice (abilities mode).
     bonus: int = 0
+    # Chave mestra: the pawn was carried to a room and may not suggest this turn.
+    suggestion_barred: bool = False
 
 
 @dataclass(slots=True)
@@ -225,6 +227,7 @@ def _turn_from_dict(data: dict[str, Any]) -> TurnInfo:
         accusation_deadline=data["accusation_deadline"],
         return_to=TurnState(data["return_to"]) if data["return_to"] else None,
         bonus=data.get("bonus", 0),
+        suggestion_barred=data.get("suggestion_barred", False),
     )
 
 

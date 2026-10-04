@@ -6,9 +6,10 @@ exactly like the detective notebook a person sees: never from hidden state.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Any
 
 from solar_varela.application.projection.view import EventView, PlayerView
 from solar_varela.domain.catalog import ROOM_IDS, SUSPECT_IDS, WEAPON_IDS
@@ -97,24 +98,59 @@ def derive_marks(view: PlayerView, events: Iterable[EventView]) -> Notebook:
 def _ability_answers(book: Notebook, events: Iterable[EventView]) -> None:
     """Private answers of the "Habilidades" mode (questions, hand profiles, theories)."""
     for event in events:
-        data = event.data
-        if event.type == "QueryAnswered":
-            if data["answer"]:
-                _place(book, data["card_id"], data["about_player_id"])
-            elif book.get(data["card_id"], data["about_player_id"]) is not Mark.TEM:
-                book.set(data["card_id"], data["about_player_id"], Mark.NAO_TEM)
-        elif event.type == "HandProfiled":
-            counts = (data["suspects"], data["weapons"], data["rooms"])
-            for group, count in zip(GROUPS, counts, strict=True):
-                if count == 0:
-                    for card in group:
-                        book.set(card, data["about_player_id"], Mark.NAO_TEM)
-        elif event.type == "TheoryScored" and data["hits"] in (0, 3):
-            for card in (data["suspect_id"], data["weapon_id"], data["room_id"]):
-                if data["hits"] == 3:
-                    _place(book, card, ENVELOPE)
-                else:
-                    book.set(card, ENVELOPE, Mark.NAO_TEM)
+        learn = _ANSWERS.get(event.type)
+        if learn is not None:
+            learn(book, event.data)
+
+
+def _not_held(book: Notebook, card: str, column: str) -> None:
+    if book.get(card, column) is not Mark.TEM:
+        book.set(card, column, Mark.NAO_TEM)
+
+
+def _query(book: Notebook, data: Mapping[str, Any]) -> None:
+    card, about = data["card_id"], data["about_player_id"]
+    if not card:
+        return
+    if about:
+        if data["answer"]:
+            _place(book, card, about)
+        else:
+            _not_held(book, card, about)
+    elif not data["answer"]:
+        # Boato na festa: no one at the table holds it.
+        for column in book.columns:
+            _not_held(book, card, column)
+
+
+def _located(book: Notebook, data: Mapping[str, Any]) -> None:
+    _place(book, data["card_id"], data["holder_id"] or ENVELOPE)
+
+
+def _profiled(book: Notebook, data: Mapping[str, Any]) -> None:
+    counts = (data["suspects"], data["weapons"], data["rooms"])
+    for group, count in zip(GROUPS, counts, strict=True):
+        if count == 0:
+            for card in group:
+                book.set(card, data["about_player_id"], Mark.NAO_TEM)
+
+
+def _theory(book: Notebook, data: Mapping[str, Any]) -> None:
+    if data["hits"] not in (0, 3):
+        return
+    for card in (data["suspect_id"], data["weapon_id"], data["room_id"]):
+        if data["hits"] == 3:
+            _place(book, card, ENVELOPE)
+        else:
+            book.set(card, ENVELOPE, Mark.NAO_TEM)
+
+
+_ANSWERS: dict[str, Callable[[Notebook, Mapping[str, Any]], None]] = {
+    "QueryAnswered": _query,
+    "CardLocated": _located,
+    "HandProfiled": _profiled,
+    "TheoryScored": _theory,
+}
 
 
 def _failed_refutations(book: Notebook, events: Iterable[EventView]) -> None:
@@ -124,6 +160,13 @@ def _failed_refutations(book: Notebook, events: Iterable[EventView]) -> None:
         data = event.data
         if event.type == "SuggestionMade":
             suggestion = (data["suspect_id"], data["weapon_id"], data["room_id"])
+        elif event.type == "RefutersKnown" and suggestion is not None:
+            able = set(data["refuter_ids"])
+            for column in book.columns:
+                if column == data["player_id"] or column in able:
+                    continue
+                for card in suggestion:
+                    _not_held(book, card, column)
         elif event.type == "PlayerCouldNotRefute" and suggestion is not None:
             for card in suggestion:
                 if book.get(card, data["player_id"]) is not Mark.TEM:

@@ -77,12 +77,34 @@ export function deriveAutoMarks(
         break
       }
       case 'QueryAnswered': {
-        if (d.player_id !== myId) break
+        if (d.player_id !== myId || !d.card_id) break
         const card = d.card_id as string
         const about = d.about_player_id as string
-        if (d.answer)
+        // Boato na festa asks the whole table: "no" leaves only the envelope.
+        if (!about) {
+          if (!d.answer)
+            for (const column of all)
+              set(grid, card, column, column === ENVELOPE ? 'tem' : 'nao_tem')
+        } else if (d.answer)
           for (const column of all) set(grid, card, column, column === about ? 'tem' : 'nao_tem')
         else if (grid[card]?.[about] !== 'tem') set(grid, card, about, 'nao_tem')
+        break
+      }
+      case 'CardLocated': {
+        if (d.player_id !== myId) break
+        const card = d.card_id as string
+        const holder = (d.holder_id as string) || ENVELOPE
+        for (const column of all) set(grid, card, column, column === holder ? 'tem' : 'nao_tem')
+        break
+      }
+      case 'RefutersKnown': {
+        if (d.player_id !== myId || !suggestion) break
+        const able = new Set(d.refuter_ids as string[])
+        for (const player of others) {
+          if (able.has(player)) continue
+          for (const card of [suggestion.suspect, suggestion.weapon, suggestion.room])
+            if (grid[card]?.[player] !== 'tem') set(grid, card, player, 'nao_tem')
+        }
         break
       }
       case 'TheoryScored': {

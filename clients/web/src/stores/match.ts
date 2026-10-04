@@ -10,7 +10,14 @@ import { useToastStore } from '@/stores/toasts'
 
 const MAX_EVENTS = 1500
 // Private answers to the viewer's own abilities ("Habilidades" mode).
-const ABILITY_ANSWERS = new Set(['CardDisclosed', 'QueryAnswered', 'HandProfiled', 'TheoryScored'])
+const ABILITY_ANSWERS = new Set([
+  'CardDisclosed',
+  'QueryAnswered',
+  'CardLocated',
+  'RefutersKnown',
+  'HandProfiled',
+  'TheoryScored',
+])
 
 /**
  * Projection store (GDD 7.6): the logical state from the server is applied at once;

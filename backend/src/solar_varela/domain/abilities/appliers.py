@@ -40,6 +40,9 @@ def register(on: Register) -> None:
     on(ev.EffectTriggered, _triggered)
     on(ev.CardDisclosed, _card_disclosed)
     on(ev.QueryAnswered, _noop)
+    on(ev.CardLocated, _noop)
+    on(ev.RefutersKnown, _noop)
+    on(ev.SuggestionBarred, _suggestion_barred)
     on(ev.HandProfiled, _noop)
     on(ev.TheoryScored, _noop)
     on(ev.MovementBonus, _movement_bonus)
@@ -158,6 +161,11 @@ def _movement_forfeited(state: MatchState, e: ev.MovementForfeited) -> None:
         flags = state.world.get(state.player_entity(e.player_id), TurnFlags)
         if not flags.transported:
             flags.suggestion_lock_room = turn.started_in_room
+
+
+def _suggestion_barred(state: MatchState, e: ev.SuggestionBarred) -> None:
+    assert state.turn is not None
+    state.turn.suggestion_barred = True
 
 
 def _accusation_forgiven(state: MatchState, e: ev.AccusationForgiven) -> None:

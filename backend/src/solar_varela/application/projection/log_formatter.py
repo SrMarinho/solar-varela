@@ -63,6 +63,33 @@ def _triggered(e: ev.EffectTriggered, c: LogContext) -> str | None:
     return None
 
 
+def _query(e: ev.QueryAnswered, c: LogContext) -> str:
+    name = _ability(e.ability_id)
+    if not e.card_id:
+        return f"{name}: {c.who(e.about_player_id)} não tinha nada novo para mostrar."
+    if not e.about_player_id:
+        who = "Alguém à mesa" if e.answer else "Ninguém à mesa"
+        return f"{name}: {who} tem {card_name(e.card_id)}."
+    return (
+        f"{name}: {c.who(e.about_player_id)} "
+        f"{'tem' if e.answer else 'não tem'} {card_name(e.card_id)}."
+    )
+
+
+def _located(e: ev.CardLocated, c: LogContext) -> str:
+    name = _ability(e.ability_id)
+    if e.holder_id:
+        return f"{name}: {c.who(e.holder_id)} tem {card_name(e.card_id)}."
+    return f"{name}: ninguém tem {card_name(e.card_id)}. Está no envelope!"
+
+
+def _refuters_known(e: ev.RefutersKnown, c: LogContext) -> str:
+    if not e.refuter_ids:
+        return "Leitura labial: ninguém podia refutar."
+    names = ", ".join(c.who(p) for p in e.refuter_ids)
+    return f"Leitura labial: podiam refutar {names}."
+
+
 def _plural(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
@@ -188,10 +215,10 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
         if e.from_player_id
         else f"{_ability(e.ability_id)}: {card_name(e.card_id)} não está no envelope."
     ),
-    ev.QueryAnswered: lambda e, c: (
-        f"{_ability(e.ability_id)}: {c.who(e.about_player_id)} "
-        f"{'tem' if e.answer else 'não tem'} {card_name(e.card_id)}."
-    ),
+    ev.QueryAnswered: _query,
+    ev.CardLocated: _located,
+    ev.RefutersKnown: _refuters_known,
+    ev.SuggestionBarred: lambda e, c: f"{c.who(e.player_id)} não pode palpitar neste turno.",
     ev.HandProfiled: lambda e, c: (
         f"Dossiê de {c.who(e.about_player_id)}: {_plural(e.suspects, 'suspeito', 'suspeitos')}, "
         f"{_plural(e.weapons, 'arma', 'armas')}, {_plural(e.rooms, 'cômodo', 'cômodos')}."

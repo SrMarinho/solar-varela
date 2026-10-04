@@ -201,6 +201,7 @@ ABILITIES: tuple[Ability, ...] = (
         3,
         _T.PLAYER,
         "Veja a última carta que esse jogador recebeu numa refutação.",
+        bot_priority=2,
     ),
     Ability(
         "teoria",
@@ -236,6 +237,7 @@ ABILITIES: tuple[Ability, ...] = (
         4,
         _T.ROOM,
         "Vá a qualquer cômodo, mas sem palpite neste turno.",
+        bot_priority=2,
     ),
     Ability(
         "passos_leves",
@@ -248,7 +250,14 @@ ABILITIES: tuple[Ability, ...] = (
         bot_priority=3,
     ),
     Ability(
-        "carona", "Carona", _M, 2, 3, _T.PLAYER, "Vá ao cômodo onde está o peão desse jogador."
+        "carona",
+        "Carona",
+        _M,
+        2,
+        3,
+        _T.PLAYER,
+        "Vá ao cômodo onde está o peão desse jogador.",
+        bot_priority=2,
     ),
     Ability(
         "convocacao",
@@ -258,6 +267,7 @@ ABILITIES: tuple[Ability, ...] = (
         3,
         _T.SUSPECT,
         "Traga o peão de um suspeito ao seu cômodo.",
+        bot_priority=2,
     ),
     Ability(
         "porta_trancada",
@@ -267,6 +277,7 @@ ABILITIES: tuple[Ability, ...] = (
         4,
         _T.ROOM,
         "Até seu próximo turno, ninguém entra nesse cômodo andando.",
+        bot_priority=2,
     ),
     Ability("corrida", "Corrida", _M, 3, 4, _T.NONE, "Role três dados neste turno."),
     Ability(
@@ -277,6 +288,7 @@ ABILITIES: tuple[Ability, ...] = (
         4,
         _T.ROOM,
         "De um cômodo com passagem, vá a qualquer outro que tenha passagem.",
+        bot_priority=2,
     ),
     # -- palpite e refutação --------------------------------------------------
     Ability(

@@ -467,6 +467,37 @@ class QueryAnswered(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class CardLocated(Event):
+    """Who holds a card (``holder_id`` empty: no one, so it is in the envelope)."""
+
+    player_id: str
+    ability_id: str
+    card_id: str
+    holder_id: str
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class RefutersKnown(Event):
+    """Leitura labial: everyone who could refute the suggestion just made."""
+
+    player_id: str
+    refuter_ids: tuple[str, ...]
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class SuggestionBarred(Event):
+    """Chave mestra: no suggestion this turn."""
+
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class HandProfiled(Event):
     player_id: str
     about_player_id: str

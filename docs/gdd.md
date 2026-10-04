@@ -278,9 +278,25 @@ No modo Habilidades, valem todas as regras clássicas, mais:
 
 O catálogo das 50 habilidades (custo, recarga, alvo, efeito) fica em
 `backend/src/solar_varela/domain/abilities/catalog.py`. Só entram no sorteio as que já têm
-efeito implementado em `effects.py`; hoje são 12: Lupa, Interrogatório, Dossiê, Teoria do
-crime, Atalho, Segundo fôlego, Passos leves, Pressão, Imunidade, Furto, Meditação e Segunda
-chance.
+efeito implementado em `effects.py`; hoje são 30:
+
+- **Investigação (15):** todas — Lupa, Interrogatório, Boato na festa, Dossiê, Olhar atento,
+  Grampo telefônico, Diário do Barão, Contraprova, Leitura labial, Retrato falado, Laudo
+  balístico, Planta da casa, Testemunho anônimo, Fofoca e Teoria do crime.
+- **Movimento (10):** todas — Atalho, Segundo fôlego, Dado viciado, Chave mestra, Passos leves,
+  Carona, Convocação, Porta trancada, Corrida e Atalho secreto.
+- **Palpite e defesa:** Pressão, Imunidade e Furto.
+- **Intuição:** Meditação e Segunda chance.
+
+Regras que valem para elas:
+
+- Ninguém termina o movimento numa casa ocupada, nem com Passos leves (só atravessa).
+- Chave mestra, Carona e Atalho secreto levam o peão direto ao cômodo e encerram o movimento;
+  a Chave mestra também impede o palpite no turno.
+- Porta trancada impede só a entrada andando (passagem secreta e convocação continuam valendo),
+  e não vale para quem trancou.
+- Olhar atento e Grampo valem até o seu próximo turno; Contraprova e Leitura labial esperam o
+  seu próximo palpite. O que revelam chega só a quem usou.
 
 ---
 

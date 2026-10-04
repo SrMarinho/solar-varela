@@ -11,7 +11,7 @@ from solar_varela.domain.board import room_of, room_pos
 from solar_varela.domain.catalog import SUSPECTS_BY_ID, WEAPONS_BY_ID
 from solar_varela.domain.components import Position, TurnFlags
 from solar_varela.domain.errors import ErrorCode
-from solar_varela.domain.state import MatchPhase, MatchState, TurnState
+from solar_varela.domain.state import MatchPhase, MatchState, RefutationInfo, TurnState
 from solar_varela.domain.systems.base import (
     Decision,
     Handler,
@@ -31,6 +31,8 @@ class SuggestionRules:
         turn = state.turn
         if turn is None or turn.active_player_id != player_id:
             return ErrorCode.NOT_YOUR_TURN, "Não é a sua vez."
+        if turn.suggestion_barred:
+            return ErrorCode.ALREADY_SUGGESTED, "A Chave mestra não deixa palpitar neste turno."
         if turn.has_suggested:
             return ErrorCode.ALREADY_SUGGESTED, "Você já fez um palpite neste turno."
         room = room_of(state.pawn_pos(state.suspect_of(player_id)))
@@ -120,13 +122,15 @@ class SuggestionSystem(System):
     ) -> None:
         state = d.state
         cited = {suspect, weapon, room}
-        for candidate in self._refuters(d, suggester):
+        refuters = self._refuters(d, suggester)
+        self._read_lips(d, suggester, refuters, cited)
+        for candidate in refuters:
             matches = tuple(sorted(cited.intersection(state.hand(candidate))))
             if not matches:
                 d.emit(ev.PlayerCouldNotRefute(player_id=candidate))
                 continue
             if len(matches) == 1 and state.settings.auto_refute_single:
-                self.reveal(d, candidate, matches[0], automatic=True, reason="single")
+                self.reveal(d, candidate, matches[0], automatic=True, reason="single", cited=cited)
                 return
             d.emit(
                 ev.RefutationRequested(
@@ -152,10 +156,17 @@ class SuggestionSystem(System):
             raise fail(ErrorCode.NOT_REFUTER, "Você não está refutando agora.")
         if c.card_id not in refutation.options:
             raise fail(ErrorCode.INVALID_CARD, "Essa carta não refuta o palpite.")
-        self.reveal(d, c.player_id, c.card_id, automatic=False)
+        self.reveal(d, c.player_id, c.card_id, automatic=False, cited=_cited(refutation))
 
     def reveal(
-        self, d: Decision, refuter: str, card_id: str, *, automatic: bool, reason: str = ""
+        self,
+        d: Decision,
+        refuter: str,
+        card_id: str,
+        *,
+        automatic: bool,
+        cited: set[str],
+        reason: str = "",
     ) -> None:
         turn = d.state.turn
         assert turn is not None
@@ -171,7 +182,76 @@ class SuggestionSystem(System):
             ),
             ev.CardShown(refuter_id=refuter, suggester_id=suggester),
         )
+        self._spy(d, suggester, refuter, card_id)
+        self._counter_proof(d, suggester, refuter, cited)
         self._extend_turn(d)
+
+    # -- abilities that look over a suggestion ------------------------------------
+    @staticmethod
+    def _read_lips(d: Decision, suggester: str, refuters: list[str], cited: set[str]) -> None:
+        """Leitura labial: the suggester learns everyone who could refute."""
+        effect = armed.active(d.state, suggester, armed.LIP_READ)
+        if effect is None:
+            return
+        able = tuple(p for p in refuters if cited.intersection(d.state.hand(p)))
+        d.emit(
+            ev.EffectTriggered(player_id=suggester, kind=armed.LIP_READ, ability_id=effect[1]),
+            ev.RefutersKnown(player_id=suggester, refuter_ids=able),
+        )
+
+    @staticmethod
+    def _spy(d: Decision, suggester: str, refuter: str, card_id: str) -> None:
+        """Olhar atento (next card shown to anyone) and Grampo (cards shown by one player)."""
+        for watcher, effect in armed.everyone(d.state, armed.WATCH):
+            if watcher in (suggester, refuter):
+                continue
+            d.emit(
+                ev.EffectTriggered(player_id=watcher, kind=armed.WATCH, ability_id=effect[1]),
+                ev.CardDisclosed(
+                    player_id=watcher,
+                    card_id=card_id,
+                    from_player_id=refuter,
+                    ability_id=effect[1],
+                ),
+            )
+        for listener, effect in armed.everyone(d.state, armed.TAP):
+            if effect[2] != refuter or listener in (suggester, refuter):
+                continue
+            d.emit(
+                ev.CardDisclosed(
+                    player_id=listener,
+                    card_id=card_id,
+                    from_player_id=refuter,
+                    ability_id=effect[1],
+                )
+            )
+
+    @staticmethod
+    def _counter_proof(d: Decision, suggester: str, refuter: str, cited: set[str]) -> None:
+        """Contraprova: the next player after the refuter who could also refute shows one."""
+        effect = armed.active(d.state, suggester, armed.COUNTER_PROOF)
+        if effect is None:
+            return
+        d.emit(
+            ev.EffectTriggered(player_id=suggester, kind=armed.COUNTER_PROOF, ability_id=effect[1])
+        )
+        order = d.state.turn_order
+        start = order.index(refuter)
+        for offset in range(1, len(order)):
+            candidate = order[(start + offset) % len(order)]
+            if candidate == suggester:
+                return
+            matches = sorted(cited.intersection(d.state.hand(candidate)))
+            if matches:
+                d.emit(
+                    ev.CardDisclosed(
+                        player_id=suggester,
+                        card_id=d.rng.choice(matches),
+                        from_player_id=candidate,
+                        ability_id=effect[1],
+                    )
+                )
+                return
 
     @staticmethod
     def _extend_turn(d: Decision) -> None:
@@ -188,4 +268,15 @@ class SuggestionSystem(System):
         refutation = d.state.refutation
         assert refutation is not None
         card = d.rng.choice(sorted(refutation.options))
-        self.reveal(d, refutation.refuter_id, card, automatic=True, reason="timeout")
+        self.reveal(
+            d,
+            refutation.refuter_id,
+            card,
+            automatic=True,
+            reason="timeout",
+            cited=_cited(refutation),
+        )
+
+
+def _cited(refutation: RefutationInfo) -> set[str]:
+    return {refutation.suspect_id, refutation.weapon_id, refutation.room_id}

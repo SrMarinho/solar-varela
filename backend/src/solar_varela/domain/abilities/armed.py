@@ -13,6 +13,11 @@ WALK_THROUGH = "walk_through"
 REFUTE_FIRST = "refute_first"
 IMMUNE = "immune"
 SECOND_CHANCE = "second_chance"
+WATCH = "watch"
+TAP = "tap"
+COUNTER_PROOF = "counter_proof"
+LIP_READ = "lip_read"
+LOCKED_DOOR = "locked_door"
 
 
 def intuition(state: MatchState, player_id: str) -> Intuition | None:
@@ -39,6 +44,16 @@ def active(state: MatchState, player_id: str, kind: str) -> Effect | None:
     if armed is None:
         return None
     return next((e for e in armed.effects if e[0] == kind), None)
+
+
+def everyone(state: MatchState, kind: str) -> list[tuple[str, Effect]]:
+    """Every armed effect of ``kind`` at the table, with its owner."""
+    found: list[tuple[str, Effect]] = []
+    for player_id in state.turn_order:
+        effects = state.world.try_get(state.player_entity(player_id), ArmedEffects)
+        if effects is not None:
+            found.extend((player_id, e) for e in effects.effects if e[0] == kind)
+    return found
 
 
 def taken(state: MatchState) -> set[str]:
