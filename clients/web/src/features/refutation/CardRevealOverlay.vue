@@ -23,6 +23,9 @@ let resolveClose: (() => void) | null = null
 
 const off = animation.on('CardRevealed', async (event) => {
   if (event.data.suggester_id !== match.myId) return
+  // A bot playing my seat (or a match already over) must not pause the queue on a
+  // modal nobody asked for; the card still lands in the log and the notebook.
+  if (match.me?.controlled_by_bot || match.view?.phase !== 'em_andamento') return
   card.value = event.data.card_id as string
   from.value = event.data.refuter_id as string
   open.value = true
