@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useBreakpoints } from '@vueuse/core'
+import { createReusableTemplate, useBreakpoints } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -21,9 +21,13 @@ import { useMatchStore } from '@/stores/match'
 import ActionBar from './ActionBar.vue'
 import GameLog from './GameLog.vue'
 import HandPanel from './HandPanel.vue'
+import HandToggle from './HandToggle.vue'
 import NotebookPanel from './NotebookPanel.vue'
 import PlayersPanel from './PlayersPanel.vue'
 import StatusBanners from './StatusBanners.vue'
+
+// The title sits in the page header on desktop, freeing that height for the board.
+const [DefineHead, ReuseHead] = createReusableTemplate()
 
 const match = useMatchStore()
 const router = useRouter()
@@ -88,43 +92,55 @@ async function openAccusation() {
 
 <template>
   <div class="match">
+    <DefineHead>
+      <h1 class="display-lg">{{ title }}</h1>
+      <span v-if="match.isMyTurn && match.view?.phase === 'em_andamento'" class="turn-timer">
+        <TimerRing
+          :deadline="match.turn?.deadline"
+          :total="match.view?.settings.turn_timer"
+          :size="36"
+        />
+      </span>
+      <div v-if="finished" class="center__actions">
+        <BaseButton size="sm" variant="ghost" @click="resultOpen = true">Resultado</BaseButton>
+        <BaseButton size="sm" variant="primary" @click="openReport">
+          Relatório da partida
+        </BaseButton>
+      </div>
+    </DefineHead>
+
     <AppHeader
       subtitle="Rio de Janeiro · 1927"
       :meta="`Sala ${match.view?.code} · Turno ${String(match.turn?.number ?? 0).padStart(2, '0')}`"
       @leave="router.push({ name: 'menu' })"
-    />
+    >
+      <template v-if="isDesktop" #title><ReuseHead /></template>
+    </AppHeader>
 
     <div class="layout" :class="{ 'layout--desktop': isDesktop, 'layout--mobile': isMobile }">
       <aside v-if="isDesktop" class="col col--left">
         <PlayersPanel class="panel" />
         <GameLog class="panel log-panel" />
+        <ActionBar class="panel" docked @suggest="suggesting = true" @accuse="openAccusation" />
       </aside>
 
       <main class="center">
-        <div class="center__head">
-          <h1 class="display-lg">{{ title }}</h1>
-          <span v-if="match.isMyTurn && match.view?.phase === 'em_andamento'" class="turn-timer">
-            <TimerRing
-              :deadline="match.turn?.deadline"
-              :total="match.view?.settings.turn_timer"
-              :size="36"
-            />
-          </span>
-          <div v-if="finished" class="center__actions">
-            <BaseButton size="sm" variant="ghost" @click="resultOpen = true">Resultado</BaseButton>
-            <BaseButton size="sm" variant="primary" @click="openReport">
-              Relatório da partida
-            </BaseButton>
-          </div>
-        </div>
+        <div v-if="!isDesktop" class="center__head"><ReuseHead /></div>
         <StatusBanners />
         <!-- Phones have one column: the track sits above the board there. -->
         <RefutationTrack v-if="isMobile" />
         <div class="board-wrap">
           <GameBoard @move="move" />
-          <HandPanel v-model:open="handOpen" />
+          <HandToggle
+            v-if="isDesktop"
+            class="board-hand"
+            compact
+            :open="handOpen"
+            @click="handOpen = !handOpen"
+          />
         </div>
         <ActionBar
+          v-if="!isDesktop"
           class="panel action-bar"
           :hand-open="handOpen"
           @hand="handOpen = !handOpen"
@@ -177,6 +193,7 @@ async function openAccusation() {
       <PlayersPanel v-else />
     </AppModal>
 
+    <HandPanel v-model:open="handOpen" />
     <SuggestionPanel v-model:open="suggesting" />
     <RefuterModal />
     <CardRevealOverlay />
@@ -201,8 +218,11 @@ async function openAccusation() {
   gap: var(--space-4);
   padding: var(--space-4);
 }
+/* Slim sides: the board is square, so every pixel they give up widens it. */
 .layout--desktop {
-  grid-template-columns: minmax(260px, 300px) 1fr minmax(320px, 380px);
+  grid-template-columns: 250px minmax(0, 1fr) 320px;
+  gap: var(--space-3);
+  padding: var(--space-3);
 }
 .layout--mobile {
   grid-template-columns: 1fr;
@@ -244,6 +264,14 @@ async function openAccusation() {
 .center__head h1 {
   white-space: nowrap;
 }
+/* The title in the page header. */
+.header__title h1 {
+  overflow: hidden;
+  font-size: 26px;
+  line-height: 30px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .center__actions {
   display: flex;
   flex-wrap: nowrap;
@@ -258,6 +286,12 @@ async function openAccusation() {
 }
 .action-bar {
   flex: none;
+}
+.board-hand {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 2;
 }
 .col--tabs .tabs {
   display: flex;

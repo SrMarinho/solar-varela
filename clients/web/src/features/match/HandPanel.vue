@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onKeyStroke, useBreakpoints } from '@vueuse/core'
+import { useBreakpoints } from '@vueuse/core'
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { computed } from 'vue'
 
+import BaseButton from '@/design-system/BaseButton.vue'
 import GameCard from '@/design-system/GameCard.vue'
 import { useMatchStore } from '@/stores/match'
 
 /**
- * The hand floats over the bottom of the board, fanned like cards held by the player.
+ * The hand rises from the viewport edge, fanned like cards held by the player.
  * It has no panel of its own: the toggle lives next to the dice in the action bar.
  */
 const open = defineModel<boolean>('open', { default: false })
@@ -18,7 +20,10 @@ const publicCards = computed(() => match.view?.public_cards ?? [])
 const mustShow = computed(() => new Set(match.affordances?.must_show_card?.options ?? []))
 const locked = computed(() => match.turn?.state === 'aguardando_refutacao' && match.isMyTurn)
 
-onKeyStroke('Escape', () => (open.value = false))
+function restoreFocus(event: Event) {
+  event.preventDefault()
+  document.querySelector<HTMLButtonElement>('.hand-toggle')?.focus()
+}
 
 function tilt(index: number, total: number) {
   const offset = index - (total - 1) / 2
@@ -31,45 +36,64 @@ function tilt(index: number, total: number) {
 </script>
 
 <template>
-  <Transition name="hand">
-    <section v-show="open" id="hand" class="hand" aria-label="Sua mão">
-      <ul
-        v-if="hand.length"
-        class="fan"
-        data-testid="hand"
-        :class="{ 'is-locked': locked, 'is-narrow': narrow }"
+  <DialogRoot v-model:open="open">
+    <DialogPortal>
+      <DialogContent
+        id="hand"
+        class="hand"
+        :aria-describedby="undefined"
+        @click.self="open = false"
+        @close-auto-focus="restoreFocus"
       >
-        <li v-for="(card, i) in hand" :key="card" :style="tilt(i, hand.length)">
-          <GameCard
-            :card-id="card"
-            :size="narrow ? 'sm' : 'md'"
-            :highlighted="mustShow.has(card)"
-            :disabled="mustShow.size > 0 && !mustShow.has(card)"
-          />
-        </li>
-      </ul>
-      <p v-else class="empty body-sm">Você não tem cartas.</p>
-
-      <div v-if="publicCards.length" class="table">
-        <span class="label">Na mesa</span>
-        <ul>
-          <li v-for="card in publicCards" :key="card"><GameCard :card-id="card" size="xs" /></li>
+        <DialogTitle class="sr-only">Sua mão</DialogTitle>
+        <BaseButton class="hand-close" size="sm" icon="close" @click="open = false">
+          Guardar cartas
+        </BaseButton>
+        <ul
+          v-if="hand.length"
+          class="fan"
+          data-testid="hand"
+          :class="{ 'is-locked': locked, 'is-narrow': narrow }"
+        >
+          <li v-for="(card, i) in hand" :key="card" :style="tilt(i, hand.length)">
+            <GameCard
+              :card-id="card"
+              :size="narrow ? 'sm' : 'md'"
+              :highlighted="mustShow.has(card)"
+              :disabled="mustShow.size > 0 && !mustShow.has(card)"
+            />
+          </li>
         </ul>
-      </div>
-    </section>
-  </Transition>
+        <p v-else class="empty body-sm">Você não tem cartas.</p>
+
+        <div v-if="publicCards.length" class="table">
+          <span class="label">Na mesa</span>
+          <ul>
+            <li v-for="card in publicCards" :key="card"><GameCard :card-id="card" size="xs" /></li>
+          </ul>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <style scoped>
-/* Clicks pass through the empty space so the board stays usable around the cards. */
 .hand {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 5;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
   display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  pointer-events: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+  background: transparent;
+  outline: none;
+}
+.hand-close {
+  z-index: 3;
+  flex-shrink: 0;
+  margin-bottom: 64px;
 }
 .fan {
   list-style: none;
@@ -77,6 +101,8 @@ function tilt(index: number, total: number) {
   padding: 0;
   display: flex;
   justify-content: center;
+  flex-shrink: 0;
+  pointer-events: none;
   /* The bottom of the cards sinks below the edge, as if held from below. */
   transform: translateY(8%);
 }
@@ -136,32 +162,33 @@ function tilt(index: number, total: number) {
 }
 
 /* Cards rise from below, one after the other. */
-.hand-enter-active li,
-.hand-leave-active li {
-  transition:
-    transform 320ms var(--ease-out) calc(var(--i) * 35ms),
-    opacity 220ms ease calc(var(--i) * 35ms);
+.hand[data-state='open'] .fan {
+  animation: hand-rise 320ms var(--ease-out);
 }
-.hand-enter-active,
-.hand-leave-active {
-  transition: opacity 320ms;
+.hand[data-state='closed'] {
+  animation: hand-hide 220ms ease-in forwards;
 }
-.hand-enter-from li,
-.hand-leave-to li {
-  opacity: 0;
-  transform: translateY(110%) rotate(0);
+@keyframes hand-rise {
+  from {
+    transform: translateY(150%);
+  }
+  to {
+    transform: translateY(8%);
+  }
 }
-.hand-enter-from .table,
-.hand-leave-to .table {
-  opacity: 0;
-}
-.table {
-  transition: opacity 220ms;
+@keyframes hand-hide {
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hand-enter-active li,
-  .hand-leave-active li {
-    transition: opacity 120ms;
+  .hand[data-state],
+  .hand[data-state] .fan {
+    animation: none;
+  }
+  .fan li {
+    transition: none;
   }
 }
 @media (max-width: 767px) {

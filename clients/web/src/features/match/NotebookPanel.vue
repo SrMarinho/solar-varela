@@ -39,7 +39,6 @@ function holderTitle(card: CardInfo) {
     : `Quem tem ${card.name}? Clique para marcar.`
 }
 
-
 const sections = computed(() => [
   { value: 'suspect', label: 'Suspeitos', cards: catalog.suspects },
   { value: 'weapon', label: 'Armas', cards: catalog.weapons },
@@ -80,7 +79,7 @@ function cellLabel(card: CardInfo) {
             <tr class="section-head">
               <th scope="col" class="section-title">{{ section.label }}</th>
               <th scope="col" class="holder-head label subtle">Com</th>
-              <th scope="col" title="Envelope">
+              <th scope="col" class="envelope-head" title="Envelope">
                 <img src="/assets/ui/deco/monogram.svg" alt="Envelope" width="22" height="22" />
               </th>
             </tr>
@@ -159,7 +158,6 @@ function cellLabel(card: CardInfo) {
       </table>
     </div>
 
-
     <div class="legend body-sm" aria-hidden="true">
       <span><b class="mark--nao_tem">✗</b> Não está</span>
       <span><b class="mark--tem">✓</b> No envelope</span>
@@ -208,9 +206,14 @@ function cellLabel(card: CardInfo) {
   flex: 1;
   min-height: 0;
 }
+/* Fixed columns: a long card name shrinks into an ellipsis instead of pushing the marks out. */
 .grid {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+.envelope-head {
+  width: 40px;
 }
 .grid th,
 .grid td {

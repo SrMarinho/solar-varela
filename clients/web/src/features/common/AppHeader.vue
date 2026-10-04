@@ -21,16 +21,19 @@ function toggleTheme() {
 </script>
 
 <template>
-  <header class="header">
-    <button
-      class="header__brand"
-      aria-label="Ir para o menu"
-      @click="router.push({ name: 'menu' })"
-    >
-      <img :src="logo" alt="O Caso do Solar Varela" height="32" />
-    </button>
-    <span v-if="subtitle" class="label header__sub">{{ subtitle }}</span>
-    <span v-if="meta" class="label header__meta mono">{{ meta }}</span>
+  <header class="header" :class="{ 'header--titled': $slots.title }">
+    <div class="header__start">
+      <button
+        class="header__brand"
+        aria-label="Ir para o menu"
+        @click="router.push({ name: 'menu' })"
+      >
+        <img :src="logo" alt="O Caso do Solar Varela" height="32" />
+      </button>
+      <span v-if="subtitle" class="label header__sub">{{ subtitle }}</span>
+      <span v-if="meta" class="label header__meta mono">{{ meta }}</span>
+    </div>
+    <div v-if="$slots.title" class="header__title"><slot name="title" /></div>
     <div class="header__actions">
       <slot />
       <button
@@ -65,6 +68,16 @@ function toggleTheme() {
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
+.header__start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+/* A centred title: equal side tracks keep it on the page's axis while there is room. */
+.header--titled {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+}
 .header__brand {
   display: flex;
   border: 0;
@@ -79,6 +92,13 @@ function toggleTheme() {
 .header__sub,
 .header__meta {
   color: var(--text-subtle);
+}
+.header__title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
 }
 .header__actions {
   display: flex;

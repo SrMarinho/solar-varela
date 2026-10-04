@@ -308,6 +308,15 @@ const focusedLabel = computed(() => {
   opacity: 0.85;
   transition: opacity var(--dur-fast);
 }
+/* A column in the top corner fits in the margin the square board leaves on wide screens.
+   Phones keep it at the bottom: the panel buttons float over the top corner there. */
+@media (min-width: 768px) {
+  .board__tools {
+    top: var(--space-2);
+    bottom: auto;
+    flex-direction: column;
+  }
+}
 .board__tools:hover,
 .board__tools:focus-within {
   opacity: 1;
