@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
+import AppModal from '@/design-system/AppModal.vue'
+import GameCard from '@/design-system/GameCard.vue'
 import SuspectAvatar from '@/design-system/SuspectAvatar.vue'
 import TimerRing from '@/design-system/TimerRing.vue'
 import { useCatalogStore } from '@/stores/catalog'
@@ -42,11 +44,16 @@ const current = computed(() => {
   const revealed = after.find((e) => e.type === 'CardRevealed')
   const unrefuted = after.some((e) => e.type === 'SuggestionUnrefuted')
   const suggester = made.data.player_id as string
+  let turnStart: (typeof events)[number] | undefined
+  for (let i = start - 1; i >= 0 && !turnStart; i--) {
+    if (events[i]!.type === 'TurnStarted') turnStart = events[i]
+  }
   const order = view.turn_order
   const idx = order.indexOf(suggester)
   const consulted = order.slice(idx + 1).concat(order.slice(0, idx))
   return {
     live,
+    turn: (turnStart?.data.number as number | undefined) ?? null,
     suggester,
     cards: [made.data.suspect_id, made.data.weapon_id, made.data.room_id] as string[],
     consulted,
@@ -70,6 +77,11 @@ const STATE_LABEL = {
   idle: 'aguardando',
 } as const
 
+const expanded = ref(false)
+const title = computed(() =>
+  current.value?.live === false ? 'Último palpite' : 'Palpite em andamento',
+)
+
 function state(playerId: string): keyof typeof MARK {
   const c = current.value!
   if (c.passed.has(playerId)) return 'passed'
@@ -87,23 +99,43 @@ function state(playerId: string): keyof typeof MARK {
     aria-live="polite"
     :aria-label="current.live ? 'Palpite em andamento' : 'Último palpite'"
   >
+    <button
+      v-if="docked"
+      class="track__open"
+      :aria-label="`Ampliar ${title.toLowerCase()}`"
+      title="Clique para ver em detalhe"
+      @click="expanded = true"
+    />
     <p class="track__who">
       <span v-if="!current.live" class="track__tag">Último palpite</span>
       <strong>{{ whom(current.suggester) === 'você' ? 'Você' : whom(current.suggester) }}</strong>
       <span class="subtle">{{ current.live ? 'sugere' : 'sugeriu' }}</span>
     </p>
     <ul class="track__cards" aria-label="Cartas do palpite">
-      <li
-        v-for="card in current.cards"
-        :key="card"
-        class="chip"
-        :class="{ 'chip--revealed': card === current.revealedCard }"
-        :title="catalog.card(card).name"
-      >
-        {{ catalog.card(card).shortName }}
-      </li>
+      <!-- Docked there is room for the card art, which is quicker to recognise. -->
+      <template v-if="docked">
+        <li v-for="card in current.cards" :key="card" :title="catalog.card(card).name">
+          <GameCard
+            :card-id="card"
+            size="xs"
+            :highlighted="card === current.revealedCard"
+          />
+        </li>
+      </template>
+      <template v-else>
+        <li
+          v-for="card in current.cards"
+          :key="card"
+          class="chip"
+          :class="{ 'chip--revealed': card === current.revealedCard }"
+          :title="catalog.card(card).name"
+        >
+          {{ catalog.card(card).shortName }}
+        </li>
+      </template>
     </ul>
-    <ol class="track__line" aria-label="Ordem de refutação">
+    <!-- Docked, the order and the outcome only show in the enlarged view (click). -->
+    <ol v-if="!docked" class="track__line" aria-label="Ordem de refutação">
       <li
         v-for="id in current.consulted"
         :key="id"
@@ -126,12 +158,14 @@ function state(playerId: string): keyof typeof MARK {
         <span v-if="MARK[state(id)]" class="mark" aria-hidden="true">{{ MARK[state(id)] }}</span>
       </li>
     </ol>
-    <p class="track__result body-sm">
+    <p v-if="!docked" class="track__result body-sm">
       <span v-if="current.unrefuted" class="banner">Ninguém pôde refutar</span>
       <template v-else-if="current.done && current.refuter">
         <template v-if="current.revealedCard && current.suggester === match.myId">
           {{ match.playerName(current.refuter) }} lhe mostrou
-          <span class="chip chip--revealed">{{ catalog.card(current.revealedCard).shortName }}</span>
+          <span class="chip chip--revealed">{{
+            catalog.card(current.revealedCard).shortName
+          }}</span>
         </template>
         <template v-else>
           {{ match.playerName(current.refuter) }} mostrou uma carta a
@@ -143,6 +177,42 @@ function state(playerId: string): keyof typeof MARK {
   <section v-else-if="docked" class="track track--docked track--empty" aria-label="Palpite">
     <p class="subtle body-sm">Nenhum palpite ainda. Eles aparecem aqui.</p>
   </section>
+  <AppModal
+    v-if="docked && current"
+    v-model:open="expanded"
+    :title="title"
+    :description="`${whom(current.suggester) === 'você' ? 'Você' : whom(current.suggester)} ${current.live ? 'sugere' : 'sugeriu'}${current.turn ? ` no turno ${current.turn}` : ''}.`"
+    width="680px"
+  >
+    <div class="detail">
+      <ul class="detail__cards" aria-label="Cartas do palpite">
+        <li v-for="card in current.cards" :key="card">
+          <GameCard
+            :card-id="card"
+            size="md"
+            :highlighted="card === current.revealedCard"
+          />
+          <span class="detail__card-name">{{ catalog.card(card).name }}</span>
+        </li>
+      </ul>
+      <ol class="detail__line" aria-label="Ordem de refutação">
+        <li v-for="id in current.consulted" :key="id" :class="`is-${state(id)}`">
+          <SuspectAvatar
+            :suspect-id="match.playersById.get(id)?.suspect_id"
+            :size="32"
+            :dimmed="state(id) === 'passed'"
+          />
+          <span class="detail__name">{{ whom(id) === 'você' ? 'Você' : whom(id) }}</span>
+          <span class="detail__state">
+            <b v-if="MARK[state(id)]" class="mark-inline" aria-hidden="true">{{
+              MARK[state(id)]
+            }}</b>
+            {{ STATE_LABEL[state(id)] }}
+          </span>
+        </li>
+      </ol>
+    </div>
+  </AppModal>
 </template>
 
 <style scoped>
@@ -247,19 +317,24 @@ ol {
   font-size: 15px;
 }
 .track--docked {
+  position: relative;
   flex: none;
   /* Fixed slot: the notebook above never changes size as suggestions come and go. */
-  height: 148px;
-  overflow: auto;
-  align-content: flex-start;
+  height: 140px;
+  overflow: hidden;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0 var(--space-3) var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-color: var(--border-strong);
 }
 .track--past > * {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 .track--empty {
+  align-items: center;
   align-content: center;
   justify-content: center;
   text-align: center;
@@ -271,9 +346,86 @@ ol {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.track--docked .track__result {
-  flex-basis: 100%;
-  margin-left: 0;
+.track--docked .track__cards {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+.track--docked.track--empty {
+  display: flex;
+}
+.track__open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+}
+.track__open:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.track--docked:has(.track__open:hover) {
+  border-color: var(--accent);
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.detail__cards {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.detail__line {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+.detail__line li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+.detail__cards li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 150px;
+}
+.detail__card-name {
+  font-size: 13px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.detail__name {
+  font-weight: 600;
+}
+.detail__state {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.mark-inline {
+  margin-right: 4px;
+}
+.detail__line .is-passed .mark-inline,
+.detail__line li.is-passed .mark-inline {
+  color: var(--danger);
+}
+.detail__line li.is-shown .mark-inline {
+  color: var(--success);
+}
+.detail__line li.is-thinking .mark-inline {
+  color: var(--info);
+}
+.detail__line li.is-shown {
+  outline: 1px solid var(--success);
 }
 @keyframes glow {
   50% {
