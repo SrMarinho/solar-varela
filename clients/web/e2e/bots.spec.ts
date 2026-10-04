@@ -25,14 +25,6 @@ async function createRoom(page: Page, name: string): Promise<string> {
   return (await code.textContent())!.trim()
 }
 
-async function joinRoom(page: Page, code: string, name: string) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Entrar com código' }).click()
-  await page.getByPlaceholder('Como os outros vão te chamar').fill(name)
-  await page.getByPlaceholder('ABC234').fill(code)
-  await page.getByRole('button', { name: 'Entrar na sala' }).click()
-  await expect(page.getByRole('heading', { name: 'Escolha seu personagem' })).toBeVisible()
-}
 
 async function pickAndReady(page: Page, suspect: string) {
   await page.getByRole('radio', { name: new RegExp(suspect) }).click()
@@ -49,15 +41,6 @@ async function skipSetup(page: Page) {
   await expect(setup).toBeHidden({ timeout: 6000 })
 }
 
-async function activePage(pages: Page[]): Promise<Page> {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    for (const page of pages) {
-      if (await page.getByRole('button', { name: 'Rolar dados' }).isVisible().catch(() => false)) return page
-    }
-    await pages[0]!.waitForTimeout(500)
-  }
-  throw new Error('no active player found')
-}
 
 test('one person plays against two bots', async ({ browser }) => {
   const host = await newPlayer(browser)
@@ -107,4 +90,37 @@ test('one person plays against two bots', async ({ browser }) => {
   await expect(host.getByText(/Bot · \S+ tirou \d+/).first()).toBeVisible()
   await host.screenshot({ path: 'test-results/match-bots.png' })
   expect(myTurns > 0 || (await log.count()) > 0).toBeTruthy()
+})
+
+test('a bot plays my seat to the end and the match report opens', async ({ browser }) => {
+  // Bots think 0.8–2 s per action: a three-bot match takes a couple of minutes.
+  test.setTimeout(360_000)
+  const host = await newPlayer(browser)
+  await createRoom(host, 'Ana')
+  await pickAndReady(host, SUSPECTS[0]!)
+  await host.getByRole('button', { name: 'Normal' }).click()
+  await host.getByRole('button', { name: 'Normal' }).click()
+  const start = host.getByRole('button', { name: 'Iniciar partida' })
+  await expect(start).not.toHaveAttribute('aria-disabled', 'true')
+  await start.click()
+  await skipSetup(host)
+
+  await host.getByRole('button', { name: 'Deixar bot jogar' }).click()
+  await expect(host.getByText('Um bot está jogando por você.').first()).toBeVisible()
+
+  const result = host.getByRole('dialog', { name: /resolveu o caso|desvendou|Ninguém/ })
+  await expect(result).toBeVisible({ timeout: 330_000 })
+  await result.getByRole('button', { name: 'Ver relatório' }).click()
+
+  const report = host.getByRole('dialog', { name: 'Relatório da partida' })
+  await expect(report.getByRole('heading', { name: 'Mãos reveladas' })).toBeVisible()
+  await expect(report.getByRole('row')).toHaveCount(4)
+  await expect(report.getByText('Assumido por bot')).toBeVisible()
+  await host.screenshot({ path: 'test-results/match-report.png' })
+  await report.getByRole('button', { name: 'Fechar' }).last().click()
+  await expect(report).toBeHidden()
+
+  // Once the overlay is gone, the header keeps a way back to the report.
+  await host.getByRole('button', { name: 'Relatório da partida' }).click()
+  await expect(report.getByRole('heading', { name: 'Resumo' })).toBeVisible()
 })

@@ -34,30 +34,8 @@ async function joinRoom(page: Page, code: string, name: string) {
   await expect(page.getByRole('heading', { name: 'Escolha seu personagem' })).toBeVisible()
 }
 
-async function pickAndReady(page: Page, suspect: string) {
-  await page.getByRole('radio', { name: new RegExp(suspect) }).click()
-  await expect(page.getByRole('radio', { name: new RegExp(suspect) })).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('button', { name: 'Estou pronto' }).click()
-  await expect(page.getByRole('button', { name: 'Cancelar pronto' })).toBeVisible()
-}
 
-async function skipSetup(page: Page) {
-  const setup = page.getByRole('dialog', { name: 'Preparando a partida' })
-  await setup.waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined)
-  // Esc fast-forwards the animation queue (the overlay may also close by itself).
-  if (await setup.isVisible().catch(() => false)) await page.keyboard.press('Escape')
-  await expect(setup).toBeHidden({ timeout: 6000 })
-}
 
-async function activePage(pages: Page[]): Promise<Page> {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    for (const page of pages) {
-      if (await page.getByRole('button', { name: 'Rolar dados' }).isVisible().catch(() => false)) return page
-    }
-    await pages[0]!.waitForTimeout(500)
-  }
-  throw new Error('no active player found')
-}
 
 test('lobby changes are pushed over websocket and survive a dropped connection', async ({ browser }) => {
   const host = await newPlayer(browser)
