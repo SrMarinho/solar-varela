@@ -339,8 +339,8 @@ export class BoardRenderer {
           .rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2)
           .stroke({ color: this.colors.text, width: 1, alpha: 0.12 })
     hall.addChild(grid)
-    const label = this.label('SAGUÃO', rect.x + rect.w / 2, rect.y + rect.h - 22, 14)
-    hall.addChild(label)
+    // Same plaque as the rooms, so the hall's name stands out just as much.
+    hall.addChild(this.plaque('Saguão', rect.x + rect.w / 2, rect.y + rect.h - 22))
     this.roomsLayer.addChild(hall)
   }
 
