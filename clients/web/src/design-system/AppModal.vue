@@ -69,7 +69,7 @@ const emit = defineEmits<{ 'update:open': [boolean] }>()
   animation: fade var(--dur-base) var(--ease-out);
 }
 .overlay--dark {
-  background: radial-gradient(circle at 50% 40%, rgb(30 33 40 / 0.6), rgb(5 6 8 / 0.96) 70%);
+  background: radial-gradient(circle at 50% 40%, rgb(30 33 40 / 0.35), rgb(5 6 8 / 0.8) 70%);
 }
 .modal {
   position: fixed;
@@ -81,14 +81,16 @@ const emit = defineEmits<{ 'update:open': [boolean] }>()
   display: flex;
   flex-direction: column;
   transform: translate(-50%, -50%);
-  background: var(--surface-2);
+  /* Slightly see-through glass: the board stays visible behind the dialog. */
+  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+  backdrop-filter: blur(16px) saturate(1.1);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-3);
   animation: pop var(--dur-slow) var(--ease-out);
 }
 .modal--dark {
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
   border-color: var(--border-strong);
 }
 .modal__header {

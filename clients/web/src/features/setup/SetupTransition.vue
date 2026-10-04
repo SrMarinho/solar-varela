@@ -92,7 +92,7 @@ function finish() {
   align-items: center;
   justify-content: center;
   gap: var(--space-5);
-  background: radial-gradient(circle at 50% 40%, rgb(30 33 40 / 0.9), rgb(5 6 8 / 0.98) 70%);
+  background: radial-gradient(circle at 50% 40%, rgb(30 33 40 / 0.72), rgb(5 6 8 / 0.9) 70%);
   cursor: pointer;
 }
 .envelope {
