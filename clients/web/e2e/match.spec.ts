@@ -90,7 +90,7 @@ test('three players play a turn, keep hands private and one accuses wrongly', as
   )
   const all = hands.flat()
   expect(new Set(all).size).toBe(all.length)
-  expect(all.length).toBe(18)
+  expect(all).toHaveLength(18)
 
   // Active player rolls and moves to the first offered destination.
   const active = await activePage(pages)

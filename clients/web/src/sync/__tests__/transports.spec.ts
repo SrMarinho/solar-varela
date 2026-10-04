@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError } from '@/api/client'
+import { ApiError, type api } from '@/api/client'
 import type { ViewUpdate } from '@/api/types'
 
 import { FallbackTransport } from '../fallbackTransport'
@@ -194,7 +194,7 @@ describe('WebSocketTransport', () => {
 describe('PollingTransport', () => {
   it('polls with since and reports fatal auth errors', async () => {
     const fetchView = vi
-      .fn()
+      .fn<typeof api.view>()
       .mockResolvedValueOnce(fakeUpdate(2))
       .mockResolvedValueOnce(null)
       .mockRejectedValueOnce(new ApiError(401, 'UNAUTHORIZED', 'x'))
@@ -211,7 +211,7 @@ describe('PollingTransport', () => {
   })
 
   it('backs off on network errors and reports reconnecting', async () => {
-    const fetchView = vi.fn().mockRejectedValue(new ApiError(0, 'NETWORK', 'x'))
+    const fetchView = vi.fn<typeof api.view>().mockRejectedValue(new ApiError(0, 'NETWORK', 'x'))
     const t = new PollingTransport({ fetchView, isHidden: () => false })
     const r = recorder()
     t.start(context, r.handlers)

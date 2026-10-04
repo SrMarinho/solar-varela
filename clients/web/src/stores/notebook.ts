@@ -91,7 +91,7 @@ export const useNotebookStore = defineStore('notebook', () => {
     const others = columns.value.filter((c) => c !== me)
     const current = others.find((c) => manual.value[card]?.[c] === 'tem')
     const next = others[(current ? others.indexOf(current) : -1) + 1] ?? null
-    const row = { ...(manual.value[card] ?? {}) }
+    const row = { ...manual.value[card] }
     if (current) delete row[current]
     if (next) row[next] = 'tem'
     manual.value = { ...manual.value, [card]: row }
@@ -107,7 +107,7 @@ export const useNotebookStore = defineStore('notebook', () => {
   }
 
   function setMark(card: string, column: string, mark: Mark) {
-    const row = { ...(manual.value[card] ?? {}) }
+    const row = { ...manual.value[card] }
     if (mark === 'vazio') delete row[column]
     else row[column] = mark
     manual.value = { ...manual.value, [card]: row }
@@ -169,7 +169,7 @@ export const useNotebookStore = defineStore('notebook', () => {
           Object.fromEntries(Object.entries(row).map(([col, c]) => [col, c.mark])),
         ]),
       )
-      notes.value = { ...(data.notes ?? {}) }
+      notes.value = { ...data.notes }
       generalNotes.value = data.general_notes ?? ''
     } catch {
       loadedFor.value = null
