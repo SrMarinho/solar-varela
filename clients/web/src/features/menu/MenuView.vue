@@ -6,8 +6,10 @@ import { api, ApiError } from '@/api/client'
 import AppModal from '@/design-system/AppModal.vue'
 import BaseButton from '@/design-system/BaseButton.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
+import { useSettingsDialog } from '@/composables/useSettingsDialog'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
+import { usePreferencesStore } from '@/stores/preferences'
 import { useSessionStore } from '@/stores/session'
 
 import RainCanvas from './RainCanvas.vue'
@@ -17,6 +19,23 @@ const route = useRoute()
 const session = useSessionStore()
 const catalog = useCatalogStore()
 const match = useMatchStore()
+const preferences = usePreferencesStore()
+const { show: showSettings } = useSettingsDialog()
+
+// The menu panel leans under the pointer, the side it hovers turning away in perspective,
+// barely. Mouse only, and never with reduced motion.
+const tilt = ref({ x: 0, y: 0 })
+function lean(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || preferences.reducedMotion) return
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  tilt.value = {
+    x: ((event.clientX - box.left) / box.width - 0.5) * 2,
+    y: ((event.clientY - box.top) / box.height - 0.5) * 2,
+  }
+}
+function settle() {
+  tilt.value = { x: 0, y: 0 }
+}
 
 type Dialog = 'create' | 'join' | null
 const dialog = ref<Dialog>(null)
@@ -70,7 +89,12 @@ async function retryConnection() {
   <main class="menu">
     <div class="menu__bg" aria-hidden="true" />
     <RainCanvas />
-    <section class="menu__content">
+    <section
+      class="menu__content"
+      :style="{ '--tx': tilt.x, '--ty': tilt.y }"
+      @pointermove="lean"
+      @pointerleave="settle"
+    >
       <img
         class="menu__logo"
         src="/assets/brand/logo-empilhado-dark.svg"
@@ -113,7 +137,7 @@ async function retryConnection() {
           <BaseButton variant="ghost" icon="help" @click="router.push({ name: 'rules' })"
             >Como jogar</BaseButton
           >
-          <BaseButton variant="ghost" icon="settings" @click="router.push({ name: 'settings' })">
+          <BaseButton variant="ghost" icon="settings" @click="showSettings">
             Configurações
           </BaseButton>
         </div>
@@ -193,6 +217,9 @@ async function retryConnection() {
 }
 .menu__content {
   position: relative;
+  transform: perspective(1000px) rotateY(calc(var(--tx, 0) * 4deg))
+    rotateX(calc(var(--ty, 0) * -4deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
   z-index: 1;
   width: min(420px, calc(100vw - 32px));
   margin-left: clamp(16px, 9vw, 160px);

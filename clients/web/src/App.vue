@@ -3,6 +3,7 @@ import { TooltipProvider } from 'reka-ui'
 import { RouterView } from 'vue-router'
 
 import ToastHost from '@/design-system/ToastHost.vue'
+import SettingsModal from '@/features/settings/SettingsModal.vue'
 import { useAnnouncerStore } from '@/stores/announcer'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -18,6 +19,7 @@ const announcer = useAnnouncerStore()
       </Transition>
     </RouterView>
     <ToastHost />
+    <SettingsModal />
     <div class="sr-only" aria-live="polite">{{ announcer.polite }}</div>
     <div class="sr-only" aria-live="assertive">{{ announcer.assertive }}</div>
   </TooltipProvider>

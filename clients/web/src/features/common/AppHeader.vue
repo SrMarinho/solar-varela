@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { useSettingsDialog } from '@/composables/useSettingsDialog'
 import SvIcon from '@/design-system/SvIcon.vue'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -10,14 +11,11 @@ defineEmits<{ leave: [] }>()
 
 const router = useRouter()
 const preferences = usePreferencesStore()
+const { show: showSettings } = useSettingsDialog()
 const logo = computed(
   () =>
     `/assets/brand/logo-horizontal-${preferences.resolvedTheme === 'dark' ? 'dark' : 'light'}.svg`,
 )
-
-function toggleTheme() {
-  preferences.theme = preferences.resolvedTheme === 'dark' ? 'light' : 'dark'
-}
 </script>
 
 <template>
@@ -36,18 +34,7 @@ function toggleTheme() {
     <div v-if="$slots.title" class="header__title"><slot name="title" /></div>
     <div class="header__actions">
       <slot />
-      <button
-        class="icon-btn"
-        :aria-label="preferences.resolvedTheme === 'dark' ? 'Tema claro' : 'Tema escuro'"
-        @click="toggleTheme"
-      >
-        <SvIcon :name="preferences.resolvedTheme === 'dark' ? 'theme-light' : 'theme-dark'" />
-      </button>
-      <button
-        class="icon-btn"
-        aria-label="Configurações"
-        @click="router.push({ name: 'settings' })"
-      >
+      <button class="icon-btn" aria-label="Configurações" @click="showSettings">
         <SvIcon name="settings" />
       </button>
       <button class="icon-btn header__leave" aria-label="Sair" @click="$emit('leave')">

@@ -19,11 +19,6 @@ const router = createRouter({
       name: 'rules',
       component: () => import('@/features/rules/RulesView.vue'),
     },
-    {
-      path: '/configuracoes',
-      name: 'settings',
-      component: () => import('@/features/settings/SettingsView.vue'),
-    },
     { path: '/:pathMatch(.*)*', redirect: { name: 'menu' } },
   ],
 })
