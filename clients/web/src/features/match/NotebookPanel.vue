@@ -39,14 +39,6 @@ function holderTitle(card: CardInfo) {
     : `Quem tem ${card.name}? Clique para marcar.`
 }
 
-/** "Bia tem uma de: …" constraints still open. */
-const pendingClues = computed(() =>
-  notebook.pending.map((clue) => ({
-    key: `${clue.player}:${clue.cards.join(',')}`,
-    player: match.playersById.get(clue.player),
-    cards: clue.cards.map((id) => catalog.card(id).shortName),
-  })),
-)
 
 const sections = computed(() => [
   { value: 'suspect', label: 'Suspeitos', cards: catalog.suspects },
@@ -167,17 +159,6 @@ function cellLabel(card: CardInfo) {
       </table>
     </div>
 
-    <section v-if="pendingClues.length" class="clues" aria-label="Pistas pendentes">
-      <h3 class="label subtle">Pistas pendentes</h3>
-      <ul>
-        <li v-for="clue in pendingClues" :key="clue.key" class="body-sm">
-          <SuspectAvatar :suspect-id="clue.player?.suspect_id" :size="18" />
-          <span
-            ><b>{{ clue.player?.name }}</b> tem uma de: {{ clue.cards.join(', ') }}</span
-          >
-        </li>
-      </ul>
-    </section>
 
     <div class="legend body-sm" aria-hidden="true">
       <span><b class="mark--nao_tem">✗</b> Não está</span>
@@ -285,20 +266,6 @@ function cellLabel(card: CardInfo) {
   top: 50%;
   border-top: 1.5px solid var(--danger);
   transform: rotate(-45deg);
-}
-.clues ul {
-  list-style: none;
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.clues li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-muted);
 }
 .row-name {
   display: inline-flex;
