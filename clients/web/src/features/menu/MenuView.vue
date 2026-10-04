@@ -12,6 +12,8 @@ import { useMatchStore } from '@/stores/match'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSessionStore } from '@/stores/session'
 
+import RulesModal from '@/features/rules/RulesModal.vue'
+
 import RainCanvas from './RainCanvas.vue'
 
 const router = useRouter()
@@ -21,6 +23,7 @@ const catalog = useCatalogStore()
 const match = useMatchStore()
 const preferences = usePreferencesStore()
 const { show: showSettings } = useSettingsDialog()
+const rulesOpen = ref(false)
 
 // The menu panel leans under the pointer, the side it hovers turning away in perspective,
 // barely. Mouse only, and never with reduced motion.
@@ -134,9 +137,7 @@ async function retryConnection() {
           Entrar com código
         </BaseButton>
         <div class="menu__row">
-          <BaseButton variant="ghost" icon="help" @click="router.push({ name: 'rules' })"
-            >Como jogar</BaseButton
-          >
+          <BaseButton variant="ghost" icon="help" @click="rulesOpen = true">Como jogar</BaseButton>
           <BaseButton variant="ghost" icon="settings" @click="showSettings">
             Configurações
           </BaseButton>
@@ -190,6 +191,7 @@ async function retryConnection() {
         </BaseButton>
       </form>
     </AppModal>
+    <RulesModal v-model:open="rulesOpen" />
   </main>
 </template>
 

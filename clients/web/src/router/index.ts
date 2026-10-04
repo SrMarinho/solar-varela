@@ -14,11 +14,6 @@ const router = createRouter({
       props: true,
       meta: { requiresSession: true },
     },
-    {
-      path: '/como-jogar',
-      name: 'rules',
-      component: () => import('@/features/rules/RulesView.vue'),
-    },
     { path: '/:pathMatch(.*)*', redirect: { name: 'menu' } },
   ],
 })

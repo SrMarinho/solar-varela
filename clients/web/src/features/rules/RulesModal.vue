@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-
-import BaseButton from '@/design-system/BaseButton.vue'
+import AppModal from '@/design-system/AppModal.vue'
 import DecoDivider from '@/design-system/DecoDivider.vue'
 
-const router = useRouter()
+/** The rules as an overlay over the main menu. */
+const open = defineModel<boolean>('open', { required: true })
 
 const steps = [
   {
@@ -35,40 +34,32 @@ const steps = [
 </script>
 
 <template>
-  <main class="rules">
-    <BaseButton variant="ghost" icon="back" @click="router.push({ name: 'menu' })"
-      >Voltar</BaseButton
-    >
-    <h1 class="display-lg">Como jogar</h1>
-    <p class="muted">
-      Rio de Janeiro, 1927. O Barão Varela foi encontrado morto durante a festa de gala. Seis
-      convidados, seis armas, nove cômodos. Descubra quem, com o quê e onde antes dos outros.
-    </p>
-    <DecoDivider />
-    <ol class="steps">
-      <li v-for="step in steps" :key="step.title" class="step panel">
-        <h2 class="subheading">{{ step.title }}</h2>
-        <p class="muted">{{ step.text }}</p>
-      </li>
-    </ol>
-    <p class="body-sm subtle">
-      Tempo de turno, refutação e acusação aparecem num anel; se acabar, a vez passa
-      automaticamente.
-    </p>
-  </main>
+  <AppModal v-model:open="open" title="Como jogar" width="860px">
+    <div class="rules">
+      <p class="muted">
+        Rio de Janeiro, 1927. O Barão Varela foi encontrado morto durante a festa de gala. Seis
+        convidados, seis armas, nove cômodos. Descubra quem, com o quê e onde antes dos outros.
+      </p>
+      <DecoDivider />
+      <ol class="steps">
+        <li v-for="step in steps" :key="step.title" class="step panel">
+          <h2 class="subheading">{{ step.title }}</h2>
+          <p class="muted">{{ step.text }}</p>
+        </li>
+      </ol>
+      <p class="body-sm subtle">
+        Tempo de turno, refutação e acusação aparecem num anel; se acabar, a vez passa
+        automaticamente.
+      </p>
+    </div>
+  </AppModal>
 </template>
 
 <style scoped>
 .rules {
-  max-width: 820px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-7);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-.rules > :first-child {
-  align-self: flex-start;
 }
 .steps {
   list-style: none;
@@ -82,7 +73,7 @@ const steps = [
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 .step h2 {
   font-family: var(--font-display);
