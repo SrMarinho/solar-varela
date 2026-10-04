@@ -106,7 +106,7 @@ test('a bot plays my seat to the end and the match report opens', async ({ brows
   await skipSetup(host)
 
   await host.getByRole('button', { name: 'Deixar bot jogar' }).click()
-  await expect(host.getByText('Um bot está jogando por você.').first()).toBeVisible()
+  await expect(host.getByText('Bot jogando por você.').first()).toBeVisible()
 
   const result = host.getByRole('dialog', { name: /resolveu o caso|desvendou|Ninguém/ })
   await expect(result).toBeVisible({ timeout: 330_000 })

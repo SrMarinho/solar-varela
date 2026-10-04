@@ -11,8 +11,10 @@ const showEnvelope = ref(false)
 const eliminated = computed(
   () => match.me?.status === 'eliminado' && match.view?.phase === 'em_andamento',
 )
-const away = computed(() => !!match.affordances?.can_return_from_away)
-const botPlaying = computed(() => !!match.me?.controlled_by_bot)
+// While a bot plays the seat, the action bar carries the notice and "Retomar controle".
+const away = computed(
+  () => !!match.affordances?.can_return_from_away && !match.me?.controlled_by_bot,
+)
 </script>
 
 <template>
@@ -31,13 +33,10 @@ const botPlaying = computed(() => !!match.me?.controlled_by_bot)
   </div>
   <div v-if="away" class="banner banner--away" role="status">
     <SvIcon name="timer" />
-    <span v-if="botPlaying">Um <strong>bot</strong> está jogando por você.</span>
-    <span v-else
-      >Você foi marcado como <strong>ausente</strong> e seus turnos estão sendo pulados.</span
-    >
-    <BaseButton size="sm" variant="primary" @click="match.send({ type: 'ReturnFromAway' })">{{
-      botPlaying ? 'Retomar controle' : 'Voltar ao jogo'
-    }}</BaseButton>
+    <span>Você foi marcado como <strong>ausente</strong> e seus turnos estão sendo pulados.</span>
+    <BaseButton size="sm" variant="primary" @click="match.send({ type: 'ReturnFromAway' })">
+      Voltar ao jogo
+    </BaseButton>
   </div>
 </template>
 

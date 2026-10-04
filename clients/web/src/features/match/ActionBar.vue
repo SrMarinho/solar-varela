@@ -18,7 +18,7 @@ const busy = computed(() => match.sending || animation.blocking)
 const botPlaying = computed(() => !!match.me?.controlled_by_bot)
 const waitingText = computed(() => {
   const turn = match.turn
-  if (botPlaying.value) return 'Um bot está jogando por você.'
+  if (botPlaying.value) return 'Bot jogando por você.'
   if (!turn || match.isMyTurn) return null
   const name = match.playerName(turn.active_player_id)
   if (turn.state === 'aguardando_refutacao')
@@ -42,6 +42,16 @@ const noMoves = computed(
     <DicePair :dice="match.turn?.dice" />
 
     <p v-if="waitingText" class="waiting body-sm muted" role="status">{{ waitingText }}</p>
+    <!-- The bot notice lives here (not as a banner above the board) to keep the board big. -->
+    <BaseButton
+      v-if="botPlaying && a?.can_return_from_away"
+      size="sm"
+      variant="primary"
+      :disabled="match.sending"
+      @click="match.send({ type: 'ReturnFromAway' })"
+    >
+      Retomar controle
+    </BaseButton>
     <template v-else-if="a && match.isMyTurn">
       <p v-if="noMoves" class="waiting body-sm" role="status">
         Nenhuma casa alcançável. Acuse ou encerre a vez.
