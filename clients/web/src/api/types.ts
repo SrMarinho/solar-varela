@@ -21,6 +21,8 @@ export type Catalog = S['CatalogOut']
 export type NotebookData = S['NotebookData']
 export type CellMark = S['CellMark']
 export type ApiErrorBody = S['ErrorOut']
+export type MatchReport = S['MatchReport']
+export type PlayerReport = S['PlayerReport']
 
 export type ClientCommand = S['CommandEnvelope']['command']
 export type CommandType = ClientCommand['type']

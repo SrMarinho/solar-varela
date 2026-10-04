@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 
 import GameBoard from '@/board/GameBoard.vue'
 import AppModal from '@/design-system/AppModal.vue'
+import BaseButton from '@/design-system/BaseButton.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
 import TimerRing from '@/design-system/TimerRing.vue'
 import AccusationFlow from '@/features/accusation/AccusationFlow.vue'
@@ -12,6 +13,7 @@ import AppHeader from '@/features/common/AppHeader.vue'
 import CardRevealOverlay from '@/features/refutation/CardRevealOverlay.vue'
 import RefutationTrack from '@/features/refutation/RefutationTrack.vue'
 import RefuterModal from '@/features/refutation/RefuterModal.vue'
+import MatchReportModal from '@/features/result/MatchReportModal.vue'
 import ResultOverlay from '@/features/result/ResultOverlay.vue'
 import SuggestionPanel from '@/features/suggestion/SuggestionPanel.vue'
 import { useMatchStore } from '@/stores/match'
@@ -33,6 +35,13 @@ const suggesting = ref(false)
 const sheet = ref<'notebook' | 'log' | 'players' | null>(null)
 const tablet = ref<'notebook' | 'log'>('notebook')
 const resultOpen = ref(false)
+const reportOpen = ref(false)
+const finished = computed(() => match.view?.phase === 'finalizada')
+
+function openReport() {
+  resultOpen.value = false
+  reportOpen.value = true
+}
 
 const title = computed(() => {
   const view = match.view
@@ -100,6 +109,12 @@ async function openAccusation() {
               :size="36"
             />
           </span>
+          <div v-if="finished" class="center__actions">
+            <BaseButton size="sm" variant="ghost" @click="resultOpen = true">Resultado</BaseButton>
+            <BaseButton size="sm" variant="primary" @click="openReport">
+              Relatório da partida
+            </BaseButton>
+          </div>
         </div>
         <StatusBanners />
         <RefutationTrack />
@@ -154,7 +169,8 @@ async function openAccusation() {
     <RefuterModal />
     <CardRevealOverlay />
     <AccusationFlow @finished="match.view?.phase === 'finalizada' && (resultOpen = true)" />
-    <ResultOverlay v-model:open="resultOpen" />
+    <ResultOverlay v-model:open="resultOpen" @report="openReport" />
+    <MatchReportModal v-model:open="reportOpen" />
   </div>
 </template>
 
@@ -200,9 +216,18 @@ async function openAccusation() {
 }
 .center__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+}
+.center__head h1 {
+  white-space: nowrap;
+}
+.center__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
 }
 .board-wrap {
   flex: 1;

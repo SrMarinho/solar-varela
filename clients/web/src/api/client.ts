@@ -1,12 +1,13 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 
 import type { paths } from './schema'
-import { parseViewUpdate } from './validation'
+import { parseMatchReport, parseViewUpdate } from './validation'
 import type {
   ApiErrorBody,
   Catalog,
   ClientCommand,
   Credentials,
+  MatchReport,
   NotebookData,
   SettingsPatch,
   ViewUpdate,
@@ -127,5 +128,13 @@ export const api = {
       }),
     )
     return data as NotebookData
+  },
+
+  /** Available once the match is over (HTTP 409 before that). */
+  async report(matchId: string): Promise<MatchReport> {
+    const { data } = await call(
+      http.GET('/api/matches/{match_id}/report', { params: { path: { match_id: matchId } } }),
+    )
+    return parseMatchReport(data)
   },
 }

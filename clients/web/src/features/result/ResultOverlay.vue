@@ -11,7 +11,7 @@ import { useMatchStore } from '@/stores/match'
 import { useSessionStore } from '@/stores/session'
 
 defineProps<{ open: boolean }>()
-const emit = defineEmits<{ 'update:open': [boolean] }>()
+const emit = defineEmits<{ 'update:open': [boolean]; report: [] }>()
 
 const match = useMatchStore()
 const catalog = useCatalogStore()
@@ -96,6 +96,7 @@ function toMenu() {
     </div>
     <template #footer>
       <BaseButton variant="secondary" @click="emit('update:open', false)">Ver tabuleiro</BaseButton>
+      <BaseButton variant="secondary" @click="emit('report')">Ver relatório</BaseButton>
       <BaseButton variant="primary" @click="toMenu">Jogar novamente</BaseButton>
     </template>
   </AppModal>

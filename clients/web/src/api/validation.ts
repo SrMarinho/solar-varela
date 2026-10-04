@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { ViewUpdate } from './types'
+import type { MatchReport, ViewUpdate } from './types'
 
 /** Runtime guard for the polling payload: the UI trusts only well-formed data. */
 const position = z.object({
@@ -123,4 +123,79 @@ const viewUpdate = z.object({ view, events: z.array(event) })
 
 export function parseViewUpdate(raw: unknown): ViewUpdate {
   return viewUpdate.parse(raw) as ViewUpdate
+}
+
+const num = z.number()
+const optNum = z.number().nullable()
+const cardCount = z.object({ card_id: z.string(), count: z.number().int() }).nullable()
+
+const report = z.object({
+  winner_id: z.string().nullable(),
+  reason: z.string(),
+  envelope: solution,
+  summary: z.object({
+    duration_seconds: num,
+    turns: z.number().int(),
+    rounds: num,
+    avg_turn_seconds: optNum,
+    longest_turn_seconds: optNum,
+    longest_turn_player_id: z.string().nullable(),
+    suggestions: z.number().int(),
+    unrefuted: z.number().int(),
+    auto_reveals: z.number().int(),
+    timeouts: z.number().int(),
+    accusations_right: z.number().int(),
+    accusations_wrong: z.number().int(),
+  }),
+  players: z.array(
+    z.object({
+      player_id: z.string(),
+      name: z.string().max(64),
+      suspect_id: z.string().nullable(),
+      bot: z.enum(['facil', 'normal']).nullable(),
+      bot_took_over: z.boolean(),
+      status: z.string(),
+      winner: z.boolean(),
+      accusation: z.enum(['certa', 'errada']).nullable(),
+      turns: z.number().int(),
+      avg_turn_seconds: optNum,
+      suggestions: z.number().int(),
+      unrefuted: z.number().int(),
+      cards_received: z.number().int(),
+      cards_shown: z.number().int(),
+      could_not_refute: z.number().int(),
+      squares_walked: z.number().int(),
+      dice_avg: optNum,
+      passages: z.number().int(),
+      summoned: z.number().int(),
+      timeouts: z.number().int(),
+      hand: z.array(z.string()),
+    }),
+  ),
+  highlights: z.array(
+    z.object({ key: z.string(), title: z.string(), player_id: z.string(), value: z.string() }),
+  ),
+  public_cards: z.array(z.string()),
+  envelope_discovery: z.array(
+    z.object({
+      card_id: z.string(),
+      first_suggested_turn: z.number().int().nullable(),
+      times_suggested: z.number().int(),
+    }),
+  ),
+  most_suggested: cardCount,
+  most_visited_room: cardCount,
+  timeline: z.array(
+    z.object({
+      turn: z.number().int(),
+      seconds: num,
+      kind: z.string(),
+      player_id: z.string().nullable(),
+      text: z.string(),
+    }),
+  ),
+})
+
+export function parseMatchReport(raw: unknown): MatchReport {
+  return report.parse(raw) as MatchReport
 }
