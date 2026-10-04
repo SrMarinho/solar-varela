@@ -13,8 +13,6 @@ const props = withDefaults(
     interactive?: boolean
     /** Notebook hint shown in pickers (✗ / ✓ / ?) without blocking the choice. */
     hint?: 'nao_tem' | 'tem' | 'talvez' | null
-    /** Prefer the ambient illustration when the card has one. */
-    scene?: boolean
   }>(),
   { size: 'md' },
 )
@@ -22,8 +20,9 @@ defineEmits<{ select: [string] }>()
 
 const catalog = useCatalogStore()
 const card = computed(() => catalog.card(props.cardId))
-const art = computed(() => (props.scene && card.value.sceneImage) || card.value.image)
-const sceneArt = computed(() => props.scene && !!card.value.sceneImage)
+// Suspects and weapons show their ambient illustration; rooms keep the board art.
+const art = computed(() => card.value.sceneImage ?? card.value.image)
+const sceneArt = computed(() => !!card.value.sceneImage)
 const sealIcon = computed(() => `/assets/ui/cards/seal-${card.value.kind}-dark.svg`)
 const hintLabel = computed(() =>
   props.hint === 'nao_tem'

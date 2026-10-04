@@ -51,6 +51,7 @@ export const useCatalogStore = defineStore('catalog', () => {
         name: s.name,
         shortName: s.short_name,
         image: assetUrl(`suspects/${s.id}.webp`),
+        sceneImage: assetUrl(`suspects/scene-${s.id}.webp`),
         color: s.color,
       })),
       ...c.weapons.map((w) => ({

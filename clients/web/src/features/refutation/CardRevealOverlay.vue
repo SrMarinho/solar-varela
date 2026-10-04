@@ -75,7 +75,7 @@ function close() {
     <div class="stage">
       <div ref="flipper" class="flipper">
         <div class="face front">
-          <GameCard v-if="card" :card-id="card" size="lg" highlighted scene />
+          <GameCard v-if="card" :card-id="card" size="lg" highlighted />
           <span class="shine" aria-hidden="true" />
         </div>
         <div class="face back"><CardBack size="lg" /></div>
