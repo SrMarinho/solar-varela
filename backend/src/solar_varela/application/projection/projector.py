@@ -139,6 +139,7 @@ class Projector:
         status = state.status(viewer_id)
         seen = state.world.get(entity, SeenCards)
         known = state.world.try_get(entity, KnownEnvelope)
+        playing = state.phase is MatchPhase.EM_ANDAMENTO
         solution: SolutionView | None = None
         if known is not None:
             solution = SolutionView(
@@ -157,7 +158,8 @@ class Projector:
                 for card, giver, turn in seen.entries
             ],
             envelope=solution,
-            controlled_by_bot=BotSystem.under_takeover(state, viewer_id),
+            # Only meaningful while playing: once over, nobody is "being played for".
+            controlled_by_bot=playing and BotSystem.under_takeover(state, viewer_id),
         )
 
     @staticmethod
@@ -166,6 +168,7 @@ class Projector:
     ) -> list[PublicPlayerView]:
         result: list[PublicPlayerView] = []
         started = state.phase is not MatchPhase.LOBBY
+        playing = state.phase is MatchPhase.EM_ANDAMENTO
         for info in state.players():
             seat = state.lobby_seat(info.player_id)
             status = state.status(info.player_id)
@@ -190,7 +193,7 @@ class Projector:
                     hand_size=len(state.hand(info.player_id)) if started else 0,
                     has_accused=status.has_accused,
                     bot=bot.difficulty.value if bot is not None and not bot.takeover else None,
-                    controlled_by_bot=bot is not None and bot.takeover,
+                    controlled_by_bot=playing and bot is not None and bot.takeover,
                 )
             )
         return result
