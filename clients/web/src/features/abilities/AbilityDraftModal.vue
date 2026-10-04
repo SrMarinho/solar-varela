@@ -15,8 +15,9 @@ const offer = computed(() => match.affordances?.ability_offer ?? null)
 const picked = ref<string | null>(null)
 
 // Opens by itself when the offer arrives; once chosen there is nothing left to show.
+// Keyed by content: every server update rebuilds the array, which must not clear the pick.
 watch(
-  offer,
+  () => offer.value?.join(',') ?? '',
   (value, previous) => {
     if (value && !previous) open.value = true
     if (!value) open.value = false
