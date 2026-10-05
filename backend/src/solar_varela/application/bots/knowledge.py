@@ -187,7 +187,10 @@ def collect_one_ofs(events: Iterable[EventView], me: str) -> list[OneOf]:
     suggestion: tuple[str, str, str] | None = None
     for event in events:
         data = event.data
-        if event.type == "SuggestionMade":
+        if event.type == "SuggestionHidden":
+            # Cortina de fumaça: the card shown answers a trio nobody else saw.
+            suggestion = None
+        elif event.type == "SuggestionMade":
             suggestion = (data["suspect_id"], data["weapon_id"], data["room_id"])
         elif event.type == "CardShown" and suggestion is not None:
             refuter = data["refuter_id"]

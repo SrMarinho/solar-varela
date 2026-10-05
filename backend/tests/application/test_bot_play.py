@@ -13,9 +13,11 @@ from solar_varela.application.bots.knowledge import (
     Mark,
     Notebook,
     OneOf,
+    collect_one_ofs,
     resolve,
 )
 from solar_varela.application.projection.projector import Projector
+from solar_varela.application.projection.view import EventView
 from solar_varela.domain import commands as c
 from solar_varela.domain.board import BOARD
 from solar_varela.domain.catalog import ROOM_IDS, SUSPECT_IDS, WEAPON_IDS
@@ -124,6 +126,20 @@ class TestNotebook:
         book.set(SUSPECT_IDS[0], "a", Mark.TEM)
         resolve(book, hand_sizes={"a": 1})
         assert book.get(WEAPON_IDS[0], "a") is Mark.NAO_TEM
+
+
+def test_a_card_shown_under_smoke_says_nothing_about_the_last_known_trio() -> None:
+    def event(kind: str, **data: object) -> EventView:
+        return EventView(version=1, at=0.0, type=kind, data=data, private=False, text=None)
+
+    trio = {"suspect_id": SUSPECT_IDS[0], "weapon_id": WEAPON_IDS[0], "room_id": ROOM_IDS[0]}
+    events = [
+        event("SuggestionMade", player_id="a", **trio),
+        event("CardShown", refuter_id="b", suggester_id="a"),
+        event("SuggestionHidden", player_id="c"),
+        event("CardShown", refuter_id="d", suggester_id="c"),
+    ]
+    assert [o.player for o in collect_one_ofs(events, "me")] == ["b"]
 
 
 def test_bots_use_abilities() -> None:
