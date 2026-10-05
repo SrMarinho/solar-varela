@@ -162,14 +162,25 @@ async function leave() {
           </ul>
         </div>
 
+        <p v-if="view.spectators?.length" class="body-sm muted spectators">
+          <span class="label">Assistindo</span>
+          {{ view.spectators.map((s) => s.name + (s.is_host ? ' (anfitrião)' : '')).join(', ') }}
+        </p>
+
         <RoomSettingsPanel :settings="view.settings" :editable="a.can_update_settings" />
       </section>
 
       <section class="lobby__right">
-        <h1 class="display-lg">Escolha seu personagem</h1>
-        <p class="muted">Seis convidados estavam na casa. Um deles é o culpado.</p>
+        <h1 class="display-lg">{{ me.spectator ? 'Você vai assistir' : 'Escolha seu personagem' }}</h1>
+        <p class="muted">
+          {{
+            me.spectator
+              ? 'Sem lugar na mesa: você acompanha a partida. Numa mesa só de bots, vê tudo.'
+              : 'Seis convidados estavam na casa. Um deles é o culpado.'
+          }}
+        </p>
         <DecoDivider />
-        <div class="suspects" role="radiogroup" aria-label="Personagens">
+        <div v-if="!me.spectator" class="suspects" role="radiogroup" aria-label="Personagens">
           <button
             v-for="suspect in catalog.suspects"
             :key="suspect.id"
@@ -208,6 +219,15 @@ async function leave() {
           <p class="body-sm muted" role="status">{{ screenState }}</p>
           <div class="lobby__buttons">
             <BaseButton
+              variant="ghost"
+              size="lg"
+              :loading="match.sending"
+              @click="match.send({ type: 'SetSpectating', spectating: !me.spectator })"
+            >
+              {{ me.spectator ? 'Sentar à mesa' : 'Só assistir' }}
+            </BaseButton>
+            <BaseButton
+              v-if="!me.spectator"
               :variant="me.ready ? 'secondary' : 'primary'"
               size="lg"
               :icon="me.ready ? 'not-ready' : 'ready'"
@@ -237,6 +257,12 @@ async function leave() {
 </template>
 
 <style scoped>
+.spectators {
+  margin: 0;
+}
+.spectators .label {
+  margin-right: 0.5em;
+}
 .lobby {
   min-height: 100dvh;
   display: flex;

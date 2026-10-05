@@ -168,7 +168,7 @@ class WebSocketSession:
             if state is None:
                 await self.close(CLOSE_NOT_FOUND, "match gone")
                 return
-            if not state.has_player(self.player_id):
+            if not state.is_member(self.player_id):
                 await self.close(CLOSE_UNAUTHORIZED, "left the match")
                 return
             if state.version <= self.sent_version and not force:

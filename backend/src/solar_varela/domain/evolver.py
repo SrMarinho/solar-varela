@@ -68,6 +68,8 @@ class StateEvolver:
         self.on(ev.BotTookOver, _bot_took_over)
         self.on(ev.PlayerResumedControl, _player_resumed_control)
         self.on(ev.PlayerLeft, lambda s, e: s.world.destroy(s.player_entity(e.player_id)))
+        self.on(ev.SpectatorJoined, _spectator_joined)
+        self.on(ev.SpectatorLeft, _spectator_left)
         self.on(ev.HostChanged, _host_changed)
         self.on(ev.SuspectPicked, _suspect_picked)
         self.on(ev.ReadyChanged, _ready_changed)
@@ -153,6 +155,14 @@ def _bot_took_over(state: MatchState, e: ev.BotTookOver) -> None:
 
 def _player_resumed_control(state: MatchState, e: ev.PlayerResumedControl) -> None:
     state.world.remove(state.player_entity(e.player_id), BotControl)
+
+
+def _spectator_joined(state: MatchState, e: ev.SpectatorJoined) -> None:
+    state.spectators[e.player_id] = e.name
+
+
+def _spectator_left(state: MatchState, e: ev.SpectatorLeft) -> None:
+    state.spectators.pop(e.player_id, None)
 
 
 def _host_changed(state: MatchState, e: ev.HostChanged) -> None:

@@ -56,7 +56,7 @@ async def create_match(
 async def join_match(
     request: Request, body: JoinMatchIn, use_case: FromDishka[JoinMatch]
 ) -> CredentialsOut:
-    return _out(await use_case(body.code, body.name))
+    return _out(await use_case(body.code, body.name, spectator=body.spectator))
 
 
 @router.post(

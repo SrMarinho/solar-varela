@@ -37,6 +37,18 @@ class LeaveMatch(Command):
 
 
 @dataclass(frozen=True, kw_only=True)
+class JoinAsSpectator(Command):
+    name: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class SetSpectating(Command):
+    """In the lobby: give up the seat to watch, or take a seat again."""
+
+    spectating: bool
+
+
+@dataclass(frozen=True, kw_only=True)
 class PickSuspect(Command):
     suspect_id: str | None
 

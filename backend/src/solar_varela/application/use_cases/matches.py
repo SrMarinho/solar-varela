@@ -87,7 +87,7 @@ class JoinMatch:
             tokens,
         )
 
-    async def __call__(self, code: str, name: str) -> Credentials:
+    async def __call__(self, code: str, name: str, *, spectator: bool = False) -> Credentials:
         now = self._clock.now()
         match_id = await self._uow.matches.id_by_code(code.upper())
         if match_id is None:
@@ -96,9 +96,12 @@ class JoinMatch:
         if state is None:
             raise NotFound()
         player_id = self._ids.new_id()
-        state, events = self._engine.execute(
-            state, dc.JoinLobby(player_id=player_id, now=now, name=name)
+        join: dc.Command = (
+            dc.JoinAsSpectator(player_id=player_id, now=now, name=name)
+            if spectator
+            else dc.JoinLobby(player_id=player_id, now=now, name=name)
         )
+        state, events = self._engine.execute(state, join)
         token, token_hash = self._tokens.issue()
         await self._uow.matches.save(state, events)
         await self._uow.players.add(player_id, match_id, token_hash, now)

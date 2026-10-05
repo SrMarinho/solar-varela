@@ -81,6 +81,17 @@ class PlayerLeft(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class SpectatorJoined(Event):
+    player_id: str
+    name: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class SpectatorLeft(Event):
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class HostChanged(Event):
     player_id: str
 

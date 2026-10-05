@@ -44,6 +44,7 @@ type Dialog = 'create' | 'join' | null
 const dialog = ref<Dialog>(null)
 const name = ref(session.playerName)
 const code = ref(typeof route.query.codigo === 'string' ? route.query.codigo.toUpperCase() : '')
+const spectator = ref(false)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const connectionError = computed(() => !catalog.data || route.query.erro === 'conexao')
@@ -66,7 +67,7 @@ async function submit() {
     const creds =
       dialog.value === 'create'
         ? await api.createMatch(name.value.trim())
-        : await api.joinMatch(code.value, name.value.trim())
+        : await api.joinMatch(code.value, name.value.trim(), spectator.value)
     session.playerName = name.value.trim()
     match.reset()
     session.signIn(creds)
@@ -179,6 +180,10 @@ async function retryConnection() {
             @input="code = code.toUpperCase().replace(/[^A-Z0-9]/g, '')"
           />
         </label>
+        <label v-if="dialog === 'join'" class="check">
+          <input v-model="spectator" type="checkbox" />
+          <span>Só assistir (espectador, sem lugar na mesa)</span>
+        </label>
         <p v-if="error" class="form__error" role="alert">{{ error }}</p>
         <BaseButton
           type="submit"
@@ -196,6 +201,14 @@ async function retryConnection() {
 </template>
 
 <style scoped>
+.check {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
 .menu {
   position: relative;
   min-height: 100dvh;

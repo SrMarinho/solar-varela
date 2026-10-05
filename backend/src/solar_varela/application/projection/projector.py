@@ -26,7 +26,10 @@ from solar_varela.application.projection.view import (
     SettingsView,
     ShowCardRequestView,
     SolutionView,
+    SpectatorView,
     TurnView,
+    WatchedPlayerView,
+    WatchView,
 )
 from solar_varela.domain.abilities import armed
 from solar_varela.domain.board import Pos, coords, room_of
@@ -62,9 +65,17 @@ def position_key(position: BoardPosition) -> Pos:
     return f"{position.x},{position.y}"
 
 
-def is_visible(record: RecordedEvent, viewer_id: str) -> bool:
+def is_visible(record: RecordedEvent, viewer_id: str, *, full: bool = False) -> bool:
     audience = record.event.audience()
-    return audience is None or viewer_id in audience
+    if audience is None or viewer_id in audience:
+        return True
+    # Full spectator view: every player's private events, never server-only ones.
+    return full and bool(audience)
+
+
+def full_view(state: MatchState, viewer_id: str) -> bool:
+    """A spectator sees everything when no person is seated (a table of bots)."""
+    return state.is_spectator(viewer_id) and all(state.is_bot(p.player_id) for p in state.players())
 
 
 class Projector:
@@ -97,17 +108,23 @@ class Projector:
             affordances=self._affordances(state, viewer_id),
             refutation=self._refutation(state),
             outcome=self._outcome(state),
+            spectators=[
+                SpectatorView(player_id=pid, name=name, is_host=state.host_id == pid)
+                for pid, name in state.spectators.items()
+            ],
+            watch=self._watch(state, viewer_id),
         )
 
     def events(
         self, state: MatchState, records: Iterable[RecordedEvent], viewer_id: str
     ) -> list[EventView]:
         ctx = LogContext(state, viewer_id)
+        full = full_view(state, viewer_id)
         views: list[EventView] = []
         for record in records:
             if record.version < state.round_start_version:
                 continue
-            if not is_visible(record, viewer_id):
+            if not is_visible(record, viewer_id, full=full):
                 continue
             audience = record.event.audience()
             views.append(
@@ -117,10 +134,46 @@ class Projector:
                     type=record.event.type,
                     data=_jsonable(record.event.payload()),
                     private=audience is not None,
-                    text=format_event(record.event, ctx),
+                    text=self._text(record, ctx, viewer_id),
                 )
             )
         return views
+
+    @staticmethod
+    def _text(record: RecordedEvent, ctx: LogContext, viewer_id: str) -> str | None:
+        audience = record.event.audience()
+        if not audience or viewer_id in audience:
+            return format_event(record.event, ctx)
+        # A spectator reading someone's private event: in that player's words, signed.
+        owner = sorted(audience)[0]
+        text = format_event(record.event, LogContext(ctx.state, owner))
+        return None if text is None else f"[{ctx.who(owner)}] {text}"
+
+    @staticmethod
+    def _watch(state: MatchState, viewer_id: str) -> WatchView | None:
+        if not state.is_spectator(viewer_id):
+            return None
+        if not full_view(state, viewer_id) or state.phase is MatchPhase.LOBBY:
+            return WatchView(full=False)
+        players = [
+            WatchedPlayerView(
+                player_id=p.player_id,
+                hand=sorted(state.hand(p.player_id)),
+                abilities=[
+                    slot[0] for slot in getattr(armed.hand(state, p.player_id), "slots", ())
+                ],
+                armed=[
+                    ArmedEffectView(kind=kind, ability_id=ability, target=target or None)
+                    for kind, ability, target, _ in _armed_effects(state, p.player_id)
+                ],
+            )
+            for p in state.players()
+        ]
+        solution = None
+        if state.phase is not MatchPhase.ENCERRADA:
+            s, w, r = envelope(state)
+            solution = SolutionView(suspect_id=s, weapon_id=w, room_id=r)
+        return WatchView(full=True, players=players, envelope=solution)
 
     # ----------------------------------------------------------------------
     @staticmethod
@@ -140,6 +193,19 @@ class Projector:
 
     @staticmethod
     def _me(state: MatchState, viewer_id: str) -> MeView:
+        if state.is_spectator(viewer_id):
+            return MeView(
+                player_id=viewer_id,
+                name=state.spectators[viewer_id],
+                suspect_id=None,
+                status="espectador",
+                is_host=state.host_id == viewer_id,
+                ready=False,
+                hand=[],
+                seen_cards=[],
+                envelope=None,
+                spectator=True,
+            )
         entity = state.player_entity(viewer_id)
         info = state.player(viewer_id)
         seat = state.lobby_seat(viewer_id)

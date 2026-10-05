@@ -108,6 +108,7 @@ const view = z.object({
     armed: z
       .array(z.object({ kind: z.string(), ability_id: z.string(), target: z.string().nullable() }))
       .optional(),
+    spectator: z.boolean().optional(),
   }),
   players: z.array(player),
   public_cards: z.array(z.string()),
@@ -128,6 +129,28 @@ const view = z.object({
   outcome: z
     .object({ winner_id: z.string().nullable(), reason: z.string(), envelope: solution.nullable() })
     .nullable(),
+  spectators: z
+    .array(z.object({ player_id: z.string(), name: z.string(), is_host: z.boolean() }))
+    .optional(),
+  watch: z
+    .object({
+      full: z.boolean(),
+      players: z
+        .array(
+          z.object({
+            player_id: z.string(),
+            hand: z.array(z.string()),
+            abilities: z.array(z.string()),
+            armed: z.array(
+              z.object({ kind: z.string(), ability_id: z.string(), target: z.string().nullable() }),
+            ),
+          }),
+        )
+        .optional(),
+      envelope: solution.nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 })
 
 const event = z.object({

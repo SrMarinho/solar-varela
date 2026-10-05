@@ -78,8 +78,10 @@ export const api = {
     return data as Credentials
   },
 
-  async joinMatch(code: string, name: string): Promise<Credentials> {
-    const { data } = await call(http.POST('/api/matches/join', { body: { code, name } }))
+  async joinMatch(code: string, name: string, spectator = false): Promise<Credentials> {
+    const { data } = await call(
+      http.POST('/api/matches/join', { body: { code, name, spectator } }),
+    )
     return data as Credentials
   },
 

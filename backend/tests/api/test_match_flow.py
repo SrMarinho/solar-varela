@@ -237,3 +237,24 @@ async def test_start_with_various_sizes(client: httpx.AsyncClient, n: int) -> No
     update = await host.ok({"type": "StartMatch"})
     assert update["view"]["phase"] == "em_andamento"
     assert len(update["view"]["me"]["hand"]) == 18 // n
+
+
+class TestSpectator:
+    async def test_watches_a_match_in_progress_without_seeing_hands(
+        self, client: httpx.AsyncClient
+    ) -> None:
+        players = await started_match(client)
+        response = await client.post(
+            "/api/matches/join",
+            json={"code": players[0].code, "name": "Vó", "spectator": True},
+        )
+        assert response.status_code == 201, response.text
+        data = response.json()
+        watcher = Player(client, data["match_id"], data["player_id"], data["token"], data["code"])
+        assert (await watcher.poll()).status_code == 200
+        view = watcher.view
+        assert view["me"]["spectator"] and view["me"]["hand"] == []
+        assert view["watch"] == {"full": False, "players": [], "envelope": None}
+        assert [s["name"] for s in view["spectators"]] == ["Vó"]
+        refused = await watcher.send({"type": "RollDice"})
+        assert refused.json()["code"] == "NOT_IN_MATCH"

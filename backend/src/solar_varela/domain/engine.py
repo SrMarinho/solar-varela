@@ -31,9 +31,22 @@ from solar_varela.domain.systems.turn import TurnSystem
 MEMBERSHIP_EXEMPT: tuple[type[cmd.Command], ...] = (
     cmd.CreateMatch,
     cmd.JoinLobby,
+    cmd.JoinAsSpectator,
     cmd.TimeoutExpired,
     cmd.TakeOverPlayer,
     cmd.ResumeControl,
+)
+
+# What someone watching without a seat may still do.
+SPECTATOR_COMMANDS: tuple[type[cmd.Command], ...] = (
+    cmd.JoinAsSpectator,
+    cmd.LeaveMatch,
+    cmd.SetSpectating,
+    cmd.PlayAgain,
+    cmd.UpdateSettings,
+    cmd.AddBot,
+    cmd.RemoveBot,
+    cmd.StartMatch,
 )
 
 
@@ -60,8 +73,10 @@ class GameEngine:
         handler = self._handlers.get(type(command))
         if handler is None:
             raise DomainError(ErrorCode.UNKNOWN_COMMAND, "Comando desconhecido.")
-        if not isinstance(command, MEMBERSHIP_EXEMPT) and not state.has_player(command.player_id):
+        if not isinstance(command, MEMBERSHIP_EXEMPT) and not state.is_member(command.player_id):
             raise DomainError(ErrorCode.NOT_IN_MATCH, "Você não está nesta partida.")
+        if state.is_spectator(command.player_id) and not isinstance(command, SPECTATOR_COMMANDS):
+            raise DomainError(ErrorCode.NOT_IN_MATCH, "Quem assiste não joga.")
 
         scratch = state.clone()
         rng = random.Random(f"{state.seed}:{state.version}")
@@ -87,8 +102,10 @@ class GameEngine:
             d.emit(ev.PlayerResumedControl(player_id=command.player_id))
         if isinstance(command, cmd.ReturnFromAway):
             return
-        if state.phase is MatchPhase.EM_ANDAMENTO and (
-            state.status(command.player_id).state is PlayerState.AUSENTE
+        if (
+            state.phase is MatchPhase.EM_ANDAMENTO
+            and state.has_player(command.player_id)
+            and state.status(command.player_id).state is PlayerState.AUSENTE
         ):
             d.emit(ev.PlayerReturned(player_id=command.player_id))
 

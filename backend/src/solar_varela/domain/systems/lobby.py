@@ -11,6 +11,7 @@ from solar_varela.domain.board import BOARD, room_pos
 from solar_varela.domain.catalog import (
     DEALT_CARDS,
     MAX_PLAYERS,
+    MAX_SPECTATORS,
     MIN_PLAYERS,
     ROOM_IDS,
     SUSPECT_IDS,
@@ -27,7 +28,7 @@ from solar_varela.domain.systems.base import (
     Handler,
     System,
     fail,
-    require_host,
+    require_host_member,
     require_member,
     require_phase,
 )
@@ -51,6 +52,8 @@ class LobbySystem(System):
         return {
             cmd.CreateMatch: self._create,
             cmd.JoinLobby: self._join,
+            cmd.JoinAsSpectator: self._spectate,
+            cmd.SetSpectating: self._set_spectating,
             cmd.LeaveMatch: self._leave,
             cmd.PickSuspect: self._pick_suspect,
             cmd.SetReady: self._set_ready,
@@ -84,15 +87,50 @@ class LobbySystem(System):
 
     def _leave(self, d: Decision, c: cmd.LeaveMatch) -> None:
         state = d.state
-        require_member(state, c.player_id)
-        require_phase(state, MatchPhase.LOBBY)
-        d.emit(ev.PlayerLeft(player_id=c.player_id))
-        humans = state.humans()
-        if not humans:
+        if state.is_spectator(c.player_id):
+            # Spectators come and go at any time.
+            d.emit(ev.SpectatorLeft(player_id=c.player_id))
+        else:
+            require_member(state, c.player_id)
+            require_phase(state, MatchPhase.LOBBY)
+            d.emit(ev.PlayerLeft(player_id=c.player_id))
+        people = [p.player_id for p in state.humans()] + list(state.spectators)
+        if not people:
             # Bots never keep a room alive on their own.
             d.emit(ev.MatchClosed(reason="empty"))
         elif state.host_id == c.player_id:
-            d.emit(ev.HostChanged(player_id=humans[0].player_id))
+            d.emit(ev.HostChanged(player_id=people[0]))
+
+    def _spectate(self, d: Decision, c: cmd.JoinAsSpectator) -> None:
+        state = d.state
+        if state.phase is MatchPhase.ENCERRADA:
+            raise fail(ErrorCode.MATCH_NOT_RUNNING, "Esta sala foi encerrada.")
+        if state.is_member(c.player_id):
+            raise fail(ErrorCode.NOT_ALLOWED, "Você já está nesta sala.")
+        if len(state.spectators) >= MAX_SPECTATORS:
+            raise fail(ErrorCode.LOBBY_FULL, "A sala já tem espectadores demais.")
+        d.emit(ev.SpectatorJoined(player_id=c.player_id, name=clean_name(c.name)))
+
+    def _set_spectating(self, d: Decision, c: cmd.SetSpectating) -> None:
+        state = d.state
+        require_phase(state, MatchPhase.LOBBY)
+        if c.spectating:
+            require_member(state, c.player_id)
+            name = state.player(c.player_id).name
+            d.emit(
+                ev.PlayerLeft(player_id=c.player_id),
+                ev.SpectatorJoined(player_id=c.player_id, name=name),
+            )
+            return
+        if not state.is_spectator(c.player_id):
+            raise fail(ErrorCode.NOT_ALLOWED, "Você já tem um lugar na mesa.")
+        if len(state.players()) >= MAX_PLAYERS:
+            raise fail(ErrorCode.LOBBY_FULL, "A sala está cheia.")
+        name = state.spectators[c.player_id]
+        d.emit(
+            ev.SpectatorLeft(player_id=c.player_id),
+            ev.PlayerJoined(player_id=c.player_id, name=name, seat=state.next_seat),
+        )
 
     def _pick_suspect(self, d: Decision, c: cmd.PickSuspect) -> None:
         state = d.state
@@ -116,9 +154,8 @@ class LobbySystem(System):
 
     def _update_settings(self, d: Decision, c: cmd.UpdateSettings) -> None:
         state = d.state
-        require_member(state, c.player_id)
+        require_host_member(state, c.player_id)
         require_phase(state, MatchPhase.LOBBY)
-        require_host(state, c.player_id)
         known = set(RoomSettings().to_dict())
         if not set(c.settings) <= known:
             raise fail(ErrorCode.INVALID_SETTINGS, "Configuração desconhecida.")
@@ -127,9 +164,8 @@ class LobbySystem(System):
 
     def _add_bot(self, d: Decision, c: cmd.AddBot) -> None:
         state = d.state
-        require_member(state, c.player_id)
+        require_host_member(state, c.player_id)
         require_phase(state, MatchPhase.LOBBY)
-        require_host(state, c.player_id)
         try:
             difficulty = BotDifficulty(c.difficulty)
         except ValueError as exc:
@@ -155,23 +191,22 @@ class LobbySystem(System):
 
     def _remove_bot(self, d: Decision, c: cmd.RemoveBot) -> None:
         state = d.state
-        require_member(state, c.player_id)
+        require_host_member(state, c.player_id)
         require_phase(state, MatchPhase.LOBBY)
-        require_host(state, c.player_id)
         if not state.has_player(c.bot_id) or not state.is_bot(c.bot_id):
             raise fail(ErrorCode.NOT_ALLOWED, "Este jogador não é um bot.")
         d.emit(ev.PlayerLeft(player_id=c.bot_id))
 
     def _play_again(self, d: Decision, c: cmd.PlayAgain) -> None:
-        require_member(d.state, c.player_id)
+        if not d.state.is_member(c.player_id):
+            require_member(d.state, c.player_id)
         require_phase(d.state, MatchPhase.FINALIZADA)
         d.emit(ev.LobbyReopened())
 
     def _start(self, d: Decision, c: cmd.StartMatch) -> None:
         state = d.state
-        require_member(state, c.player_id)
+        require_host_member(state, c.player_id)
         require_phase(state, MatchPhase.LOBBY)
-        require_host(state, c.player_id)
         players = state.players()
         if not MIN_PLAYERS <= len(players) <= MAX_PLAYERS:
             raise fail(

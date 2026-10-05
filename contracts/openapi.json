@@ -729,6 +729,7 @@
                 "ReturnFromAway": "#/components/schemas/ReturnFromAwayIn",
                 "RollDice": "#/components/schemas/RollDiceIn",
                 "SetReady": "#/components/schemas/SetReadyIn",
+                "SetSpectating": "#/components/schemas/SetSpectatingIn",
                 "ShowCard": "#/components/schemas/ShowCardIn",
                 "StartMatch": "#/components/schemas/StartMatchIn",
                 "StayInRoom": "#/components/schemas/StayInRoomIn",
@@ -756,6 +757,9 @@
               },
               {
                 "$ref": "#/components/schemas/PlayAgainIn"
+              },
+              {
+                "$ref": "#/components/schemas/SetSpectatingIn"
               },
               {
                 "$ref": "#/components/schemas/AddBotIn"
@@ -1104,6 +1108,11 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "spectator": {
+            "default": false,
+            "title": "Spectator",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1308,6 +1317,11 @@
             },
             "title": "Seen Cards",
             "type": "array"
+          },
+          "spectator": {
+            "default": false,
+            "title": "Spectator",
+            "type": "boolean"
           },
           "status": {
             "title": "Status",
@@ -1767,6 +1781,14 @@
           "settings": {
             "$ref": "#/components/schemas/SettingsView"
           },
+          "spectators": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SpectatorView"
+            },
+            "title": "Spectators",
+            "type": "array"
+          },
           "turn": {
             "anyOf": [
               {
@@ -1787,6 +1809,16 @@
           "version": {
             "title": "Version",
             "type": "integer"
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2232,6 +2264,26 @@
         "title": "SetReadyIn",
         "type": "object"
       },
+      "SetSpectatingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "spectating": {
+            "title": "Spectating",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "SetSpectating",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "spectating"
+        ],
+        "title": "SetSpectatingIn",
+        "type": "object"
+      },
       "SettingsPatch": {
         "additionalProperties": false,
         "properties": {
@@ -2435,6 +2487,29 @@
           "room_id"
         ],
         "title": "SolutionView",
+        "type": "object"
+      },
+      "SpectatorView": {
+        "properties": {
+          "is_host": {
+            "title": "Is Host",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "is_host"
+        ],
+        "title": "SpectatorView",
         "type": "object"
       },
       "StartMatchIn": {
@@ -2698,6 +2773,75 @@
           "events"
         ],
         "title": "ViewUpdate",
+        "type": "object"
+      },
+      "WatchView": {
+        "description": "What a spectator sees beyond the public table. ``full`` only when no person is\nseated (bots only): then hands, abilities, private events and the envelope are open,\nsince there is nobody to spoil.",
+        "properties": {
+          "envelope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolutionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "full": {
+            "title": "Full",
+            "type": "boolean"
+          },
+          "players": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchedPlayerView"
+            },
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": [
+          "full"
+        ],
+        "title": "WatchView",
+        "type": "object"
+      },
+      "WatchedPlayerView": {
+        "properties": {
+          "abilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
+          "armed": {
+            "items": {
+              "$ref": "#/components/schemas/ArmedEffectView"
+            },
+            "title": "Armed",
+            "type": "array"
+          },
+          "hand": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hand",
+            "type": "array"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "hand",
+          "abilities",
+          "armed"
+        ],
+        "title": "WatchedPlayerView",
         "type": "object"
       }
     },

@@ -384,7 +384,7 @@ export interface components {
             /** Client Seq */
             client_seq: number;
             /** Command */
-            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["PlayAgainIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"] | components["schemas"]["HandOverToBotIn"] | components["schemas"]["ChooseAbilityIn"] | components["schemas"]["UseAbilityIn"];
+            command: components["schemas"]["PickSuspectIn"] | components["schemas"]["SetReadyIn"] | components["schemas"]["UpdateSettingsIn"] | components["schemas"]["LeaveMatchIn"] | components["schemas"]["StartMatchIn"] | components["schemas"]["PlayAgainIn"] | components["schemas"]["SetSpectatingIn"] | components["schemas"]["AddBotIn"] | components["schemas"]["RemoveBotIn"] | components["schemas"]["RollDiceIn"] | components["schemas"]["MoveToIn"] | components["schemas"]["UseSecretPassageIn"] | components["schemas"]["StayInRoomIn"] | components["schemas"]["MakeSuggestionIn"] | components["schemas"]["ShowCardIn"] | components["schemas"]["OpenAccusationIn"] | components["schemas"]["ConfirmAccusationIn"] | components["schemas"]["CancelAccusationIn"] | components["schemas"]["EndTurnIn"] | components["schemas"]["ReturnFromAwayIn"] | components["schemas"]["HandOverToBotIn"] | components["schemas"]["ChooseAbilityIn"] | components["schemas"]["UseAbilityIn"];
             /** Expected Version */
             expected_version?: number | null;
         };
@@ -494,6 +494,11 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /**
+             * Spectator
+             * @default false
+             */
+            spectator: boolean;
         };
         /** LeaveMatchIn */
         LeaveMatchIn: {
@@ -561,6 +566,11 @@ export interface components {
             ready: boolean;
             /** Seen Cards */
             seen_cards: components["schemas"]["SeenCardView"][];
+            /**
+             * Spectator
+             * @default false
+             */
+            spectator: boolean;
             /** Status */
             status: string;
             /** Suspect Id */
@@ -712,11 +722,17 @@ export interface components {
             /** Server Time */
             server_time: number;
             settings: components["schemas"]["SettingsView"];
+            /**
+             * Spectators
+             * @default []
+             */
+            spectators: components["schemas"]["SpectatorView"][];
             turn: components["schemas"]["TurnView"] | null;
             /** Turn Order */
             turn_order: string[];
             /** Version */
             version: number;
+            watch?: components["schemas"]["WatchView"] | null;
         };
         /** PublicPlayerView */
         PublicPlayerView: {
@@ -870,6 +886,16 @@ export interface components {
              */
             type: "SetReady";
         };
+        /** SetSpectatingIn */
+        SetSpectatingIn: {
+            /** Spectating */
+            spectating: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "SetSpectating";
+        };
         /** SettingsPatch */
         SettingsPatch: {
             /** Auto Refute Single */
@@ -935,6 +961,15 @@ export interface components {
             suspect_id: string;
             /** Weapon Id */
             weapon_id: string;
+        };
+        /** SpectatorView */
+        SpectatorView: {
+            /** Is Host */
+            is_host: boolean;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: string;
         };
         /** StartMatchIn */
         StartMatchIn: {
@@ -1031,6 +1066,33 @@ export interface components {
             /** Events */
             events: components["schemas"]["EventView"][];
             view: components["schemas"]["PlayerView"];
+        };
+        /**
+         * WatchView
+         * @description What a spectator sees beyond the public table. ``full`` only when no person is
+         *     seated (bots only): then hands, abilities, private events and the envelope are open,
+         *     since there is nobody to spoil.
+         */
+        WatchView: {
+            envelope?: components["schemas"]["SolutionView"] | null;
+            /** Full */
+            full: boolean;
+            /**
+             * Players
+             * @default []
+             */
+            players: components["schemas"]["WatchedPlayerView"][];
+        };
+        /** WatchedPlayerView */
+        WatchedPlayerView: {
+            /** Abilities */
+            abilities: string[];
+            /** Armed */
+            armed: components["schemas"]["ArmedEffectView"][];
+            /** Hand */
+            hand: string[];
+            /** Player Id */
+            player_id: string;
         };
     };
     responses: never;

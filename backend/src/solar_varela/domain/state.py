@@ -90,6 +90,9 @@ class MatchState:
     refutation: RefutationInfo | None = None
     outcome: Outcome | None = None
     next_seat: int = 0
+    # People watching without a seat: id -> name. Kept out of the world, so a new round
+    # (which rebuilds the world) keeps them.
+    spectators: dict[str, str] = field(default_factory=dict)
 
     # -- helpers used by systems and projection --------------------------
     @staticmethod
@@ -111,6 +114,13 @@ class MatchState:
     def players(self) -> list[PlayerInfo]:
         """Players ordered by seat."""
         return sorted((info for _, info in self.world.query(PlayerInfo)), key=lambda p: p.seat)
+
+    def is_spectator(self, player_id: str) -> bool:
+        return player_id in self.spectators
+
+    def is_member(self, player_id: str) -> bool:
+        """Seated player or spectator."""
+        return self.has_player(player_id) or self.is_spectator(player_id)
 
     def has_player(self, player_id: str) -> bool:
         return self.world.has(self.player_entity(player_id), PlayerInfo)
@@ -189,6 +199,7 @@ class MatchState:
             "refutation": asdict(self.refutation) if self.refutation else None,
             "outcome": asdict(self.outcome) if self.outcome else None,
             "next_seat": self.next_seat,
+            "spectators": dict(self.spectators),
         }
 
     @classmethod
@@ -211,6 +222,7 @@ class MatchState:
             refutation=_refutation_from_dict(refutation) if refutation else None,
             outcome=Outcome(**outcome) if outcome else None,
             next_seat=data["next_seat"],
+            spectators=dict(data.get("spectators", {})),
         )
 
 

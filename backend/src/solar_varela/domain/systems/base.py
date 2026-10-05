@@ -62,6 +62,13 @@ def require_member(state: MatchState, player_id: str) -> None:
         raise fail(ErrorCode.NOT_IN_MATCH, "Você não está nesta partida.")
 
 
+def require_host_member(state: MatchState, player_id: str) -> None:
+    """Room management: the host, seated or watching."""
+    if not state.is_member(player_id):
+        raise fail(ErrorCode.NOT_IN_MATCH, "Você não está nesta partida.")
+    require_host(state, player_id)
+
+
 def require_active_turn(state: MatchState, player_id: str) -> TurnInfo:
     require_phase(state, MatchPhase.EM_ANDAMENTO)
     turn = state.turn

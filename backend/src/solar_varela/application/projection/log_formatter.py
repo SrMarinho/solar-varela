@@ -22,6 +22,8 @@ class LogContext:
     def who(self, player_id: str) -> str:
         if player_id == self.viewer_id:
             return "Você"
+        if self.state.is_spectator(player_id):
+            return self.state.spectators[player_id]
         if not self.state.has_player(player_id):
             return "Alguém"
         return self.state.player(player_id).name
@@ -148,6 +150,8 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
         else f"{c.who(e.player_id)} voltou ao controle."
     ),
     ev.HostChanged: lambda e, c: f"{c.who(e.player_id)} agora é o anfitrião.",
+    ev.SpectatorJoined: lambda e, c: f"{c.who(e.player_id)} está assistindo.",
+    ev.SpectatorLeft: lambda e, c: "Um espectador saiu.",
     ev.MatchStarted: lambda e, c: "A partida começou.",
     ev.HandDealt: lambda e, c: f"Você recebeu {len(e.cards)} cartas.",
     ev.TurnStarted: lambda e, c: (

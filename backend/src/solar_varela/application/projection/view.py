@@ -91,6 +91,8 @@ class MeView(ViewModel):
     controlled_by_bot: bool = False
     # "Habilidades" mode: the viewer's armed effects (kind, ability).
     armed: list[ArmedEffectView] = []
+    # Watching without a seat: no hand, no actions.
+    spectator: bool = False
 
 
 class PublicPlayerView(ViewModel):
@@ -163,6 +165,29 @@ class EventView(ViewModel):
     text: str | None
 
 
+class SpectatorView(ViewModel):
+    player_id: str
+    name: str
+    is_host: bool
+
+
+class WatchedPlayerView(ViewModel):
+    player_id: str
+    hand: list[str]
+    abilities: list[str]
+    armed: list[ArmedEffectView]
+
+
+class WatchView(ViewModel):
+    """What a spectator sees beyond the public table. ``full`` only when no person is
+    seated (bots only): then hands, abilities, private events and the envelope are open,
+    since there is nobody to spoil."""
+
+    full: bool
+    players: list[WatchedPlayerView] = []
+    envelope: SolutionView | None = None
+
+
 class PlayerView(ViewModel):
     match_id: str
     code: str
@@ -181,6 +206,8 @@ class PlayerView(ViewModel):
     affordances: AffordancesView
     refutation: RefutationView | None
     outcome: OutcomeView | None
+    spectators: list[SpectatorView] = []
+    watch: WatchView | None = None
 
 
 class ViewUpdate(ViewModel):

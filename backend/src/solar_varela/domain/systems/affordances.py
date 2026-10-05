@@ -70,6 +70,11 @@ class AffordanceCalculator:
 
     def for_player(self, state: MatchState, player_id: str) -> Affordances:
         a = Affordances()
+        if state.is_spectator(player_id):
+            if state.phase is MatchPhase.LOBBY and state.host_id == player_id:
+                a.can_update_settings = True
+                self._can_start(state, a)
+            return a
         if not state.has_player(player_id):
             return a
         if state.phase is MatchPhase.LOBBY:
@@ -91,6 +96,10 @@ class AffordanceCalculator:
         if not is_host:
             a.reasons["start"] = "Apenas o anfitrião pode iniciar."
             return
+        AffordanceCalculator._can_start(state, a)
+
+    @staticmethod
+    def _can_start(state: MatchState, a: Affordances) -> None:
         players = state.players()
         if not MIN_PLAYERS <= len(players) <= MAX_PLAYERS:
             a.reasons["start"] = f"Aguardando jogadores ({len(players)}/{MIN_PLAYERS} mínimo)."

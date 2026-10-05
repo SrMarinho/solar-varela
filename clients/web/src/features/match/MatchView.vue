@@ -28,6 +28,7 @@ import HandToggle from './HandToggle.vue'
 import NotebookPanel from './NotebookPanel.vue'
 import PlayersPanel from './PlayersPanel.vue'
 import StatusBanners from './StatusBanners.vue'
+import WatchPanel from './WatchPanel.vue'
 
 // The title sits in the page header on desktop, freeing that height for the board.
 const [DefineHead, ReuseHead] = createReusableTemplate()
@@ -45,8 +46,13 @@ const resultOpen = ref(false)
 const reportOpen = ref(false)
 const handOpen = ref(false)
 const finished = computed(() => match.view?.phase === 'finalizada')
+// Spectators watch: no hand, no actions, no notebook of their own.
+const watching = computed(() => !!match.view?.me.spectator)
 const abilitiesMode = computed(
-  () => match.view?.settings.mode === 'habilidades' && match.view?.phase === 'em_andamento',
+  () =>
+    match.view?.settings.mode === 'habilidades' &&
+    match.view?.phase === 'em_andamento' &&
+    !watching.value,
 )
 const ACCUSATION = new Set(['AccusationMade', 'AccusationFailed'])
 // A finished match has no turn: the header keeps the last one played.
@@ -131,14 +137,20 @@ async function openAccusation() {
       @leave="router.push({ name: 'menu' })"
     >
       <template v-if="isDesktop" #title><ReuseHead /></template>
-      <AutoPlayToggle />
+      <AutoPlayToggle v-if="!watching" />
     </AppHeader>
 
     <div class="layout" :class="{ 'layout--desktop': isDesktop, 'layout--mobile': isMobile }">
       <aside v-if="isDesktop" class="col col--left">
         <PlayersPanel class="panel" />
         <GameLog class="panel log-panel" />
-        <ActionBar class="panel" docked @suggest="suggesting = true" @accuse="openAccusation" />
+        <ActionBar
+          v-if="!watching"
+          class="panel"
+          docked
+          @suggest="suggesting = true"
+          @accuse="openAccusation"
+        />
       </aside>
 
       <main class="center">
@@ -149,7 +161,7 @@ async function openAccusation() {
         <div class="board-wrap">
           <GameBoard @move="move" />
           <HandToggle
-            v-if="isDesktop"
+            v-if="isDesktop && !watching"
             class="board-hand"
             compact
             :open="handOpen"
@@ -157,7 +169,7 @@ async function openAccusation() {
           />
         </div>
         <ActionBar
-          v-if="!isDesktop"
+          v-if="!isDesktop && !watching"
           class="panel action-bar"
           :hand-open="handOpen"
           @hand="handOpen = !handOpen"
@@ -171,7 +183,8 @@ async function openAccusation() {
            board from jumping whenever a suggestion starts or ends. -->
       <aside v-if="isDesktop" class="col col--right panel">
         <AbilityBar v-if="abilitiesMode" class="ability-panel" />
-        <NotebookPanel />
+        <WatchPanel v-if="watching" />
+        <NotebookPanel v-else />
         <RefutationTrack docked />
       </aside>
       <aside v-else-if="!isMobile" class="col col--tabs panel">
@@ -183,7 +196,8 @@ async function openAccusation() {
             Registro
           </button>
         </div>
-        <NotebookPanel v-if="tablet === 'notebook'" />
+        <WatchPanel v-if="tablet === 'notebook' && watching" />
+        <NotebookPanel v-else-if="tablet === 'notebook'" />
         <template v-else>
           <PlayersPanel />
           <GameLog />
@@ -207,12 +221,13 @@ async function openAccusation() {
       "
       @update:open="(v) => !v && (sheet = null)"
     >
-      <NotebookPanel v-if="sheet === 'notebook'" />
+      <WatchPanel v-if="sheet === 'notebook' && watching" />
+      <NotebookPanel v-else-if="sheet === 'notebook'" />
       <GameLog v-else-if="sheet === 'log'" />
       <PlayersPanel v-else />
     </AppModal>
 
-    <HandPanel v-model:open="handOpen" />
+    <HandPanel v-if="!watching" v-model:open="handOpen" />
     <SuggestionPanel v-model:open="suggesting" />
     <RefuterModal />
     <CardRevealOverlay />

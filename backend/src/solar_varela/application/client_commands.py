@@ -190,6 +190,14 @@ class HandOverToBotIn(_Base):
         return dc.HandOverToBot(player_id=player_id, now=now)
 
 
+class SetSpectatingIn(_Base):
+    type: Literal["SetSpectating"]
+    spectating: bool
+
+    def to_domain(self, player_id: str, now: float) -> dc.Command:
+        return dc.SetSpectating(player_id=player_id, now=now, spectating=self.spectating)
+
+
 class PlayAgainIn(_Base):
     type: Literal["PlayAgain"]
 
@@ -238,6 +246,7 @@ ClientCommand = Annotated[
     | LeaveMatchIn
     | StartMatchIn
     | PlayAgainIn
+    | SetSpectatingIn
     | AddBotIn
     | RemoveBotIn
     | RollDiceIn

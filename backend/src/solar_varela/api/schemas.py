@@ -24,6 +24,8 @@ class CreateMatchIn(StrictModel):
 class JoinMatchIn(StrictModel):
     code: MatchCode
     name: Name
+    # Watch without a seat (also allowed once the match has started).
+    spectator: bool = False
 
 
 class CredentialsOut(BaseModel):
