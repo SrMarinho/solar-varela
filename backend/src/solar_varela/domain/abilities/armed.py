@@ -18,6 +18,17 @@ TAP = "tap"
 COUNTER_PROOF = "counter_proof"
 LIP_READ = "lip_read"
 LOCKED_DOOR = "locked_door"
+ONLY_REFUTER = "only_refuter"
+FORCED_CARD = "forced_card"
+GROUP = "group"
+ALIBI = "alibi"
+SMOKE = "smoke"
+DISGUISE = "disguise"
+COUNTER_SPY = "counter_spy"
+DELAY = "delay"
+BLOCKED = "blocked"
+PASSAGES_LOCKED = "passages_locked"
+COFFEE = "coffee"
 
 
 def intuition(state: MatchState, player_id: str) -> Intuition | None:
@@ -54,6 +65,11 @@ def everyone(state: MatchState, kind: str) -> list[tuple[str, Effect]]:
         if effects is not None:
             found.extend((player_id, e) for e in effects.effects if e[0] == kind)
     return found
+
+
+def passages_locked(state: MatchState, player_id: str) -> bool:
+    """Trancar passagens: someone else shut the secret passages."""
+    return any(owner != player_id for owner, _ in everyone(state, PASSAGES_LOCKED))
 
 
 def taken(state: MatchState) -> set[str]:

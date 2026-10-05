@@ -230,6 +230,27 @@ class SuggestionMade(Event):
     suspect_id: str
     weapon_id: str
     room_id: str
+    # Cortina de fumaça: only the suggester (and, privately, the refuter) knows the trio.
+    hidden: bool = False
+    # Palpite à distância: made from elsewhere; no piece moves, no room lock follows.
+    remote: bool = False
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id}) if self.hidden else None
+
+
+@dataclass(frozen=True, kw_only=True)
+class SuggestionHidden(Event):
+    """Cortina de fumaça: the table sees that a suggestion was made, not which."""
+
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class RefutationSkipped(Event):
+    """Álibi: this player passed without saying whether they could refute."""
+
+    player_id: str
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -488,6 +509,48 @@ class RefutersKnown(Event):
 
     def audience(self) -> Audience:
         return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class SuggestionLockLifted(Event):
+    """Insistência: may suggest again in the room of the previous turn."""
+
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class SuggestionGranted(Event):
+    """Segundo palpite: one more suggestion this turn."""
+
+    player_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class AbilityBlocked(Event):
+    """An ability aimed at a protected player fizzled (Disfarce, Contraespionagem)."""
+
+    player_id: str
+    ability_id: str
+    by_player_id: str
+    blocker_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class CooldownReduced(Event):
+    """Inspiração: the other abilities of this player recharge sooner."""
+
+    player_id: str
+    amount: int
+    except_id: str
+
+    def audience(self) -> Audience:
+        return frozenset({self.player_id})
+
+
+@dataclass(frozen=True, kw_only=True)
+class IntuitionCapRaised(Event):
+    player_id: str
+    amount: int
 
 
 @dataclass(frozen=True, kw_only=True)

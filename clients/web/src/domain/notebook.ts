@@ -44,6 +44,10 @@ export function deriveAutoMarks(
         }
         break
       }
+      // Cortina de fumaça: the trio is hidden, so whoever passes says nothing known.
+      case 'SuggestionHidden':
+        suggestion = null
+        break
       case 'SuggestionMade':
         suggestion = {
           suspect: d.suspect_id as string,
@@ -145,7 +149,9 @@ export function collectOneOfs(events: readonly EventView[], myId: string): OneOf
   let suggestion: string[] | null = null
   for (const event of events) {
     const d = event.data
-    if (event.type === 'SuggestionMade') {
+    if (event.type === 'SuggestionHidden') {
+      suggestion = null
+    } else if (event.type === 'SuggestionMade') {
       suggestion = [d.suspect_id, d.weapon_id, d.room_id] as string[]
     } else if (event.type === 'CardShown' && suggestion) {
       const refuter = d.refuter_id as string

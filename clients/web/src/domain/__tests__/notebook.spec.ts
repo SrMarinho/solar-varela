@@ -41,6 +41,20 @@ describe('deriveAutoMarks', () => {
     expect(grid.adega?.ana).toBe('nao_tem')
   })
 
+  it('learns nothing from passes on a hidden suggestion', () => {
+    const grid = deriveAutoMarks(
+      [
+        ev('SuggestionMade', { suspect_id: 'bento', weapon_id: 'cordao', room_id: 'salao' }),
+        ev('SuggestionHidden', { player_id: 'ana' }),
+        ev('PlayerCouldNotRefute', { player_id: 'bia' }),
+      ],
+      ME,
+      COLUMNS,
+      [],
+    )
+    expect(grid.bento?.bia).toBeUndefined()
+  })
+
   it('rules out whoever lip reading says could not refute', () => {
     const grid = deriveAutoMarks(
       [

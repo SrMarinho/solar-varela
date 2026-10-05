@@ -11,11 +11,17 @@ from typing import TYPE_CHECKING
 
 from solar_varela.domain import events as ev
 from solar_varela.domain.abilities import armed
-from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID
+from solar_varela.domain.abilities.catalog import (
+    ABILITIES_BY_ID,
+    CAP_RAISE,
+    COOLDOWN_CUT,
+    MAX_ABILITIES,
+    TIME_BONUS,
+)
 from solar_varela.domain.board import room_of, room_pos
 from solar_varela.domain.catalog import DICE_FACES, ROOMS_BY_ID, CardKind, card_kind
 from solar_varela.domain.commands import AbilityTarget
-from solar_varela.domain.components import CardPlace, SeenCards
+from solar_varela.domain.components import CardPlace, Position, SeenCards, TurnFlags
 from solar_varela.domain.state import MatchState, TurnState
 
 if TYPE_CHECKING:
@@ -68,7 +74,7 @@ class _Arm(AbilityEffect):
                 player_id=player_id,
                 kind=self.kind,
                 ability_id=_current_ability(d),
-                target=target.player_id or target.room_id or "",
+                target=target.player_id or target.card_id or target.room_id or "",
                 expires_at=expires,
             )
         )
@@ -382,6 +388,8 @@ class AtalhoSecreto(AbilityEffect):
         room = _here(state, player_id)
         if room is None or ROOMS_BY_ID[room].secret_passage_to is None:
             return "Use num cômodo com passagem secreta."
+        if armed.passages_locked(state, player_id):
+            return "As passagens secretas estão trancadas."
         return None
 
     def check_target(self, state: MatchState, player_id: str, target: AbilityTarget) -> str | None:
@@ -434,17 +442,102 @@ class PassosLeves(_Arm):
 
 
 # -- palpite ----------------------------------------------------------------------
-class Pressao(_Arm):
-    def __init__(self) -> None:
-        super().__init__(armed.REFUTE_FIRST, lasts=2)
+class Insistencia(AbilityEffect):
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        room = _here(state, player_id)
+        flags = state.world.get(state.player_entity(player_id), TurnFlags)
+        if room is None or flags.suggestion_lock_room != room:
+            return "Só serve no cômodo do seu palpite do turno anterior."
+        return None
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        d.emit(ev.SuggestionLockLifted(player_id=player_id))
 
 
-class Imunidade(_Arm):
-    def __init__(self) -> None:
-        super().__init__(armed.IMMUNE, lasts=1)
+class Distancia(AbilityEffect):
+    """A suggestion about any room, made from wherever the pawn is."""
+
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        turn = state.turn
+        assert turn is not None
+        if turn.has_suggested or turn.suggestion_barred:
+            return "Você não pode palpitar de novo neste turno."
+        if turn.state not in (
+            TurnState.ESCOLHENDO_MOVIMENTO,
+            TurnState.NO_COMODO,
+            TurnState.NO_CORREDOR,
+        ):
+            return "Use antes de rolar os dados ou depois de andar."
+        return None
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        # Imported here: the suggestion system already depends on the abilities package.
+        from solar_varela.domain.systems.suggestion import make_suggestion  # noqa: PLC0415
+
+        assert target.suspect_id and target.weapon_id and target.room_id
+        make_suggestion(
+            d, player_id, target.suspect_id, target.weapon_id, target.room_id, remote=True
+        )
+
+
+class SegundoPalpite(AbilityEffect):
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        turn = state.turn
+        assert turn is not None
+        if turn.state is not TurnState.POS_PALPITE or _here(state, player_id) is None:
+            return "Use depois do seu palpite, ainda no cômodo."
+        return None
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        d.emit(ev.SuggestionGranted(player_id=player_id))
+
+
+class PlantarEvidencia(AbilityEffect):
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        return None if _here(state, player_id) else "Use dentro de um cômodo."
+
+    def check_target(self, state: MatchState, player_id: str, target: AbilityTarget) -> str | None:
+        assert target.weapon_id is not None
+        here = room_pos(_here(state, player_id) or "")
+        if state.world.get(state.weapon_entity(target.weapon_id), Position).pos == here:
+            return "Essa arma já está aqui."
+        return None
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        assert target.weapon_id is not None
+        here = _here(d.state, player_id)
+        assert here is not None
+        origin = d.state.world.get(d.state.weapon_entity(target.weapon_id), Position).pos
+        d.emit(ev.WeaponMoved(weapon_id=target.weapon_id, from_pos=origin, to_room=here))
 
 
 # -- defesa -----------------------------------------------------------------------
+class _ArmOn(AbilityEffect):
+    """Arms an effect on the target player, for the whole of their next turn."""
+
+    def __init__(self, kind: str) -> None:
+        self.kind = kind
+
+    def check_target(self, state: MatchState, player_id: str, target: AbilityTarget) -> str | None:
+        assert target.player_id is not None
+        if armed.active(state, target.player_id, self.kind) is not None:
+            return "Esse jogador já está sob esse efeito."
+        return None
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        assert target.player_id is not None
+        d.emit(
+            ev.EffectArmed(
+                player_id=target.player_id,
+                kind=self.kind,
+                ability_id=_current_ability(d),
+                target=player_id,
+                # Their next turn starts at turns + 1; it lasts until the one after.
+                expires_at=_turns(d.state, target.player_id) + 2,
+            )
+        )
+
+
 class Furto(AbilityEffect):
     def check_target(self, state: MatchState, player_id: str, target: AbilityTarget) -> str | None:
         assert target.player_id is not None
@@ -473,6 +566,76 @@ class Meditacao(AbilityEffect):
         d.emit(
             ev.IntuitionChanged(player_id=player_id, delta=2, reason="meditacao"),
             ev.MovementForfeited(player_id=player_id),
+        )
+
+
+class Inspiracao(AbilityEffect):
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        held = armed.hand(state, player_id)
+        turns = _turns(state, player_id)
+        cooling = held is not None and any(
+            ready > turns for aid, ready, _ in held.slots if aid != "inspiracao"
+        )
+        return None if cooling else "Nenhuma outra habilidade está recarregando."
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        d.emit(ev.CooldownReduced(player_id=player_id, amount=COOLDOWN_CUT, except_id="inspiracao"))
+
+
+class Cronometrista(AbilityEffect):
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        turn = state.turn
+        return None if turn and turn.deadline else "Esta partida não tem limite de tempo."
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        turn = d.state.turn
+        assert turn is not None and turn.deadline is not None
+        d.emit(ev.TurnDeadlineExtended(deadline=turn.deadline + TIME_BONUS))
+
+
+class Concentracao(AbilityEffect):
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        d.emit(ev.IntuitionCapRaised(player_id=player_id, amount=CAP_RAISE))
+
+
+def _pool(state: MatchState) -> list[str]:
+    # Imported here: the dealer reads ``playable_ids`` from this module.
+    from solar_varela.domain.abilities import dealer  # noqa: PLC0415
+
+    return dealer.pool(state)
+
+
+class Heranca(AbilityEffect):
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        held = armed.hand(state, player_id)
+        if held is None or len(held.slots) >= MAX_ABILITIES:
+            return f"Você já tem {MAX_ABILITIES} habilidades."
+        return None if _pool(state) else "Não sobrou habilidade para sortear."
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        ability = d.rng.choice(_pool(d.state))
+        d.emit(
+            ev.AbilityDrawn(player_id=player_id, ability_id=ability, reason="heranca"),
+            ev.AbilitiesDealt(player_ids=(player_id,), reason="heranca"),
+        )
+
+
+class Troca(AbilityEffect):
+    def ready(self, state: MatchState, player_id: str) -> str | None:
+        return None if _pool(state) else "Não sobrou habilidade para sortear."
+
+    def check_target(self, state: MatchState, player_id: str, target: AbilityTarget) -> str | None:
+        return "Escolha outra habilidade sua." if target.ability_id == "troca" else None
+
+    def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
+        assert target.ability_id is not None
+        d.emit(
+            ev.AbilityDrawn(
+                player_id=player_id,
+                ability_id=d.rng.choice(_pool(d.state)),
+                reason="troca",
+                replaces=target.ability_id,
+            )
         )
 
 
@@ -507,10 +670,30 @@ EFFECTS: dict[str, AbilityEffect] = {
     "porta_trancada": _Arm(armed.LOCKED_DOOR, lasts=1),
     "corrida": Corrida(),
     "atalho_secreto": AtalhoSecreto(),
-    "pressao": Pressao(),
-    "imunidade": Imunidade(),
+    "insistencia": Insistencia(),
+    "distancia": Distancia(),
+    "segundo_palpite": SegundoPalpite(),
+    "pressao": _Arm(armed.REFUTE_FIRST, lasts=2),
+    "testemunha_chave": _Arm(armed.ONLY_REFUTER, lasts=0),
+    "escolha_forcada": _Arm(armed.FORCED_CARD, lasts=0),
+    "grupo": _Arm(armed.GROUP, lasts=0),
+    "alibi": _Arm(armed.ALIBI, lasts=0),
+    "imunidade": _Arm(armed.IMMUNE, lasts=1),
+    "plantar": PlantarEvidencia(),
+    "fumaca": _Arm(armed.SMOKE, lasts=0),
+    "disfarce": _Arm(armed.DISGUISE, lasts=1),
+    "contraespionagem": _Arm(armed.COUNTER_SPY, lasts=0),
     "furto": Furto(),
+    "atraso": _ArmOn(armed.DELAY),
+    "bloqueio": _ArmOn(armed.BLOCKED),
+    "trancar_passagens": _Arm(armed.PASSAGES_LOCKED, lasts=1),
     "meditacao": Meditacao(),
+    "inspiracao": Inspiracao(),
+    "cronometrista": Cronometrista(),
+    "cafe": _Arm(armed.COFFEE, lasts=1),
+    "concentracao": Concentracao(),
+    "heranca": Heranca(),
+    "troca": Troca(),
     "segunda_chance": SegundaChance(),
 }
 assert set(EFFECTS) <= set(ABILITIES_BY_ID)

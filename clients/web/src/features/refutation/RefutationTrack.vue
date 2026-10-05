@@ -33,6 +33,8 @@ const current = computed(() => {
       start = i
       break
     }
+    // Cortina de fumaça: the suggester alone sees the trio (their SuggestionMade comes after).
+    if (e.type === 'SuggestionHidden') return null
   }
   if (start < 0) return null
   const made = events[start]!
@@ -115,11 +117,7 @@ function state(playerId: string): keyof typeof MARK {
       <!-- Docked there is room for the card art, which is quicker to recognise. -->
       <template v-if="docked">
         <li v-for="card in current.cards" :key="card" :title="catalog.card(card).name">
-          <GameCard
-            :card-id="card"
-            size="xs"
-            :highlighted="card === current.revealedCard"
-          />
+          <GameCard :card-id="card" size="xs" :highlighted="card === current.revealedCard" />
         </li>
       </template>
       <template v-else>
@@ -187,11 +185,7 @@ function state(playerId: string): keyof typeof MARK {
     <div class="detail">
       <ul class="detail__cards" aria-label="Cartas do palpite">
         <li v-for="card in current.cards" :key="card">
-          <GameCard
-            :card-id="card"
-            size="md"
-            :highlighted="card === current.revealedCard"
-          />
+          <GameCard :card-id="card" size="md" :highlighted="card === current.revealedCard" />
           <span class="detail__card-name">{{ catalog.card(card).name }}</span>
         </li>
       </ul>

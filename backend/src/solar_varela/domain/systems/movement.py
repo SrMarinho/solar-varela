@@ -68,7 +68,9 @@ class MovementRules:
     @staticmethod
     def passage_target(state: MatchState, player_id: str) -> str | None:
         room = room_of(state.pawn_pos(state.suspect_of(player_id)))
-        return BOARD.secret_passage(room) if room else None
+        if room is None or armed.passages_locked(state, player_id):
+            return None
+        return BOARD.secret_passage(room)
 
     @staticmethod
     def can_stay(state: MatchState, player_id: str) -> bool:
@@ -93,6 +95,13 @@ class MovementSystem(System):
         require_turn_state(turn, TurnState.ESCOLHENDO_MOVIMENTO)
         dice = (d.rng.randint(1, DICE_FACES), d.rng.randint(1, DICE_FACES))
         d.emit(ev.DiceRolled(player_id=c.player_id, dice=dice))
+        delay = armed.active(d.state, c.player_id, armed.DELAY)
+        if delay is not None:
+            # Atraso: only the first die counts.
+            d.emit(
+                ev.EffectTriggered(player_id=c.player_id, kind=armed.DELAY, ability_id=delay[1]),
+                ev.MovementBonus(player_id=c.player_id, amount=-dice[1]),
+            )
 
     def _move(self, d: Decision, c: cmd.MoveTo) -> None:
         state = d.state

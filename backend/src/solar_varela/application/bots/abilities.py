@@ -73,6 +73,23 @@ class AbilityPlanner:
             "segundo_folego": self._short_of_a_room,
             "dado_viciado": self._load_the_dice,
             "corrida": self._sometimes(self._before_moving, 0.4),
+            "insistencia": self._unsolved,
+            "distancia": self._remote_suggestion,
+            "segundo_palpite": self._unsolved,
+            "testemunha_chave": self._sometimes(self._before_suggesting, 0.4),
+            "escolha_forcada": self._force_a_card,
+            "grupo": self._ready_to_suggest,
+            "alibi": self._sometimes(self._before_moving, 0.3),
+            "fumaca": self._sometimes(self._ready_to_suggest, 0.3),
+            "disfarce": self._sometimes(self._before_moving, 0.2),
+            "contraespionagem": self._sometimes(self._before_moving, 0.3),
+            "atraso": self._sometimes(self._any_rival, 0.4),
+            "bloqueio": self._sometimes(self._any_rival, 0.4),
+            "inspiracao": self._always,
+            "cafe": self._sometimes(self._before_moving, 0.5),
+            "concentracao": self._always,
+            "heranca": self._always,
+            "troca": self._swap_the_weakest,
             "passos_leves": self._sometimes(self._before_moving, 0.2),
             "pressao": self._sometimes(self._before_suggesting, 0.5),
             "imunidade": self._sometimes(self._before_moving, 0.3),
@@ -161,6 +178,44 @@ class AbilityPlanner:
     ) -> cc.AbilityTargetIn | None:
         short = self._short_of_a_room(view, book, targets)
         return None if short is None else _target(value=6)
+
+    @staticmethod
+    def _always(view: PlayerView, book: Notebook, _: Sequence[str]) -> cc.AbilityTargetIn | None:
+        """The affordance already says it is worth it (e.g. something is recharging)."""
+        return _target()
+
+    def _any_rival(
+        self, view: PlayerView, book: Notebook, _: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        rivals = self._rivals(view)
+        return _target(player_id=self._rng.choice(rivals)) if rivals else None
+
+    def _remote_suggestion(
+        self, view: PlayerView, book: Notebook, _: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        """Moved but ended outside a room it can suggest in: suggest from here."""
+        moved = not view.affordances.can_roll and not view.affordances.reachable
+        if not moved or view.affordances.can_suggest or book.solution() is not None:
+            return None
+        suspect, weapon, room = (self._rng.choice(book.envelope_candidates(g)) for g in GROUPS)
+        return _target(suspect_id=suspect, weapon_id=weapon, room_id=room)
+
+    def _force_a_card(
+        self, view: PlayerView, book: Notebook, _: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        if not view.affordances.can_suggest:
+            return None
+        return self._rumor(view, book, _)
+
+    @staticmethod
+    def _swap_the_weakest(
+        view: PlayerView, book: Notebook, _: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        held = [o.ability_id for o in view.affordances.abilities if o.ability_id != "troca"]
+        weak = [a for a in held if ABILITIES_BY_ID[a].bot_priority <= 2]
+        if not weak:
+            return None
+        return _target(ability_id=min(weak, key=lambda a: ABILITIES_BY_ID[a].bot_priority))
 
     def _test_theory(
         self, view: PlayerView, book: Notebook, _: Sequence[str]

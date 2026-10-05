@@ -277,16 +277,8 @@ No modo Habilidades, valem todas as regras clássicas, mais:
   aleatoriedade fica registrada nos eventos (replay exato), como no resto do motor.
 
 O catálogo das 50 habilidades (custo, recarga, alvo, efeito) fica em
-`backend/src/solar_varela/domain/abilities/catalog.py`. Só entram no sorteio as que já têm
-efeito implementado em `effects.py`; hoje são 30:
-
-- **Investigação (15):** todas — Lupa, Interrogatório, Boato na festa, Dossiê, Olhar atento,
-  Grampo telefônico, Diário do Barão, Contraprova, Leitura labial, Retrato falado, Laudo
-  balístico, Planta da casa, Testemunho anônimo, Fofoca e Teoria do crime.
-- **Movimento (10):** todas — Atalho, Segundo fôlego, Dado viciado, Chave mestra, Passos leves,
-  Carona, Convocação, Porta trancada, Corrida e Atalho secreto.
-- **Palpite e defesa:** Pressão, Imunidade e Furto.
-- **Intuição:** Meditação e Segunda chance.
+`backend/src/solar_varela/domain/abilities/catalog.py`; o que cada uma faz, em `effects.py`
+(os ganchos de palpite e refutação ficam em `refutation.py`). Todas as 50 estão jogáveis.
 
 Regras que valem para elas:
 
@@ -297,6 +289,23 @@ Regras que valem para elas:
   e não vale para quem trancou.
 - Olhar atento e Grampo valem até o seu próximo turno; Contraprova e Leitura labial esperam o
   seu próximo palpite. O que revelam chega só a quem usou.
+- Palpite à distância usa o palpite do turno (no lugar de andar ou depois de andar), não move
+  peças nem tranca o cômodo para o turno seguinte.
+- Cortina de fumaça: a mesa só vê que houve um palpite; nenhuma peça se move e quem passa
+  não revela nada (o bloco de notas não deduz nada desse palpite).
+- Álibi: o jogador passa sem que a mesa saiba se podia refutar (diferente de "não pôde").
+- Escolha forçada vale se o refutador tiver a carta escolhida; senão, a refutação segue normal.
+- Interrogatório em grupo: o primeiro refutador mostra como sempre; os demais que podiam
+  refutar mostram uma carta sorteada, só para quem palpitou.
+- Disfarce anula habilidades de investigação contra o dono até o próximo turno dele;
+  Contraespionagem anula a próxima habilidade de qualquer tipo. O custo é pago mesmo assim.
+- Atraso e Bloqueio valem durante o próximo turno do alvo.
+- Herança do Barão e Troca sorteiam da mesma reserva das acusações erradas (máximo de 3).
+
+Balanceamento (outubro de 2026, 80 partidas só de bots Normais por modo, 3 a 5 jogadores): o
+modo Habilidades termina em ~23 turnos, contra ~25 no clássico, sem nenhuma acusação errada.
+Nenhuma habilidade se destacou na taxa de vitória de quem a tinha além do ruído das amostras
+(4 a 26 partidas por habilidade), então os custos ficaram como propostos.
 
 ---
 

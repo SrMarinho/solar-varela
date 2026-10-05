@@ -7,8 +7,10 @@ from collections.abc import Callable
 from typing import Any
 
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities.armed import COFFEE
 from solar_varela.domain.abilities.catalog import (
     ABILITIES_BY_ID,
+    COFFEE_BONUS,
     INTUITION_CAP,
     INTUITION_PER_TURN,
     INTUITION_START,
@@ -43,6 +45,13 @@ def register(on: Register) -> None:
     on(ev.CardLocated, _noop)
     on(ev.RefutersKnown, _noop)
     on(ev.SuggestionBarred, _suggestion_barred)
+    on(ev.SuggestionHidden, _noop)
+    on(ev.RefutationSkipped, _noop)
+    on(ev.SuggestionLockLifted, _lock_lifted)
+    on(ev.SuggestionGranted, _suggestion_granted)
+    on(ev.AbilityBlocked, _noop)
+    on(ev.CooldownReduced, _cooldown_reduced)
+    on(ev.IntuitionCapRaised, _cap_raised)
     on(ev.HandProfiled, _noop)
     on(ev.TheoryScored, _noop)
     on(ev.MovementBonus, _movement_bonus)
@@ -75,8 +84,10 @@ def on_turn_started(state: MatchState, player_id: str) -> None:
     if intuition is None:
         return
     intuition.turns += 1
-    intuition.points = min(intuition.cap, intuition.points + INTUITION_PER_TURN)
     armed = state.world.get(entity, ArmedEffects)
+    # Café forte: armed last turn, pays out now, before it expires below.
+    coffee = COFFEE_BONUS if any(e[0] == COFFEE for e in armed.effects) else 0
+    intuition.points = min(intuition.cap, intuition.points + INTUITION_PER_TURN + coffee)
     armed.effects = tuple(e for e in armed.effects if not (e[3] and e[3] <= intuition.turns))
 
 
@@ -161,6 +172,31 @@ def _movement_forfeited(state: MatchState, e: ev.MovementForfeited) -> None:
         flags = state.world.get(state.player_entity(e.player_id), TurnFlags)
         if not flags.transported:
             flags.suggestion_lock_room = turn.started_in_room
+
+
+def _lock_lifted(state: MatchState, e: ev.SuggestionLockLifted) -> None:
+    state.world.get(state.player_entity(e.player_id), TurnFlags).suggestion_lock_room = None
+
+
+def _suggestion_granted(state: MatchState, e: ev.SuggestionGranted) -> None:
+    turn = state.turn
+    assert turn is not None
+    turn.has_suggested = False
+    turn.state = TurnState.NO_COMODO
+    # The first suggestion locked this room; the second one is made right here.
+    state.world.get(state.player_entity(e.player_id), TurnFlags).suggestion_lock_room = None
+
+
+def _cooldown_reduced(state: MatchState, e: ev.CooldownReduced) -> None:
+    hand = state.world.get(state.player_entity(e.player_id), AbilityHand)
+    hand.slots = tuple(
+        (aid, ready if aid == e.except_id else max(0, ready - e.amount), uses)
+        for aid, ready, uses in hand.slots
+    )
+
+
+def _cap_raised(state: MatchState, e: ev.IntuitionCapRaised) -> None:
+    state.world.get(state.player_entity(e.player_id), Intuition).cap += e.amount
 
 
 def _suggestion_barred(state: MatchState, e: ev.SuggestionBarred) -> None:

@@ -56,6 +56,8 @@ class AbilityRules:
                 ErrorCode.ABILITY_COOLDOWN,
                 f"Recarregando: disponível em {wait} turno{'s' if wait > 1 else ''}.",
             )
+        if armed.active(state, player_id, armed.BLOCKED) is not None:
+            return ErrorCode.ABILITY_UNAVAILABLE, "Bloqueio: sem habilidades neste turno."
         cost = ABILITIES_BY_ID[ability_id].cost
         if intuition.points < cost:
             return ErrorCode.NOT_ENOUGH_INTUITION, f"Precisa de {cost} de Intuição."

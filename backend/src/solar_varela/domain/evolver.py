@@ -325,7 +325,8 @@ def _suggestion_made(state: MatchState, e: ev.SuggestionMade) -> None:
     turn = _turn(state)
     turn.has_suggested = True
     flags = state.world.get(state.player_entity(e.player_id), TurnFlags)
-    flags.suggestion_lock_room = e.room_id
+    if not e.remote:
+        flags.suggestion_lock_room = e.room_id
     flags.transported = False
 
 

@@ -158,7 +158,10 @@ def _failed_refutations(book: Notebook, events: Iterable[EventView]) -> None:
     suggestion: tuple[str, str, str] | None = None
     for event in events:
         data = event.data
-        if event.type == "SuggestionMade":
+        if event.type == "SuggestionHidden":
+            # Cortina de fumaça: whoever passes now says nothing about a known trio.
+            suggestion = None
+        elif event.type == "SuggestionMade":
             suggestion = (data["suspect_id"], data["weapon_id"], data["room_id"])
         elif event.type == "RefutersKnown" and suggestion is not None:
             able = set(data["refuter_ids"])

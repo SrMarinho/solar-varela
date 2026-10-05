@@ -18,6 +18,10 @@ INTUITION_CAP = 6
 INTUITION_PER_TURN = 1
 MAX_ABILITIES = 3
 OFFER_SIZE = 3
+COFFEE_BONUS = 2
+CAP_RAISE = 2
+COOLDOWN_CUT = 2
+TIME_BONUS = 60
 
 
 class AbilityCategory(StrEnum):
@@ -299,6 +303,7 @@ ABILITIES: tuple[Ability, ...] = (
         3,
         _T.NONE,
         "Pode palpitar no mesmo cômodo do turno anterior.",
+        bot_priority=3,
     ),
     Ability(
         "distancia",
@@ -307,7 +312,8 @@ ABILITIES: tuple[Ability, ...] = (
         4,
         4,
         _T.TRIO,
-        "Palpite sobre qualquer cômodo sem estar nele; nenhuma peça se move.",
+        "Palpite sobre qualquer cômodo sem estar nele; nenhuma peça se move. Use no lugar de"
+        " andar ou depois de andar.",
     ),
     Ability(
         "segundo_palpite", "Segundo palpite", _P, 4, 4, _T.NONE, "Faça mais um palpite neste turno."
@@ -337,8 +343,8 @@ ABILITIES: tuple[Ability, ...] = (
         _P,
         3,
         4,
-        _T.NONE,
-        "No seu próximo palpite, escolha qual carta o refutador deve mostrar, se ele a tiver.",
+        _T.CARD,
+        "Escolha uma carta: no seu próximo palpite, quem refutar mostra essa, se a tiver.",
     ),
     Ability(
         "grupo",
@@ -363,7 +369,14 @@ ABILITIES: tuple[Ability, ...] = (
         bot_priority=2,
     ),
     Ability(
-        "plantar", "Plantar evidência", _P, 2, 3, _T.WEAPON, "Mova uma arma para qualquer cômodo."
+        "plantar",
+        "Plantar evidência",
+        _P,
+        2,
+        3,
+        _T.WEAPON,
+        "Traga uma arma para o cômodo onde você está.",
+        bot_priority=1,
     ),
     Ability(
         "fumaca",
@@ -372,7 +385,7 @@ ABILITIES: tuple[Ability, ...] = (
         2,
         3,
         _T.NONE,
-        "No seu próximo palpite, os outros não veem a combinação.",
+        "No seu próximo palpite, os outros não veem a combinação e nenhuma peça se move.",
     ),
     # -- defesa e sabotagem ---------------------------------------------------
     Ability(
@@ -404,7 +417,13 @@ ABILITIES: tuple[Ability, ...] = (
         bot_priority=4,
     ),
     Ability(
-        "atraso", "Atraso", _D, 2, 3, _T.PLAYER, "No próximo turno, esse jogador rola só um dado."
+        "atraso",
+        "Atraso",
+        _D,
+        2,
+        3,
+        _T.PLAYER,
+        "No próximo turno, esse jogador anda só o valor de um dado.",
     ),
     Ability(
         "bloqueio",
@@ -423,6 +442,7 @@ ABILITIES: tuple[Ability, ...] = (
         3,
         _T.NONE,
         "Passagens secretas ficam desativadas até seu próximo turno.",
+        bot_priority=2,
     ),
     # -- intuição e tempo -----------------------------------------------------
     Ability(
@@ -444,7 +464,16 @@ ABILITIES: tuple[Ability, ...] = (
         _T.NONE,
         "Reduza em 2 a recarga das suas outras habilidades.",
     ),
-    Ability("cronometrista", "Cronometrista", _N, 1, 2, _T.NONE, "Ganhe 60 segundos no seu turno."),
+    Ability(
+        "cronometrista",
+        "Cronometrista",
+        _N,
+        1,
+        2,
+        _T.NONE,
+        "Ganhe 60 segundos no seu turno.",
+        bot_priority=1,
+    ),
     Ability(
         "cafe", "Café forte", _N, 2, 4, _T.NONE, "No seu próximo turno, ganhe 2 de Intuição a mais."
     ),

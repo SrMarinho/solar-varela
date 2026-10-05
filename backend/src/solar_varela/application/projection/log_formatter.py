@@ -90,6 +90,28 @@ def _refuters_known(e: ev.RefutersKnown, c: LogContext) -> str:
     return f"Leitura labial: podiam refutar {names}."
 
 
+def _blocked(e: ev.AbilityBlocked, c: LogContext) -> str:
+    return (
+        f"{_ability(e.blocker_id)} de {c.whom(e.by_player_id)} anulou "
+        f"{_ability(e.ability_id)} de {c.whom(e.player_id)}."
+    )
+
+
+def _bonus(e: ev.MovementBonus, c: LogContext) -> str:
+    if e.amount < 0:
+        return f"Atraso: {c.who(e.player_id)} anda só o valor de um dado ({-e.amount} a menos)."
+    return f"{c.who(e.player_id)} ganhou +{e.amount} casas."
+
+
+def _drawn(e: ev.AbilityDrawn, c: LogContext) -> str:
+    name = _ability(e.ability_id)
+    if e.reason == "acusacao":
+        return f"Uma acusação errada agitou o caso: você recebeu {name}."
+    if e.replaces:
+        return f"Você trocou {_ability(e.replaces)} por {name}."
+    return f"Você recebeu {name}."
+
+
 def _plural(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
@@ -98,6 +120,8 @@ def _auto_shown(e: ev.CardRevealed, c: LogContext) -> str:
     shown = f"{card_name(e.card_id)} foi mostrada automaticamente a {c.whom(e.suggester_id)}"
     if e.reason == "single":
         return f"{shown}: era sua única carta possível."
+    if e.reason == "forced":
+        return f"Escolha forçada: {shown}."
     return f"Tempo esgotado: {shown}."
 
 
@@ -200,11 +224,7 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
         f"Você ficou com {_ability(e.ability_id)}"
         + (" (escolha automática)." if e.automatic else ".")
     ),
-    ev.AbilityDrawn: lambda e, c: (
-        f"Uma acusação errada agitou o caso: você recebeu {_ability(e.ability_id)}."
-        if e.reason == "acusacao"
-        else f"Você recebeu {_ability(e.ability_id)}."
-    ),
+    ev.AbilityDrawn: _drawn,
     ev.AbilitiesDealt: lambda e, c: (
         "Quem ainda está no caso recebeu uma habilidade nova." if e.reason == "acusacao" else None
     ),
@@ -227,7 +247,20 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
         f"Teoria do crime ({_suspect(e.suspect_id)}, {_weapon(e.weapon_id)}, "
         f"{_room(e.room_id)}): {e.hits} de 3 certas."
     ),
-    ev.MovementBonus: lambda e, c: f"{c.who(e.player_id)} ganhou +{e.amount} casas.",
+    ev.MovementBonus: _bonus,
+    ev.SuggestionHidden: lambda e, c: (
+        f"{c.who(e.player_id)} fez um palpite sob uma cortina de fumaça."
+    ),
+    ev.RefutationSkipped: lambda e, c: f"{c.who(e.player_id)} tinha um álibi e passou a vez.",
+    ev.SuggestionLockLifted: lambda e, c: (
+        f"{c.who(e.player_id)} insistiu: pode palpitar de novo neste cômodo."
+    ),
+    ev.SuggestionGranted: lambda e, c: f"{c.who(e.player_id)} pode fazer mais um palpite.",
+    ev.AbilityBlocked: _blocked,
+    ev.CooldownReduced: lambda e, c: "Inspiração: suas outras habilidades recarregam mais rápido.",
+    ev.IntuitionCapRaised: lambda e, c: (
+        f"O máximo de Intuição de {c.whom(e.player_id)} subiu {e.amount}."
+    ),
     ev.MovementForfeited: lambda e, c: f"{c.who(e.player_id)} não se moveu neste turno.",
 }
 
