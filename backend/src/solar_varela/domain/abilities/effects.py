@@ -570,16 +570,11 @@ class Meditacao(AbilityEffect):
 
 
 class Inspiracao(AbilityEffect):
-    def ready(self, state: MatchState, player_id: str) -> str | None:
-        held = armed.hand(state, player_id)
-        turns = _turns(state, player_id)
-        cooling = held is not None and any(
-            ready > turns for aid, ready, _ in held.slots if aid != "inspiracao"
-        )
-        return None if cooling else "Nenhuma outra habilidade está recarregando."
-
     def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
-        d.emit(ev.CooldownReduced(player_id=player_id, amount=COOLDOWN_CUT, except_id="inspiracao"))
+        d.emit(
+            ev.IntuitionChanged(player_id=player_id, delta=1, reason="inspiracao"),
+            ev.CooldownReduced(player_id=player_id, amount=COOLDOWN_CUT, except_id="inspiracao"),
+        )
 
 
 class Cronometrista(AbilityEffect):
@@ -623,9 +618,6 @@ class Heranca(AbilityEffect):
 class Troca(AbilityEffect):
     def ready(self, state: MatchState, player_id: str) -> str | None:
         return None if _pool(state) else "Não sobrou habilidade para sortear."
-
-    def check_target(self, state: MatchState, player_id: str, target: AbilityTarget) -> str | None:
-        return "Escolha outra habilidade sua." if target.ability_id == "troca" else None
 
     def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
         assert target.ability_id is not None

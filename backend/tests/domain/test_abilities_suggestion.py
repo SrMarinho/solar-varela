@@ -156,6 +156,7 @@ class TestSabotage:
         events = use(game, player, "lupa", player_id=target)
         assert of(events, ev.AbilityBlocked) and not disclosed(events, player)
         game.state.world.get(game.state.player_entity(target), Intuition).points = 2
+        game.state.world.get(game.state.player_entity(player), Intuition).points = 6
         events = use(game, player, "furto", player_id=target)
         assert not of(events, ev.AbilityBlocked)
 
@@ -202,16 +203,18 @@ class TestSabotage:
 
 
 class TestIntuitionAndTime:
-    def test_inspiracao_cuts_the_other_cooldowns(self) -> None:
+    def test_inspiracao_pays_one_and_cuts_the_other_cooldowns(self) -> None:
         game = match()
         player, target = game.active, others(game)[0]
         give(game, player, "lupa", "inspiracao")
-        expect_error(ErrorCode.ABILITY_UNAVAILABLE, use, game, player, "inspiracao")
         use(game, player, "lupa", player_id=target)
         before = armed.slot(game.state, player, "lupa")
+        spent = points(game, player)
         use(game, player, "inspiracao")
         after = armed.slot(game.state, player, "lupa")
         assert before is not None and after is not None and after[1] == before[1] - 2
+        cost = ABILITIES_BY_ID["inspiracao"].cost
+        assert points(game, player) == spent - cost + 1
 
     def test_cronometrista_adds_a_minute(self) -> None:
         game = match()
@@ -261,10 +264,18 @@ class TestIntuitionAndTime:
         game = match()
         player = game.active
         give(game, player, "troca", "lupa")
-        expect_error(ErrorCode.INVALID_TARGET, use, game, player, "troca", ability_id="troca")
         drawn = of(use(game, player, "troca", ability_id="lupa"), ev.AbilityDrawn)[0]
         held = {s[0] for s in armed.hand(game.state, player).slots}  # type: ignore[union-attr]
         assert "lupa" not in held and drawn.ability_id in held  # type: ignore[attr-defined]
+
+
+def test_troca_alone_rerolls_itself() -> None:
+    game = match()
+    player = game.active
+    give(game, player, "troca")
+    drawn = of(use(game, player, "troca", ability_id="troca"), ev.AbilityDrawn)[0]
+    held = [s[0] for s in armed.hand(game.state, player).slots]  # type: ignore[union-attr]
+    assert held == [drawn.ability_id] != ["troca"]  # type: ignore[attr-defined]
 
 
 def test_all_fifty_abilities_are_playable() -> None:

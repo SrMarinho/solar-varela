@@ -14,7 +14,9 @@ from solar_varela.application import client_commands as cc
 from solar_varela.application.bots.knowledge import GROUPS, Notebook
 from solar_varela.application.projection.view import PlayerView
 from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID, TargetKind
-from solar_varela.domain.catalog import ROOM_IDS
+from solar_varela.domain.catalog import ROOM_IDS, ROOMS_BY_ID
+
+PASSAGE_ROOMS = frozenset(r for r in ROOM_IDS if ROOMS_BY_ID[r].secret_passage_to)
 
 Use = cc.UseAbilityIn | None
 Tactic = Callable[[PlayerView, Notebook, Sequence[str]], cc.AbilityTargetIn | None]
@@ -95,6 +97,9 @@ class AbilityPlanner:
             "imunidade": self._sometimes(self._before_moving, 0.3),
             "furto": self._richest_rival,
             "meditacao": self._low_on_intuition,
+            "chave_mestra": self._master_key,
+            "atalho_secreto": self._secret_shortcut,
+            "carona": self._ride_along,
         }
 
     def _sometimes(
@@ -212,6 +217,9 @@ class AbilityPlanner:
         view: PlayerView, book: Notebook, _: Sequence[str]
     ) -> cc.AbilityTargetIn | None:
         held = [o.ability_id for o in view.affordances.abilities if o.ability_id != "troca"]
+        if not held:
+            # Troca alone in the hand: trade it for something playable.
+            return _target(ability_id="troca")
         weak = [a for a in held if ABILITIES_BY_ID[a].bot_priority <= 2]
         if not weak:
             return None
@@ -236,6 +244,48 @@ class AbilityPlanner:
         rooms = {r.to.room for r in reachable if r.to.kind == "room"}
         wanted = set(targets) or set(ROOM_IDS)
         return None if rooms & wanted else _target()
+
+    @staticmethod
+    def _my_room(view: PlayerView) -> str | None:
+        suspect = view.me.suspect_id
+        board = view.board
+        pos = board.pawns.get(suspect) if board is not None and suspect else None
+        return pos.room if pos is not None and pos.kind == "room" else None
+
+    def _wanted_rooms(self, view: PlayerView, book: Notebook, targets: Sequence[str]) -> list[str]:
+        """Rooms worth a trip, before rolling, when the case is still open."""
+        if not view.affordances.can_roll or book.solution() is not None:
+            return []
+        here = self._my_room(view)
+        return [r for r in targets if r != here]
+
+    def _master_key(
+        self, view: PlayerView, book: Notebook, targets: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        """No suggestion this turn, but the next one starts inside a room that matters."""
+        wanted = self._wanted_rooms(view, book, targets)
+        if not wanted or self._my_room(view) in targets or self._rng.random() > 0.5:
+            return None
+        return _target(room_id=wanted[0])
+
+    def _secret_shortcut(
+        self, view: PlayerView, book: Notebook, targets: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        passages = [r for r in self._wanted_rooms(view, book, targets) if r in PASSAGE_ROOMS]
+        return _target(room_id=passages[0]) if passages else None
+
+    def _ride_along(
+        self, view: PlayerView, book: Notebook, targets: Sequence[str]
+    ) -> cc.AbilityTargetIn | None:
+        wanted = set(self._wanted_rooms(view, book, targets))
+        board = view.board
+        if not wanted or board is None:
+            return None
+        for player in view.players:
+            pos = board.pawns.get(player.suspect_id or "")
+            if player.player_id != view.me.player_id and pos and pos.room in wanted:
+                return _target(player_id=player.player_id)
+        return None
 
     @staticmethod
     def _before_moving(

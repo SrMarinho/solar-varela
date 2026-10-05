@@ -302,10 +302,27 @@ Regras que valem para elas:
 - Atraso e Bloqueio valem durante o próximo turno do alvo.
 - Herança do Barão e Troca sorteiam da mesma reserva das acusações erradas (máximo de 3).
 
-Balanceamento (outubro de 2026, 80 partidas só de bots Normais por modo, 3 a 5 jogadores): o
-modo Habilidades termina em ~23 turnos, contra ~25 no clássico, sem nenhuma acusação errada.
-Nenhuma habilidade se destacou na taxa de vitória de quem a tinha além do ruído das amostras
-(4 a 26 partidas por habilidade), então os custos ficaram como propostos.
+Balanceamento (outubro de 2026). O método e os relatórios ficam em `docs/balance/`.
+Foram 24 mil partidas simuladas só com bots Normais, de 3 a 6 jogadores, em três rodadas de
+teste A/B pareado (cada habilidade nas mesmas 200 seeds):
+
+- **Ritmo:** o modo Habilidades termina em ~23 turnos, contra ~25 no clássico.
+- **Rodada 1 (custos originais):** Interrogatório e Contraprova davam +11 pp de vitória, Lupa
+  +9 e Boato +8. Inspiração e Troca não serviam como única habilidade da mão.
+- **Ajustes da rodada 2:**
+  - Lupa, Interrogatório e Testemunho anônimo passaram de 3 para 4; Boato, de 4 para 5;
+    Contraprova, de 2 para 3;
+  - Inspiração passou a dar também +1 de Intuição e não depende mais de recarga pendente;
+  - Troca pode trocar a si mesma.
+- **Ajustes da rodada 3:**
+  - Retrato falado e Diário do Barão passaram de 5 para 6;
+  - Inspiração, Atraso e Testemunha-chave passaram a custar 1.
+- **Resultado:** nenhuma habilidade fica confirmada fora de ±5 pp. Testemunha-chave continua
+  abaixo mesmo custando 1; o problema parece ser o desenho (limitar a refutação a um jogador
+  rende pouca informação), não o custo.
+- **Sem tática de bot:** Fofoca, Convocação, Porta trancada, Trancar passagens e Plantar
+  evidência; por isso não dá para avaliá-las. Cronometrista e Segunda chance também não, pela
+  natureza das simulações.
 
 ---
 
