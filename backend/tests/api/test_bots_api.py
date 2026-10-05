@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 from typing import Any
 
 import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from solar_varela.application.analysis import archive
 from solar_varela.application.ports import ChangeKind, Notifier
 from tests.api.test_match_flow import Player, create, started_match
 
@@ -135,7 +137,9 @@ class TestTakeover:
 
 
 class TestMatchReport:
-    async def test_report_once_a_bot_match_ends(self, client: httpx.AsyncClient) -> None:
+    async def test_report_once_a_bot_match_ends(
+        self, client: httpx.AsyncClient, archive_dir: Path
+    ) -> None:
         host = await host_with_bots(client)
         url = f"/api/matches/{host.match_id}/report"
         early = await client.get(url, headers=host.headers)
@@ -156,3 +160,12 @@ class TestMatchReport:
         assert len(report["players"]) == 3
         assert report["summary"]["turns"] >= 1
         assert all(p["hand"] for p in report["players"])
+
+        # The finished match is archived for the balance report.
+        path = archive_dir / f"{host.match_id}.json"
+        for _ in range(100):
+            if path.exists():
+                break
+            await asyncio.sleep(0.05)
+        (saved,) = archive.read([path])
+        assert saved["source"] == "live" and saved["outcome"]["winner_id"]

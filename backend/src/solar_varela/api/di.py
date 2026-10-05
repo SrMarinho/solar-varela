@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 from dishka import Provider, Scope, from_context, provide
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from solar_varela.application.analysis.live import MatchArchiver
 from solar_varela.application.bots.runner import BotRunner
 from solar_varela.application.ports import (
     ChangeBus,
@@ -102,6 +104,10 @@ class AppProvider(Provider):
         return BotRunner(
             uows, engine, projector, clock, supervisor, think_seconds=settings.bot_think_seconds
         )
+
+    @provide(scope=Scope.APP)
+    def archiver(self, settings: Settings, uows: UnitOfWorkFactory) -> MatchArchiver:
+        return MatchArchiver(uows, Path(settings.archive_dir) if settings.archive_dir else None)
 
 
 class RequestProvider(Provider):

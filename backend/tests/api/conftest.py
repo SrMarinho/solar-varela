@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -33,7 +34,12 @@ def database_url() -> str:
 
 
 @pytest.fixture(scope="session")
-async def app(database_url: str) -> AsyncIterator[Any]:
+def archive_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("archive")
+
+
+@pytest.fixture(scope="session")
+async def app(database_url: str, archive_dir: Path) -> AsyncIterator[Any]:
     application = create_app(
         Settings(
             env="test",
@@ -41,6 +47,7 @@ async def app(database_url: str) -> AsyncIterator[Any]:
             db_pool_size=5,
             ws_auth_timeout=0.5,
             bot_think_seconds=(0.01, 0.02),
+            archive_dir=str(archive_dir),
         )
     )
     async with application.router.lifespan_context(application):

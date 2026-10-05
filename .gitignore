@@ -39,3 +39,6 @@ backend/pg.log
 
 # Playwright MCP output
 .playwright-mcp/
+
+# Match archive and balance data (reports worth keeping go to docs/balance)
+backend/var/

@@ -70,6 +70,9 @@ class BotRunner:
         for seat in self.seats_to_act(state):
             self._schedule(state, seat)
 
+    async def after_finish(self, state: MatchState) -> None:
+        return None
+
     def forget(self, match_id: str) -> None:
         for key in [k for k in self._brains if k[0] == match_id]:
             del self._brains[key]

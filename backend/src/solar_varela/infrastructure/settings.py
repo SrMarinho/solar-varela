@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     ws_auth_timeout: float = 5.0
     # Bots wait this long (min, max seconds) before acting, so people can follow them.
     bot_think_seconds: tuple[float, float] = (0.8, 2.0)
+    # Every finished match is saved here as JSON for the balance report; empty disables.
+    archive_dir: str = "var/matches/live"
 
     @property
     def ws_origins(self) -> set[str]:

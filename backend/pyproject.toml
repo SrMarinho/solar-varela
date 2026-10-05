@@ -64,6 +64,7 @@ ignore = ["N818", "PLR0911", "PLR0913", "PLR0917", "PLR2004", "RUF001", "RUF002"
 "src/solar_varela/domain/**" = ["S311", "S101"]
 # Bot choices are gameplay randomness, not security.
 "src/solar_varela/application/bots/**" = ["S311"]
+"src/solar_varela/application/analysis/**" = ["S311"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -87,3 +88,5 @@ _ruff_fix = "ruff check --fix src tests"
 _format = "ruff format src tests"
 migrate = "alembic upgrade head"
 openapi = "python -m solar_varela.api.export_openapi ../contracts/openapi.json"
+simulate = "python -m solar_varela.application.analysis simulate"
+balance-report = "python -m solar_varela.application.analysis report"

@@ -42,6 +42,8 @@ class MatchHook(Protocol):
 
     async def after_refresh(self, state: MatchState) -> None: ...
 
+    async def after_finish(self, state: MatchState) -> None: ...
+
     def forget(self, match_id: str) -> None: ...
 
 
@@ -108,6 +110,9 @@ class MatchSupervisor:
         async with self._uows() as uow:
             state = await uow.matches.get(match_id)
         if state is None or state.phase not in LIVE_PHASES:
+            if state is not None and state.phase is MatchPhase.FINALIZADA:
+                for hook in self._hooks:
+                    await hook.after_finish(state)
             self.forget(match_id)
             return
         self._arm(match_id, self._engine.next_deadline(state))
