@@ -87,4 +87,20 @@ async function keep() {
   outline-offset: 2px;
   border-radius: var(--radius-md);
 }
+@media (max-width: 767px) {
+  .draft {
+    display: flex;
+    gap: var(--space-3);
+    margin-inline: calc(var(--space-5) * -1);
+    padding: 4px var(--space-5) var(--space-3);
+    overflow-x: auto;
+    scroll-padding-inline: var(--space-5);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  .draft__option {
+    flex: 0 0 min(76vw, 280px);
+    scroll-snap-align: center;
+  }
+}
 </style>
