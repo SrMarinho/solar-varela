@@ -215,6 +215,13 @@ Um turno pertence ao **jogador ativo** e segue esta ordem:
 | Resta um único jogador ativo | Ele continua jogando até acusar (padrão), ou vence automaticamente (opção de sala `lastStandingWins`). |
 | Todos os humanos saíram | Partida abandonada. |
 
+**Relatório da partida:** ao fim, todos podem abrir o relatório (resumo, destaques, números por
+jogador, mãos reveladas, como o envelope foi descoberto e linha do tempo). No modo Habilidades ele
+ganha: habilidades usadas e Intuição gasta, a mais usada, quantas foram barradas e as segundas
+chances; por jogador, as habilidades que teve (quantas vezes usou cada uma, as não usadas em cinza),
+pistas obtidas por habilidade, quantas vezes foi alvo e quantas barrou; destaques Estrategista,
+Alvo preferido e Escudo; e cada ativação, bloqueio e segunda chance na linha do tempo.
+
 ### 3.9 Tempo e inatividade
 
 | Situação | Tempo padrão | Ação automática ao expirar |

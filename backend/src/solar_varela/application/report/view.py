@@ -20,6 +20,16 @@ class ReportSummary(ViewModel):
     timeouts: int
     accusations_right: int
     accusations_wrong: int
+    # "Habilidades" mode (zero in the classic one).
+    abilities_used: int = 0
+    intuition_spent: int = 0
+    abilities_blocked: int = 0
+    second_chances: int = 0
+
+
+class AbilityUsage(ViewModel):
+    ability_id: str
+    uses: int
 
 
 class PlayerReport(ViewModel):
@@ -44,6 +54,15 @@ class PlayerReport(ViewModel):
     summoned: int
     timeouts: int
     hand: list[str]
+    # "Habilidades" mode: every ability held during the match and how often each was used.
+    abilities: list[AbilityUsage]
+    abilities_used: int = 0
+    intuition_spent: int = 0
+    # Private answers an ability gave this player (cards shown, located, yes/no questions).
+    ability_clues: int = 0
+    targeted: int = 0
+    blocked: int = 0
+    blocks: int = 0
 
 
 class Highlight(ViewModel):
@@ -73,6 +92,7 @@ class CardCount(ViewModel):
 
 
 class MatchReport(ViewModel):
+    mode: str = "classico"
     winner_id: str | None
     reason: str
     envelope: SolutionView
@@ -83,4 +103,6 @@ class MatchReport(ViewModel):
     envelope_discovery: list[EnvelopeDiscovery]
     most_suggested: CardCount | None
     most_visited_room: CardCount | None
+    # Ability id with its total uses, in the "Habilidades" mode.
+    most_used_ability: CardCount | None = None
     timeline: list[TimelineEntry]

@@ -65,3 +65,37 @@ def test_match_without_a_winner() -> None:
     assert report.summary.accusations_wrong == 3
     assert all(p.accusation == "errada" for p in report.players)
     assert report.timeline[-1].kind == "no_winner"
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_report_counts_abilities(seed: int) -> None:
+    game = bot_match(3, "normal", seed, mode="habilidades")
+    brains = {pid: brain_for("normal", random.Random(seed)) for pid in game.state.turn_order}
+    play(game, brains)
+    report = build_report(game.state, game.log)
+    used = [r.event for r in game.log if r.event.type == "AbilityUsed"]
+    kept = Counter(r.event.type for r in game.log)
+
+    assert report.mode == "habilidades"
+    assert report.summary.abilities_used == len(used)
+    assert report.summary.intuition_spent == sum(e.cost for e in used)  # type: ignore[attr-defined]
+    assert sum(p.abilities_used for p in report.players) == len(used)
+    assert sum(len(p.abilities) for p in report.players) == (
+        kept["AbilityChosen"] + kept["AbilityDrawn"]
+    )
+    for p in report.players:
+        assert p.abilities_used == sum(a.uses for a in p.abilities)
+    if used:
+        top = Counter(e.ability_id for e in used).most_common(1)[0]  # type: ignore[attr-defined]
+        assert report.most_used_ability is not None
+        assert report.most_used_ability.count == top[1]
+    assert sum(1 for t in report.timeline if t.kind == "ability") == len(used)
+
+
+def test_classic_report_has_no_abilities() -> None:
+    game = bot_match(2, "normal", 0)
+    play(game, {pid: brain_for("normal", random.Random(0)) for pid in game.state.turn_order})
+    report = build_report(game.state, game.log)
+    assert report.mode == "classico" and report.most_used_ability is None
+    assert report.summary.abilities_used == 0
+    assert all(not p.abilities for p in report.players)

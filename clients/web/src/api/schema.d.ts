@@ -196,6 +196,13 @@ export interface components {
             /** Weapon Id */
             weapon_id?: string | null;
         };
+        /** AbilityUsage */
+        AbilityUsage: {
+            /** Ability Id */
+            ability_id: string;
+            /** Uses */
+            uses: number;
+        };
         /** AddBotIn */
         AddBotIn: {
             /**
@@ -527,7 +534,13 @@ export interface components {
             envelope_discovery: components["schemas"]["EnvelopeDiscovery"][];
             /** Highlights */
             highlights: components["schemas"]["Highlight"][];
+            /**
+             * Mode
+             * @default classico
+             */
+            mode: string;
             most_suggested: components["schemas"]["CardCount"] | null;
+            most_used_ability?: components["schemas"]["CardCount"] | null;
             most_visited_room: components["schemas"]["CardCount"] | null;
             /** Players */
             players: components["schemas"]["PlayerReport"][];
@@ -652,10 +665,32 @@ export interface components {
         };
         /** PlayerReport */
         PlayerReport: {
+            /** Abilities */
+            abilities: components["schemas"]["AbilityUsage"][];
+            /**
+             * Abilities Used
+             * @default 0
+             */
+            abilities_used: number;
+            /**
+             * Ability Clues
+             * @default 0
+             */
+            ability_clues: number;
             /** Accusation */
             accusation: ("certa" | "errada") | null;
             /** Avg Turn Seconds */
             avg_turn_seconds: number | null;
+            /**
+             * Blocked
+             * @default 0
+             */
+            blocked: number;
+            /**
+             * Blocks
+             * @default 0
+             */
+            blocks: number;
             /** Bot */
             bot: ("facil" | "normal") | null;
             /** Bot Took Over */
@@ -670,6 +705,11 @@ export interface components {
             dice_avg: number | null;
             /** Hand */
             hand: string[];
+            /**
+             * Intuition Spent
+             * @default 0
+             */
+            intuition_spent: number;
             /** Name */
             name: string;
             /** Passages */
@@ -686,6 +726,11 @@ export interface components {
             summoned: number;
             /** Suspect Id */
             suspect_id: string | null;
+            /**
+             * Targeted
+             * @default 0
+             */
+            targeted: number;
             /** Timeouts */
             timeouts: number;
             /** Turns */
@@ -817,6 +862,16 @@ export interface components {
         };
         /** ReportSummary */
         ReportSummary: {
+            /**
+             * Abilities Blocked
+             * @default 0
+             */
+            abilities_blocked: number;
+            /**
+             * Abilities Used
+             * @default 0
+             */
+            abilities_used: number;
             /** Accusations Right */
             accusations_right: number;
             /** Accusations Wrong */
@@ -827,12 +882,22 @@ export interface components {
             avg_turn_seconds: number | null;
             /** Duration Seconds */
             duration_seconds: number;
+            /**
+             * Intuition Spent
+             * @default 0
+             */
+            intuition_spent: number;
             /** Longest Turn Player Id */
             longest_turn_player_id: string | null;
             /** Longest Turn Seconds */
             longest_turn_seconds: number | null;
             /** Rounds */
             rounds: number;
+            /**
+             * Second Chances
+             * @default 0
+             */
+            second_chances: number;
             /** Suggestions */
             suggestions: number;
             /** Timeouts */

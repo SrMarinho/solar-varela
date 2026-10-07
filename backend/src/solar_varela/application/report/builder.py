@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from solar_varela.application.projection.view import SolutionView
 from solar_varela.application.report.view import (
+    AbilityUsage,
     CardCount,
     EnvelopeDiscovery,
     Highlight,
@@ -23,6 +24,7 @@ from solar_varela.application.report.view import (
     TimelineEntry,
 )
 from solar_varela.domain import events as ev
+from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID
 from solar_varela.domain.board import room_of
 from solar_varela.domain.catalog import card_name
 from solar_varela.domain.components import CardPlace
@@ -46,6 +48,13 @@ class _Tally:
     timeouts: int = 0
     took_over: bool = False
     accusation: Literal["certa", "errada"] | None = None
+    # Abilities held, in the order they arrived, with their uses.
+    abilities: dict[str, int] = field(default_factory=dict)
+    intuition_spent: int = 0
+    ability_clues: int = 0
+    targeted: int = 0
+    blocked: int = 0
+    blocks: int = 0
 
 
 @dataclass(slots=True)
@@ -64,6 +73,8 @@ class _Pass:
     first_suggested: dict[str, int] = field(default_factory=dict)
     visited: Counter[str] = field(default_factory=Counter)
     auto_reveals: int = 0
+    second_chances: int = 0
+    ability_uses: Counter[str] = field(default_factory=Counter)
     timeline: list[TimelineEntry] = field(default_factory=list)
 
     def tally(self, player_id: str) -> _Tally | None:
@@ -114,9 +125,14 @@ def build_report(state: MatchState, records: Sequence[RecordedEvent]) -> MatchRe
         timeouts=sum(t.timeouts for t in tallies.values()),
         accusations_right=sum(1 for t in tallies.values() if t.accusation == "certa"),
         accusations_wrong=sum(1 for t in tallies.values() if t.accusation == "errada"),
+        abilities_used=sum(run.ability_uses.values()),
+        intuition_spent=sum(t.intuition_spent for t in tallies.values()),
+        abilities_blocked=sum(t.blocked for t in tallies.values()),
+        second_chances=run.second_chances,
     )
     outcome = state.outcome
     return MatchReport(
+        mode=state.settings.mode,
         winner_id=outcome.winner_id if outcome else None,
         reason=outcome.reason if outcome else "",
         envelope=SolutionView(suspect_id=solution[0], weapon_id=solution[1], room_id=solution[2]),
@@ -134,6 +150,7 @@ def build_report(state: MatchState, records: Sequence[RecordedEvent]) -> MatchRe
         ],
         most_suggested=_top(run.suggested),
         most_visited_room=_top(run.visited),
+        most_used_ability=_top(run.ability_uses),
         timeline=run.timeline,
     )
 
@@ -240,6 +257,55 @@ def _won(run: _Pass, at: float, e: ev.MatchWon) -> None:
     run.mark(at, "won", e.winner_id, f"{run.name(e.winner_id)} resolveu o caso.")
 
 
+def _ability_held(run: _Pass, at: float, e: ev.AbilityChosen | ev.AbilityDrawn) -> None:
+    if (t := run.tally(e.player_id)) is not None:
+        t.abilities.setdefault(e.ability_id, 0)
+
+
+def _ability_used(run: _Pass, at: float, e: ev.AbilityUsed) -> None:
+    run.ability_uses[e.ability_id] += 1
+    if (t := run.tally(e.player_id)) is not None:
+        t.abilities[e.ability_id] = t.abilities.get(e.ability_id, 0) + 1
+        t.intuition_spent += e.cost
+    if e.target_player_id and (t := run.tally(e.target_player_id)) is not None:
+        t.targeted += 1
+    text = f"{run.name(e.player_id)} usou {_ability_name(e.ability_id)}"
+    if e.target_player_id:
+        text += f" em {run.name(e.target_player_id)}"
+    run.mark(at, "ability", e.player_id, text + ".")
+
+
+def _ability_blocked(run: _Pass, at: float, e: ev.AbilityBlocked) -> None:
+    if (t := run.tally(e.player_id)) is not None:
+        t.blocked += 1
+    if (t := run.tally(e.by_player_id)) is not None:
+        t.blocks += 1
+    run.mark(
+        at,
+        "blocked",
+        e.by_player_id,
+        f"{_ability_name(e.blocker_id)} de {run.name(e.by_player_id)} "
+        f"barrou {_ability_name(e.ability_id)} de {run.name(e.player_id)}.",
+    )
+
+
+def _clue(run: _Pass, at: float, e: ev.CardDisclosed | ev.CardLocated | ev.QueryAnswered) -> None:
+    if (t := run.tally(e.player_id)) is not None:
+        t.ability_clues += 1
+
+
+def _forgiven(run: _Pass, at: float, e: ev.AccusationForgiven) -> None:
+    run.second_chances += 1
+    run.mark(
+        at, "forgiven", e.player_id, f"{run.name(e.player_id)} errou, mas teve segunda chance."
+    )
+
+
+def _ability_name(ability_id: str) -> str:
+    ability = ABILITIES_BY_ID.get(ability_id)
+    return ability.name if ability is not None else ability_id
+
+
 def _no_winner(run: _Pass, at: float, e: ev.MatchEndedNoWinner) -> None:
     run.mark(at, "no_winner", None, "Ninguém resolveu o caso.")
 
@@ -263,6 +329,14 @@ _HANDLERS: dict[type[ev.Event], Callable[[_Pass, float, Any], None]] = {
     ev.AccusationFailed: _failed,
     ev.MatchWon: _won,
     ev.MatchEndedNoWinner: _no_winner,
+    ev.AbilityChosen: _ability_held,
+    ev.AbilityDrawn: _ability_held,
+    ev.AbilityUsed: _ability_used,
+    ev.AbilityBlocked: _ability_blocked,
+    ev.CardDisclosed: _clue,
+    ev.CardLocated: _clue,
+    ev.QueryAnswered: _clue,
+    ev.AccusationForgiven: _forgiven,
 }
 
 
@@ -297,6 +371,13 @@ def _players(state: MatchState, tallies: dict[str, _Tally]) -> list[PlayerReport
                 summoned=t.summoned,
                 timeouts=t.timeouts,
                 hand=sorted(state.hand(info.player_id)),
+                abilities=[AbilityUsage(ability_id=a, uses=n) for a, n in t.abilities.items()],
+                abilities_used=sum(t.abilities.values()),
+                intuition_spent=t.intuition_spent,
+                ability_clues=t.ability_clues,
+                targeted=t.targeted,
+                blocked=t.blocked,
+                blocks=t.blocks,
             )
         )
     return result
@@ -306,7 +387,12 @@ def _highlights(players: list[PlayerReport]) -> list[Highlight]:
     """Best player per stat; ties go to the earlier seat (list order)."""
     picks: list[Highlight] = []
 
-    def best(key: str, title: str, score: Callable[[PlayerReport], float | None], fmt: str) -> None:
+    def best(
+        key: str,
+        title: str,
+        score: Callable[[PlayerReport], float | None],
+        fmt: str | Callable[[float], str],
+    ) -> None:
         scored = [(s, p) for p in players if (s := score(p)) is not None and s > 0]
         if not scored:
             return
@@ -314,14 +400,27 @@ def _highlights(players: list[PlayerReport]) -> list[Highlight]:
         if key == "rapido":
             top = min(s for s, _ in scored)
         winner = next(p for s, p in scored if s == top)
-        picks.append(Highlight(key=key, title=title, player_id=winner.player_id, value=fmt % top))
+        value = fmt(top) if callable(fmt) else fmt % top
+        picks.append(Highlight(key=key, title=title, player_id=winner.player_id, value=value))
 
     best("rapido", "Mais rápido", lambda p: p.avg_turn_seconds, "%.1f s por turno")
     best("investigador", "Investigador", lambda p: p.suggestions, "%d palpites")
     best("muralha", "Muralha", lambda p: p.cards_shown, "%d cartas mostradas")
     best("andarilho", "Andarilho", lambda p: p.squares_walked, "%d casas")
     best("sortudo", "Sortudo", lambda p: p.dice_avg, "%.1f nos dados")
+    best("estrategista", "Estrategista", lambda p: p.abilities_used, _times("usada", "usadas"))
+    best("alvo", "Alvo preferido", lambda p: p.targeted, _times("contra si", "contra si"))
+    best("escudo", "Escudo", lambda p: p.blocks, _times("barrada", "barradas"))
     return picks
+
+
+def _times(one: str, many: str) -> Callable[[float], str]:
+    """'1 habilidade usada', '3 habilidades usadas'."""
+
+    def fmt(n: float) -> str:
+        return f"1 habilidade {one}" if n == 1 else f"{n:.0f} habilidades {many}"
+
+    return fmt
 
 
 def _top(counter: Counter[str]) -> CardCount | None:

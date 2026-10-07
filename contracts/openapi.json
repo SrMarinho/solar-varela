@@ -210,6 +210,24 @@
         "title": "AbilityTargetIn",
         "type": "object"
       },
+      "AbilityUsage": {
+        "properties": {
+          "ability_id": {
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "uses": {
+            "title": "Uses",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ability_id",
+          "uses"
+        ],
+        "title": "AbilityUsage",
+        "type": "object"
+      },
       "AddBotIn": {
         "additionalProperties": false,
         "properties": {
@@ -1187,7 +1205,22 @@
             "title": "Highlights",
             "type": "array"
           },
+          "mode": {
+            "default": "classico",
+            "title": "Mode",
+            "type": "string"
+          },
           "most_suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "most_used_ability": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CardCount"
@@ -1537,6 +1570,23 @@
       },
       "PlayerReport": {
         "properties": {
+          "abilities": {
+            "items": {
+              "$ref": "#/components/schemas/AbilityUsage"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
+          "abilities_used": {
+            "default": 0,
+            "title": "Abilities Used",
+            "type": "integer"
+          },
+          "ability_clues": {
+            "default": 0,
+            "title": "Ability Clues",
+            "type": "integer"
+          },
           "accusation": {
             "anyOf": [
               {
@@ -1562,6 +1612,16 @@
               }
             ],
             "title": "Avg Turn Seconds"
+          },
+          "blocked": {
+            "default": 0,
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "blocks": {
+            "default": 0,
+            "title": "Blocks",
+            "type": "integer"
           },
           "bot": {
             "anyOf": [
@@ -1612,6 +1672,11 @@
             "title": "Hand",
             "type": "array"
           },
+          "intuition_spent": {
+            "default": 0,
+            "title": "Intuition Spent",
+            "type": "integer"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1651,6 +1716,11 @@
             ],
             "title": "Suspect Id"
           },
+          "targeted": {
+            "default": 0,
+            "title": "Targeted",
+            "type": "integer"
+          },
           "timeouts": {
             "title": "Timeouts",
             "type": "integer"
@@ -1689,7 +1759,8 @@
           "passages",
           "summoned",
           "timeouts",
-          "hand"
+          "hand",
+          "abilities"
         ],
         "title": "PlayerReport",
         "type": "object"
@@ -2074,6 +2145,16 @@
       },
       "ReportSummary": {
         "properties": {
+          "abilities_blocked": {
+            "default": 0,
+            "title": "Abilities Blocked",
+            "type": "integer"
+          },
+          "abilities_used": {
+            "default": 0,
+            "title": "Abilities Used",
+            "type": "integer"
+          },
           "accusations_right": {
             "title": "Accusations Right",
             "type": "integer"
@@ -2101,6 +2182,11 @@
             "title": "Duration Seconds",
             "type": "number"
           },
+          "intuition_spent": {
+            "default": 0,
+            "title": "Intuition Spent",
+            "type": "integer"
+          },
           "longest_turn_player_id": {
             "anyOf": [
               {
@@ -2126,6 +2212,11 @@
           "rounds": {
             "title": "Rounds",
             "type": "number"
+          },
+          "second_chances": {
+            "default": 0,
+            "title": "Second Chances",
+            "type": "integer"
           },
           "suggestions": {
             "title": "Suggestions",
