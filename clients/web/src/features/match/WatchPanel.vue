@@ -18,6 +18,11 @@ const envelope = computed(() => {
   const e = watch.value?.envelope ?? match.view?.outcome?.envelope
   return e ? [e.suspect_id, e.weapon_id, e.room_id] : []
 })
+/** Cards per row: one row up to 5, otherwise balanced rows (6 → 3 + 3). */
+function columns(cards: number): number {
+  return cards <= 5 ? Math.max(cards, 1) : Math.ceil(cards / Math.ceil(cards / 5))
+}
+
 const rows = computed(() =>
   (watch.value?.players ?? []).map((p) => ({
     ...p,
@@ -56,26 +61,28 @@ const rows = computed(() =>
         :class="{ 'is-active': p.active }"
         :style="{ '--sc': catalog.suspectColor(p.suspect) }"
       >
-        <span class="player__name">{{ p.name }}</span>
-        <span class="cards">
+        <div class="player__head">
+          <span class="player__name">{{ p.name }}</span>
+          <span v-if="p.abilities.length" class="player__abilities">
+            <img
+              v-for="id in p.abilities"
+              :key="id"
+              class="ability"
+              :class="{ 'is-armed': p.armed.some((e) => e.ability_id === id) }"
+              :src="`/assets/abilities/${id}.webp`"
+              :alt="catalog.ability(id).name"
+              :title="`${catalog.ability(id).name}: ${catalog.ability(id).description}`"
+              draggable="false"
+            />
+          </span>
+        </div>
+        <span class="cards hand" :style="{ '--cols': columns(p.hand.length + (p.hidden ?? 0)) }">
           <GameCard v-for="id in p.hand" :key="id" :card-id="id" size="xs" />
           <CardBack
             v-for="n in p.hidden ?? 0"
             :key="`hidden-${n}`"
             size="xs"
             title="Carta oculta para quem assiste"
-          />
-        </span>
-        <span v-if="p.abilities.length" class="player__abilities">
-          <img
-            v-for="id in p.abilities"
-            :key="id"
-            class="ability"
-            :class="{ 'is-armed': p.armed.some((e) => e.ability_id === id) }"
-            :src="`/assets/abilities/${id}.webp`"
-            :alt="catalog.ability(id).name"
-            :title="`${catalog.ability(id).name}: ${catalog.ability(id).description}`"
-            draggable="false"
           />
         </span>
       </li>
@@ -129,8 +136,17 @@ const rows = computed(() =>
 .player.is-active {
   background: rgb(255 255 255 / 0.08);
 }
+.player__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
 .player__name {
   font-weight: 600;
+}
+.player__head .player__abilities {
+  justify-content: flex-end;
 }
 .cards,
 .player__abilities {
@@ -144,8 +160,14 @@ const rows = computed(() =>
 .cards :deep(.back--xs) {
   --w: 46px;
 }
+/* A hand is a centered grid: up to 5 cards on one row, bigger hands split evenly. */
+.hand {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), auto);
+  justify-content: center;
+}
 .ability {
-  width: 52px;
+  width: 36px;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border: 1px solid var(--border-strong);
