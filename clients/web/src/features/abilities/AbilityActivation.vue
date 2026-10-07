@@ -8,12 +8,14 @@ import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 import { usePreferencesStore } from '@/stores/preferences'
 
+import ActorCard from '@/features/common/ActorCard.vue'
+
 import AbilityCard from './AbilityCard.vue'
 
 /**
  * Anyone's ability, announced to the whole table like a trading-card activation: the card
- * spins in, a glow bursts behind it and the screen shakes, and a banner says who activated what (and on
- * whom). It waits its turn in the presentation queue and closes by itself; a click or Esc
+ * spins in between the character cards of who activated it and of the target, a glow bursts
+ * behind it and the screen shakes, and a banner says who activated what (and on whom). It waits its turn in the presentation queue and closes by itself; a click or Esc
  * cuts it short.
  */
 const animation = useAnimationStore()
@@ -79,6 +81,17 @@ async function play(next: Scene) {
     timeline = tl
     tl.from(root.value, { opacity: 0, duration: 0.15 })
       .from(q('.act__rays'), { scale: 0.2, opacity: 0, duration: 0.5, ease: 'power2.out' }, 0)
+      // Who activated steps in from the left; the target, if any, from the right.
+      .from(
+        q('.act__actor:not(.act__actor--target)'),
+        { x: -220, rotation: -6, opacity: 0, duration: 0.4, ease: 'back.out(1.4)' },
+        0.05,
+      )
+      .from(
+        q('.act__actor--target'),
+        { x: 220, rotation: 6, opacity: 0, duration: 0.4, ease: 'back.out(1.4)' },
+        0.25,
+      )
       // The card spins in from below, overshoots and slams down.
       .fromTo(
         q('.act__card'),
@@ -145,21 +158,24 @@ function close() {
     <div class="act__shake">
       <div class="act__rays" aria-hidden="true" />
       <div class="act__ring" aria-hidden="true" />
-      <div class="act__stage">
-        <div class="act__card">
-          <AbilityCard :ability-id="scene.abilityId" />
+      <div class="act__row">
+        <ActorCard class="act__actor" :player-id="scene.playerId" size="md" label="ativou" />
+        <div class="act__stage">
+          <div class="act__card">
+            <AbilityCard :ability-id="scene.abilityId" />
+          </div>
         </div>
+        <ActorCard
+          v-if="scene.targetId"
+          class="act__actor act__actor--target"
+          :player-id="scene.targetId"
+          size="sm"
+          label="em"
+        />
       </div>
       <div class="act__banner">
         <span class="act__shout">Ativação!</span>
         <p class="act__who">
-          <img
-            v-if="suspect"
-            class="act__portrait"
-            :src="catalog.card(suspect).image"
-            alt=""
-            draggable="false"
-          />
           <span>
             <strong>{{ who }}</strong> ativou
             <strong class="act__name">{{ ability.name }}</strong>
@@ -280,13 +296,18 @@ function close() {
   text-decoration: underline 2px var(--tone);
   text-underline-offset: 4px;
 }
-.act__portrait {
-  width: 40px;
-  height: 40px;
-  object-fit: cover;
-  border: 2px solid var(--sc);
-  border-radius: 50%;
-  flex-shrink: 0;
+.act__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 48px);
+}
+/* Phones: no room beside the ability card; the banner still names who and whom. */
+@media (width < 640px) {
+  .act__actor {
+    display: none;
+  }
 }
 .act__flash {
   position: absolute;
