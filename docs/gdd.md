@@ -539,16 +539,16 @@ Cada evento tem `version` (incremental), `timestamp` e um **escopo de visibilida
 
 | Informação | Próprio jogador | Palpitador | Outros | Espectador |
 |---|---|---|---|---|
-| Própria mão | ✓ | — | ✗ | ✗ (modo transmissão ou mesa só de bots: todas menos 1 carta por mão) |
+| Própria mão | ✓ | — | ✗ | ✗ (modo transmissão ou mesa só de bots: só no fim da partida) |
 | Cartas públicas | ✓ | ✓ | ✓ | ✓ |
 | Conteúdo do envelope | só ao fim ou ao errar acusação | — | — | ao fim |
 | Que alguém refutou | ✓ | ✓ | ✓ | ✓ |
-| Qual carta foi mostrada | se foi quem mostrou | ✓ | ✗ | ✗ (modo transmissão ou mesa só de bots: ✓, salvo se for uma carta oculta) |
+| Qual carta foi mostrada | se foi quem mostrou | ✓ | ✗ | ✗ (modo transmissão ou mesa só de bots: só que houve, sem a carta) |
 | Quantas cartas o refutador tinha | ✗ | ✗ | ✗ | ✗ |
 | Bloco do detetive | ✓ | ✗ | ✗ | ✗ |
 | Posições, armas, log público | ✓ | ✓ | ✓ | ✓ |
 
-> **Modo transmissão** (`broadcast`, desligado por padrão): o anfitrião abre aos espectadores as mãos, as habilidades e os eventos privados mesmo com pessoas na mesa — para transmitir ou assistir partidas de agentes. O espectador **nunca recebe a resposta** enquanto a partida corre: o envelope fica fechado e uma carta de cada mão fica virada (escolha fixa por partida), senão o envelope sairia por eliminação; eventos privados que citem uma carta oculta ou do envelope chegam só como "carta oculta", e os que sondam o próprio envelope (Teoria, envelope revelado a quem errou a acusação) não chegam. Tudo se abre no fim. A mesa só de bots segue a mesma regra. Quem está sentado continua vendo só a própria projeção; o risco aceito é alguém sentado espiar entrando também como espectador.
+> **Modo transmissão** (`broadcast`, desligado por padrão): o anfitrião abre aos espectadores as habilidades e os eventos privados mesmo com pessoas na mesa — para transmitir ou assistir partidas de agentes. O espectador **nunca recebe a resposta** enquanto a partida corre: o envelope fica fechado e as mãos ficam escondidas (com elas o envelope era fácil de adivinhar; o painel mostra só quantas cartas cada um tem); eventos privados que citem uma carta chegam só como "carta oculta", e os que sondam o próprio envelope (Teoria, envelope revelado a quem errou a acusação) não chegam. Tudo se abre no fim. A mesa só de bots segue a mesma regra. Quem está sentado continua vendo só a própria projeção; o risco aceito é alguém sentado espiar entrando também como espectador.
 
 > **Regra de segurança:** o servidor monta uma **projeção** por jogador. O cliente nunca recebe o estado completo para "esconder no front".
 
