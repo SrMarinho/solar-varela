@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 import type { SettingsPatch, SettingsView } from '@/api/types'
+import ModeGuideModal from '@/features/modes/ModeGuideModal.vue'
 import { useMatchStore } from '@/stores/match'
 
 const props = defineProps<{ settings: SettingsView; editable: boolean }>()
 const match = useMatchStore()
+const guide = ref<'rules' | 'abilities' | null>(null)
 
 const TURN_OPTIONS: { value: number | null; label: string }[] = [
   { value: 60, label: '60 s' },
@@ -14,7 +18,7 @@ const TURN_OPTIONS: { value: number | null; label: string }[] = [
 const REFUTE_OPTIONS = [15, 30, 60]
 const MODES: { value: 'classico' | 'habilidades'; label: string }[] = [
   { value: 'classico', label: 'Clássico' },
-  { value: 'habilidades', label: 'Habilidades' },
+  { value: 'habilidades', label: 'Sexto Sentido' },
 ]
 
 const TOGGLES: { key: keyof SettingsView; label: string; hint: string }[] = [
@@ -74,6 +78,16 @@ function update(patch: SettingsPatch) {
         turno.
       </p>
     </fieldset>
+    <!-- Outside the fieldset: anyone may read the guide, not only the host. -->
+    <div v-if="settings.mode === 'habilidades'" class="guide-links">
+      <button type="button" class="link" @click="guide = 'rules'">Como jogar</button>
+      <button type="button" class="link" @click="guide = 'abilities'">Ver as habilidades</button>
+    </div>
+    <ModeGuideModal
+      :open="guide !== null"
+      :tab="guide ?? 'rules'"
+      @update:open="(v: boolean) => !v && (guide = null)"
+    />
 
     <fieldset :disabled="!editable">
       <legend class="body-sm">Tempo de turno</legend>
@@ -158,6 +172,21 @@ legend {
 fieldset:disabled .chip {
   cursor: default;
   opacity: 0.7;
+}
+.guide-links {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: calc(var(--space-2) * -1);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 .toggle {
   display: flex;

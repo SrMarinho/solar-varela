@@ -139,6 +139,9 @@ async function retryConnection() {
         </BaseButton>
         <div class="menu__row">
           <BaseButton variant="ghost" icon="help" @click="rulesOpen = true">Como jogar</BaseButton>
+          <BaseButton variant="ghost" icon="info" @click="router.push({ name: 'modes' })">
+            Modos de jogo
+          </BaseButton>
           <BaseButton variant="ghost" icon="settings" @click="showSettings">
             Configurações
           </BaseButton>

@@ -7,6 +7,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'menu', component: () => import('@/features/menu/MenuView.vue') },
+    { path: '/modos', name: 'modes', component: () => import('@/features/modes/ModesView.vue') },
     {
       path: '/partida/:matchId',
       name: 'match',
