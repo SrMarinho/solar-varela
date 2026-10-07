@@ -217,9 +217,9 @@ Um turno pertence ao **jogador ativo** e segue esta ordem:
 
 **Relatório da partida:** ao fim, todos podem abrir o relatório (resumo, destaques, números por
 jogador, mãos reveladas, como o envelope foi descoberto e linha do tempo). No modo Sexto Sentido ele
-ganha: habilidades usadas e Intuição gasta, a mais usada, quantas foram barradas e as segundas
-chances; por jogador, as habilidades que teve (quantas vezes usou cada uma, as não usadas em cinza),
-pistas obtidas por habilidade, quantas vezes foi alvo e quantas barrou; destaques Estrategista,
+ganha: trunfos usados e Intuição gasta, o mais usado, quantos foram barrados e as segundas
+chances; por jogador, os trunfos que teve (quantas vezes usou cada um, os não usados em cinza),
+pistas obtidas por trunfo, quantas vezes foi alvo e quantas barrou; destaques Estrategista,
 Alvo preferido e Escudo; e cada ativação, bloqueio e segunda chance na linha do tempo.
 
 ### 3.9 Tempo e inatividade
@@ -263,43 +263,44 @@ O motor deve garantir em qualquer estado válido:
 ### 3.12 Modo Sexto Sentido (opcional)
 
 O anfitrião escolhe no lobby entre **Clássico** (as regras acima, intactas) e **Sexto Sentido**
-(id interno `habilidades`). No Sexto Sentido, valem todas as regras clássicas, mais:
+(id interno `habilidades`). No Sexto Sentido, valem todas as regras clássicas, mais os
+**trunfos**: cartas com efeitos especiais pagas com Intuição (no código e nos eventos, `ability`).
 
 O menu principal tem a tela **Modos de jogo** (`/modos`): cada modo com o que o distingue e como
-se joga; no Sexto Sentido também todas as cartas de habilidade, filtráveis por categoria. No
-lobby, com o Sexto Sentido escolhido, "Como jogar" e "Ver as habilidades" abrem o mesmo guia.
+se joga; no Sexto Sentido também todos os trunfos, filtráveis por categoria. No
+lobby, com o Sexto Sentido escolhido, "Como jogar" e "Ver os trunfos" abrem o mesmo guia.
 
 
-- **Intuição:** recurso com que se pagam as habilidades. Começa em 1, ganha +1 no início de cada
+- **Intuição:** recurso com que se pagam os trunfos. Começa em 1, ganha +1 no início de cada
   turno do jogador e tem máximo 6. É pública, como o tamanho da mão.
-- **Escolha inicial:** no começo da partida, cada detetive recebe 3 habilidades sorteadas e fica
-  com 1. As outras voltam ao baralho. Não há fase de espera: pode-se escolher a qualquer
-  momento, e quem encerra um turno sem ter escolhido recebe uma das três sorteada.
-- **Habilidades de economia** (Café forte, Meditação, Inspiração, Concentração) só geram ou
-  guardam Intuição, então sozinhas não servem para nada. Por isso nunca entram na escolha
-  inicial e só são sorteadas (Herança do Barão, Troca, acusação errada) para quem ainda tem
-  outra habilidade utilizável onde gastar.
-- **Uso:** só na própria vez, fora de refutação e de acusação. Cada habilidade tem custo em
-  Intuição e recarga (em turnos do próprio jogador); algumas valem uma vez por partida.
-  Habilidades de reação são **armadas** na sua vez e disparam depois (ex.: Imunidade,
+- **Escolha inicial:** no começo da partida, cada detetive recebe 3 trunfos sorteados e fica
+  com 1. Os outros voltam ao baralho. Não há fase de espera: pode-se escolher a qualquer
+  momento, e quem encerra um turno sem ter escolhido recebe um dos três sorteado.
+- **Trunfos de economia** (Café forte, Meditação, Inspiração, Concentração) só geram ou
+  guardam Intuição, então sozinhos não servem para nada. Por isso nunca entram na escolha
+  inicial e só são sorteados (Herança do Barão, Troca, acusação errada) para quem ainda tem
+  outro trunfo utilizável onde gastar.
+- **Uso:** só na própria vez, fora de refutação e de acusação. Cada trunfo tem custo em
+  Intuição e recarga (em turnos do próprio jogador); alguns valem uma vez por partida.
+  Trunfos de reação são **armados** na sua vez e disparam depois (ex.: Imunidade,
   Segunda chance), então não há janelas de reação nem timers novos.
-- **Acusação errada:** além das regras clássicas, cada jogador ainda no caso sorteia mais uma
-  habilidade, sem escolha, entre as que ninguém tem. Máximo de 3 habilidades por jogador.
-- **Privacidade:** quais habilidades cada um tem é privado (os outros veem só a quantidade).
-  Usar uma habilidade é público (quem, qual e em quem); o que ela revela chega só a quem usou.
+- **Acusação errada:** além das regras clássicas, cada jogador ainda no caso sorteia mais um
+  trunfo, sem escolha, entre os que ninguém tem. Máximo de 3 trunfos por jogador.
+- **Privacidade:** quais trunfos cada um tem é privado (os outros veem só a quantidade).
+  Usar um trunfo é público (quem, qual e em quem); o que ele revela chega só a quem usou.
   Toda ativação vira uma cena para a mesa inteira (jogadores e espectadores): a carta entra
-  girando, um brilho na cor da habilidade explode atrás dela, a tela treme e uma faixa anuncia "Ativação!" com quem usou, qual e em quem.
+  girando, um brilho na cor do trunfo explode atrás dela, a tela treme e uma faixa anuncia "Ativação!" com quem usou, qual e em quem.
   Entra na fila de animações, fecha sozinha (~3 s) e Esc ou clique pulam.
 - **Segunda chance:** se armada, uma acusação errada não elimina, não revela o envelope e não
   dispara o sorteio extra; o jogador só fica sabendo que errou e pode acusar de novo depois.
-- **Autoridade:** o servidor valida custo, recarga, usos, vez e alvo de toda habilidade; toda
+- **Autoridade:** o servidor valida custo, recarga, usos, vez e alvo de todo trunfo; toda
   aleatoriedade fica registrada nos eventos (replay exato), como no resto do motor.
 
-O catálogo das 50 habilidades (custo, recarga, alvo, efeito) fica em
-`backend/src/solar_varela/domain/abilities/catalog.py`; o que cada uma faz, em `effects.py`
-(os ganchos de palpite e refutação ficam em `refutation.py`). Todas as 50 estão jogáveis.
+O catálogo dos 50 trunfos (custo, recarga, alvo, efeito) fica em
+`backend/src/solar_varela/domain/abilities/catalog.py`; o que cada um faz, em `effects.py`
+(os ganchos de palpite e refutação ficam em `refutation.py`). Todos os 50 estão jogáveis.
 
-Regras que valem para elas:
+Regras que valem para eles:
 
 - Ninguém termina o movimento numa casa ocupada, nem com Passos leves (só atravessa).
 - Chave mestra, Carona e Atalho secreto levam o peão direto ao cômodo e encerram o movimento;
@@ -316,18 +317,18 @@ Regras que valem para elas:
 - Escolha forçada vale se o refutador tiver a carta escolhida; senão, a refutação segue normal.
 - Interrogatório em grupo: o primeiro refutador mostra como sempre; os demais que podiam
   refutar mostram uma carta sorteada, só para quem palpitou.
-- Disfarce anula habilidades de investigação contra o dono até o próximo turno dele;
-  Contraespionagem anula a próxima habilidade de qualquer tipo. O custo é pago mesmo assim.
+- Disfarce anula trunfos de investigação contra o dono até o próximo turno dele;
+  Contraespionagem anula o próximo trunfo de qualquer tipo. O custo é pago mesmo assim.
 - Atraso e Bloqueio valem durante o próximo turno do alvo.
 - Herança do Barão e Troca sorteiam da mesma reserva das acusações erradas (máximo de 3).
 
 Balanceamento (outubro de 2026). O método e os relatórios ficam em `docs/balance/`.
 Foram 24 mil partidas simuladas só com bots Normais, de 3 a 6 jogadores, em três rodadas de
-teste A/B pareado (cada habilidade nas mesmas 200 seeds):
+teste A/B pareado (cada trunfo nas mesmas 200 seeds):
 
 - **Ritmo:** o Sexto Sentido termina em ~23 turnos, contra ~25 no clássico.
 - **Rodada 1 (custos originais):** Interrogatório e Contraprova davam +11 pp de vitória, Lupa
-  +9 e Boato +8. Inspiração e Troca não serviam como única habilidade da mão.
+  +9 e Boato +8. Inspiração e Troca não serviam como único trunfo da mão.
 - **Ajustes da rodada 2:**
   - Lupa, Interrogatório e Testemunho anônimo passaram de 3 para 4; Boato, de 4 para 5;
     Contraprova, de 2 para 3;
@@ -336,7 +337,7 @@ teste A/B pareado (cada habilidade nas mesmas 200 seeds):
 - **Ajustes da rodada 3:**
   - Retrato falado e Diário do Barão passaram de 5 para 6;
   - Inspiração, Atraso e Testemunha-chave passaram a custar 1.
-- **Resultado:** nenhuma habilidade fica confirmada fora de ±5 pp. Testemunha-chave continua
+- **Resultado:** nenhum trunfo fica confirmado fora de ±5 pp. Testemunha-chave continua
   abaixo mesmo custando 1; o problema parece ser o desenho (limitar a refutação a um jogador
   rende pouca informação), não o custo.
 - **Sem tática de bot:** Fofoca, Convocação, Porta trancada, Trancar passagens e Plantar
@@ -557,7 +558,7 @@ Cada evento tem `version` (incremental), `timestamp` e um **escopo de visibilida
 | Bloco do detetive | ✓ | ✗ | ✗ | ✗ |
 | Posições, armas, log público | ✓ | ✓ | ✓ | ✓ |
 
-> **Modo transmissão** (`broadcast`, desligado por padrão): o anfitrião abre aos espectadores as habilidades e os eventos privados mesmo com pessoas na mesa — para transmitir ou assistir partidas de agentes. O espectador **nunca recebe a resposta** enquanto a partida corre: o envelope fica fechado e as mãos ficam escondidas (com elas o envelope era fácil de adivinhar; o painel mostra só quantas cartas cada um tem); eventos privados que citem uma carta chegam só como "carta oculta", e os que sondam o próprio envelope (Teoria, envelope revelado a quem errou a acusação) não chegam. Tudo se abre no fim. A mesa só de bots segue a mesma regra. Quem está sentado continua vendo só a própria projeção; o risco aceito é alguém sentado espiar entrando também como espectador.
+> **Modo transmissão** (`broadcast`, desligado por padrão): o anfitrião abre aos espectadores os trunfos e os eventos privados mesmo com pessoas na mesa — para transmitir ou assistir partidas de agentes. O espectador **nunca recebe a resposta** enquanto a partida corre: o envelope fica fechado e as mãos ficam escondidas (com elas o envelope era fácil de adivinhar; o painel mostra só quantas cartas cada um tem); eventos privados que citem uma carta chegam só como "carta oculta", e os que sondam o próprio envelope (Teoria, envelope revelado a quem errou a acusação) não chegam. Tudo se abre no fim. A mesa só de bots segue a mesma regra. Quem está sentado continua vendo só a própria projeção; o risco aceito é alguém sentado espiar entrando também como espectador.
 
 > **Regra de segurança:** o servidor monta uma **projeção** por jogador. O cliente nunca recebe o estado completo para "esconder no front".
 
