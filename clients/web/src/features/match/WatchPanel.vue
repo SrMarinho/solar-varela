@@ -3,15 +3,13 @@ import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } f
 import { computed, ref } from 'vue'
 
 import AbilityCard from '@/features/abilities/AbilityCard.vue'
-import CardBack from '@/design-system/CardBack.vue'
 import GameCard from '@/design-system/GameCard.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
 // What a spectator sees instead of a notebook. With a table of bots or the broadcast mode:
-// every hand and ability, drawn as the cards themselves, but one card of each hand stays
-// face down and the envelope only opens at the end, so the answer is never given away.
-// Otherwise only the public table.
+// every ability; hands and the envelope stay hidden until the end, so the answer can be
+// neither read nor guessed. Otherwise only the public table.
 const match = useMatchStore()
 const catalog = useCatalogStore()
 
@@ -46,8 +44,8 @@ const rows = computed(() =>
         !watch?.full
           ? 'Visão pública da mesa.'
           : match.view?.settings.broadcast
-            ? 'Modo transmissão: você vê tudo.'
-            : 'Mesa só de bots: você vê tudo.'
+            ? 'Modo transmissão: habilidades à vista, mãos só no fim.'
+            : 'Mesa só de bots: habilidades à vista, mãos só no fim.'
       }}</span>
     </header>
 
@@ -83,15 +81,12 @@ const rows = computed(() =>
             </button>
           </span>
         </div>
-        <span class="cards hand" :style="{ '--cols': columns(p.hand.length + (p.hidden ?? 0)) }">
+        <span v-if="p.hand.length" class="cards hand" :style="{ '--cols': columns(p.hand.length) }">
           <GameCard v-for="id in p.hand" :key="id" :card-id="id" size="xs" />
-          <CardBack
-            v-for="n in p.hidden ?? 0"
-            :key="`hidden-${n}`"
-            size="xs"
-            title="Carta oculta para quem assiste"
-          />
         </span>
+        <span v-else-if="p.hidden" class="body-sm muted"
+          >{{ p.hidden }} {{ p.hidden === 1 ? 'carta' : 'cartas' }} na mão</span
+        >
       </li>
     </ol>
     <p v-else class="body-sm muted">
@@ -102,7 +97,9 @@ const rows = computed(() =>
       <DialogPortal>
         <DialogOverlay class="zoom__overlay" />
         <DialogContent class="zoom" :aria-describedby="undefined" @click="zoomed = null">
-          <DialogTitle class="sr-only">{{ zoomed ? catalog.ability(zoomed).name : '' }}</DialogTitle>
+          <DialogTitle class="sr-only">{{
+            zoomed ? catalog.ability(zoomed).name : ''
+          }}</DialogTitle>
           <AbilityCard v-if="zoomed" :ability-id="zoomed" />
         </DialogContent>
       </DialogPortal>
@@ -173,8 +170,7 @@ const rows = computed(() =>
   gap: 4px;
 }
 /* Compact thumbnails: the panel lists every seat at once. */
-.cards :deep(.card--xs),
-.cards :deep(.back--xs) {
+.cards :deep(.card--xs) {
   --w: 46px;
 }
 /* A hand is a centered grid: up to 5 cards on one row, bigger hands split evenly. */

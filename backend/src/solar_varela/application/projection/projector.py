@@ -6,7 +6,6 @@ for the viewer; the leak tests in ``tests/application`` guard this module.
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Iterable, Mapping
 from dataclasses import fields, replace
 
@@ -88,22 +87,13 @@ def full_view(state: MatchState, viewer_id: str) -> bool:
 ENVELOPE_PROBES = frozenset({"EnvelopeSealed", "EnvelopeRevealed", "TheoryScored"})
 
 
-def hidden_card(state: MatchState, player_id: str) -> str | None:
-    """The card of a hand kept face down for spectators: a fixed per-match pick, so it
-    does not change from one view to the next."""
-    hand = state.hand(player_id)
-    if not hand:
-        return None
-    return min(hand, key=lambda card: hashlib.sha256(f"{state.seed}:{card}".encode()).digest())
-
-
 def spectator_secrets(state: MatchState) -> frozenset[str]:
-    """Cards a spectator must not see while the match runs: the envelope and one card per
-    hand (otherwise the envelope would follow by elimination). Empty once it is over."""
+    """Cards a spectator must not see while the match runs: the envelope and every hand
+    (seeing hands made the answer too easy to guess). Empty once it is over."""
     if state.phase is not MatchPhase.EM_ANDAMENTO:
         return frozenset()
-    hidden = {hidden_card(state, p.player_id) for p in state.players()}
-    return frozenset({*envelope(state), *(c for c in hidden if c)})
+    hands = (card for p in state.players() for card in state.hand(p.player_id))
+    return frozenset({*envelope(state), *hands})
 
 
 def redact(event: ev.Event, secrets: frozenset[str]) -> tuple[ev.Event, bool]:
@@ -179,10 +169,13 @@ class Projector:
                     continue
                 event, named = redact(event, secrets)
                 owner = sorted(audience)[0]
+                # A dealt hand only says how many cards (public anyway): word it from the
+                # original, or the redacted copy would read "0 cartas".
+                worded = record.event if event.type == "HandDealt" else event
                 text = (
                     f"[{ctx.who(owner)}] viu uma carta que fica oculta para quem assiste."
                     if named
-                    else self._text(event, ctx, viewer_id)
+                    else self._text(worded, ctx, viewer_id)
                 )
                 data = {
                     k: (None if isinstance(v, str) and v in secrets else v)

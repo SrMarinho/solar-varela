@@ -41,7 +41,7 @@ const TOGGLES: { key: keyof SettingsView; label: string; hint: string }[] = [
   {
     key: 'broadcast',
     label: 'Modo transmissão',
-    hint: 'Espectadores veem mãos, habilidades e o envelope. Quem joga também pode espiar entrando como espectador.',
+    hint: 'Espectadores veem as habilidades e os eventos de todos. Mãos e envelope só no fim da partida.',
   },
 ]
 

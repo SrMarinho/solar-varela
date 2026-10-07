@@ -22,14 +22,14 @@ def expect(code: ErrorCode, game: Game, kind: type[c.Command], player: str, **kw
 
 
 def assert_no_answer(game: Game, projector: Projector, viewer: str) -> None:
-    """Mid-match, the spectator never sees the envelope nor every card of a hand, and no
-    private event they receive names a hidden card or an envelope card."""
+    """Mid-match, the spectator sees neither the envelope nor any hand, and no private
+    event they receive names a card from them."""
     view = projector.view(game.state, viewer, "X", game.now, {})
     assert view.watch is not None and view.watch.envelope is None
-    assert all(p.hidden == 1 and p.hand for p in view.watch.players)
+    assert all(p.hidden == len(game.state.hand(p.player_id)) for p in view.watch.players)
     shown = {card for p in view.watch.players for card in p.hand}
     secrets = spectator_secrets(game.state)
-    assert len(secrets) == 3 + len(view.watch.players) and not shown & secrets
+    assert not shown and len(secrets) == 3 + sum(p.hidden for p in view.watch.players)
     # Public events name pawns and rooms that share ids with cards; only private ones count.
     private = [e for e in projector.events(game.state, game.log, viewer) if e.private]
     dump = json.dumps([e.model_dump() for e in private])
@@ -154,3 +154,12 @@ class TestWhatTheyWatch:
             return [(e.type, e.private) for e in projector.events(game.state, game.log, "p2")]
 
         assert seen_by_p2(broadcast=True) == seen_by_p2(broadcast=False)
+
+
+def test_a_dealt_hand_still_reads_its_size_to_spectators() -> None:
+    game = started(3, broadcast=True)
+    game.run(c.JoinAsSpectator, "s1", name="Vó")
+    events = Projector(game.engine).events(game.state, game.log, "s1")
+    dealt = [e for e in events if e.type == "HandDealt"]
+    assert dealt and all(e.data["cards"] == [] for e in dealt)
+    assert all(e.text and "0 cartas" not in e.text for e in dealt)
