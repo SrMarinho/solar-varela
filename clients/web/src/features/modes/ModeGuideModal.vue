@@ -12,7 +12,7 @@ defineProps<{ tab?: 'rules' | 'abilities' }>()
   <AppModal
     v-model:open="open"
     title="Sexto Sentido"
-    description="O modo com habilidades pagas com Intuição."
+    description="O modo com trunfos pagos com Intuição."
     tone="dark"
     width="1040px"
   >

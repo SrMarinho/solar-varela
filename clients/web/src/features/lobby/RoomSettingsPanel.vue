@@ -45,7 +45,7 @@ const TOGGLES: { key: keyof SettingsView; label: string; hint: string }[] = [
   {
     key: 'broadcast',
     label: 'Modo transmissão',
-    hint: 'Espectadores veem as habilidades e os eventos de todos. Mãos e envelope só no fim da partida.',
+    hint: 'Espectadores veem os trunfos e os eventos de todos. Mãos e envelope só no fim da partida.',
   },
 ]
 
@@ -74,14 +74,14 @@ function update(patch: SettingsPatch) {
         </button>
       </div>
       <p v-if="settings.mode === 'habilidades'" class="body-sm subtle hint">
-        Cada detetive escolhe uma habilidade entre três e a usa pagando Intuição, que cresce a cada
+        Cada detetive escolhe um trunfo entre três e o usa pagando Intuição, que cresce a cada
         turno.
       </p>
     </fieldset>
     <!-- Outside the fieldset: anyone may read the guide, not only the host. -->
     <div v-if="settings.mode === 'habilidades'" class="guide-links">
       <button type="button" class="link" @click="guide = 'rules'">Como jogar</button>
-      <button type="button" class="link" @click="guide = 'abilities'">Ver as habilidades</button>
+      <button type="button" class="link" @click="guide = 'abilities'">Ver os trunfos</button>
     </div>
     <ModeGuideModal
       :open="guide !== null"

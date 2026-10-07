@@ -26,11 +26,11 @@ const open = defineModel<boolean>('open', { required: true })
         <h2 class="subheading">Modo Sexto Sentido</h2>
         <p class="muted">
           Opcional, escolhido pelo anfitrião no lobby. No início, cada detetive recebe três
-          habilidades sorteadas e fica com uma. Elas custam <b>Intuição</b>, que começa em 1 e
+          trunfos sorteados e fica com um. Eles custam <b>Intuição</b>, que começa em 1 e
           cresce 1 a cada turno seu (máximo 6), e precisam de alguns turnos para recarregar. Só
-          podem ser usadas na sua vez. Toda vez que alguém erra uma acusação, quem ainda está no
-          caso sorteia mais uma habilidade (até três). Todos veem quando você usa uma habilidade; o
-          que ela revela, só você.
+          podem ser usados na sua vez. Toda vez que alguém erra uma acusação, quem ainda está no
+          caso sorteia mais um trunfo (até três). Todos veem quando você usa um trunfo; o
+          que ele revela, só você.
         </p>
       </section>
       <p class="body-sm subtle">

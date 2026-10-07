@@ -151,7 +151,7 @@ async function confirm() {
     </template>
 
     <template v-if="kind === 'ability'">
-      <h3 class="label muted">Sua habilidade</h3>
+      <h3 class="label muted">Seu trunfo</h3>
       <div class="values">
         <button
           v-for="id in myAbilities"

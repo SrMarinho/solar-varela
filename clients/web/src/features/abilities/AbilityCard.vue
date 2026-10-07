@@ -37,7 +37,7 @@ const TARGET: Record<string, string> = {
   room: 'Cômodo',
   value: 'Valor',
   trio: 'Trio',
-  ability: 'Habilidade',
+  ability: 'Trunfo',
 }
 
 const targetLabel = computed(() => TARGET[ability.value.target] ?? 'Especial')

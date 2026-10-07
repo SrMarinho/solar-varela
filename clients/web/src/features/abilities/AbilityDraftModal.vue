@@ -35,11 +35,11 @@ async function keep() {
 <template>
   <AppModal
     v-model:open="open"
-    title="Escolha sua habilidade"
-    description="Três foram sorteadas para você. Fique com uma; as outras voltam para o baralho. Se o seu turno acabar sem escolha, uma é sorteada."
+    title="Escolha seu trunfo"
+    description="Três foram sorteados para você. Fique com um; os outros voltam para o baralho. Se o seu turno acabar sem escolha, um é sorteado."
     width="820px"
   >
-    <div v-if="offer" class="draft" role="radiogroup" aria-label="Habilidades sorteadas">
+    <div v-if="offer" class="draft" role="radiogroup" aria-label="Trunfos sorteados">
       <button
         v-for="id in offer"
         :key="id"

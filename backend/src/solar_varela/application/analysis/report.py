@@ -316,15 +316,15 @@ def markdown(result: dict[str, Any], title: str) -> str:
     flagged = [r for r in rows if r.verdict not in ("ok", "sem dados")]
     lines += ["", "## Atenção", ""]
     if not flagged:
-        lines.append("Nenhuma habilidade fora da faixa.")
+        lines.append("Nenhum trunfo fora da faixa.")
     for r in flagged:
         hint = f" → sugestão: {r.suggestion}" if r.suggestion else ""
         lines.append(f"- {MARK[r.verdict]} **{r.name}** ({r.verdict}){hint}")
     lines += [
         "",
-        "## Todas as habilidades",
+        "## Todos os trunfos",
         "",
-        "| | Habilidade | Custo · recarga | Lift pareado (A/B) | Lift observado | "
+        "| | Trunfo | Custo · recarga | Lift pareado (A/B) | Lift observado | "
         "Uso | Usos/partida | Info/uso | Disparo | 1º uso (turno) | Sugestão |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]

@@ -52,7 +52,7 @@ function initials(id: string): string {
 function status(option: AbilityOption): string {
   if (armed.value.has(option.ability_id)) return 'Efeito ativo'
   if (option.ready_in > 0) return `Recarrega em ${option.ready_in}`
-  if (option.usable) return 'Pronta · clique para usar'
+  if (option.usable) return 'Pronto · clique para usar'
   return option.reason ?? 'Indisponível'
 }
 
@@ -92,7 +92,7 @@ function use(option: AbilityOption) {
 </script>
 
 <template>
-  <section ref="root" class="abilities" aria-label="Habilidades">
+  <section ref="root" class="abilities" aria-label="Trunfos">
     <div class="intuition" :aria-label="`Intuição: ${points} de ${cap}`">
       <span class="intuition__label">Intuição</span>
       <span class="intuition__pips" aria-hidden="true">
@@ -105,8 +105,8 @@ function use(option: AbilityOption) {
       <button
         v-if="offer"
         class="icon icon--offer"
-        aria-label="Escolher habilidade inicial"
-        title="Escolher habilidade inicial"
+        aria-label="Escolher trunfo inicial"
+        title="Escolher trunfo inicial"
         @click="draftOpen = true"
       >
         ?

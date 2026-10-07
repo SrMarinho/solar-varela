@@ -604,8 +604,8 @@ class Heranca(AbilityEffect):
     def ready(self, state: MatchState, player_id: str) -> str | None:
         held = armed.hand(state, player_id)
         if held is None or len(held.slots) >= MAX_ABILITIES:
-            return f"Você já tem {MAX_ABILITIES} habilidades."
-        return None if _pool(state) else "Não sobrou habilidade para sortear."
+            return f"Você já tem {MAX_ABILITIES} trunfos."
+        return None if _pool(state) else "Não sobrou trunfo para sortear."
 
     def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
         # Herança is spent by this use: it does not count as something to spend on.
@@ -618,7 +618,7 @@ class Heranca(AbilityEffect):
 
 class Troca(AbilityEffect):
     def ready(self, state: MatchState, player_id: str) -> str | None:
-        return None if _pool(state) else "Não sobrou habilidade para sortear."
+        return None if _pool(state) else "Não sobrou trunfo para sortear."
 
     def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
         assert target.ability_id is not None

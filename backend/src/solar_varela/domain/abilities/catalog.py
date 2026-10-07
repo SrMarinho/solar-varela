@@ -398,7 +398,7 @@ ABILITIES: tuple[Ability, ...] = (
         2,
         3,
         _T.NONE,
-        "Até seu próximo turno, habilidades de investigação contra você falham.",
+        "Até seu próximo turno, trunfos de investigação contra você falham.",
     ),
     Ability(
         "contraespionagem",
@@ -407,7 +407,7 @@ ABILITIES: tuple[Ability, ...] = (
         3,
         4,
         _T.NONE,
-        "Anula a próxima habilidade usada contra você e revela quem a usou.",
+        "Anula o próximo trunfo usado contra você e revela quem o usou.",
     ),
     Ability(
         "furto",
@@ -435,7 +435,7 @@ ABILITIES: tuple[Ability, ...] = (
         3,
         4,
         _T.PLAYER,
-        "No próximo turno, esse jogador não usa habilidades.",
+        "No próximo turno, esse jogador não usa trunfos.",
     ),
     Ability(
         "trancar_passagens",
@@ -466,7 +466,7 @@ ABILITIES: tuple[Ability, ...] = (
         1,
         4,
         _T.NONE,
-        "Ganhe 1 de Intuição e reduza em 2 a recarga das suas outras habilidades.",
+        "Ganhe 1 de Intuição e reduza em 2 a recarga dos seus outros trunfos.",
         needs_spender=True,
     ),
     Ability(
@@ -507,7 +507,7 @@ ABILITIES: tuple[Ability, ...] = (
         4,
         1,
         _T.NONE,
-        "Sorteie mais uma habilidade (respeitando o máximo de 3).",
+        "Sorteie mais um trunfo (respeitando o máximo de 3).",
         uses=1,
     ),
     Ability(
@@ -517,7 +517,7 @@ ABILITIES: tuple[Ability, ...] = (
         2,
         5,
         _T.ABILITY,
-        "Troque uma das suas habilidades (esta também) por outra, sorteada.",
+        "Troque um dos seus trunfos (este também) por outro, sorteado.",
     ),
     Ability(
         "segunda_chance",
