@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import { computed, ref } from 'vue'
 
+import AbilityCard from '@/features/abilities/AbilityCard.vue'
 import CardBack from '@/design-system/CardBack.vue'
 import GameCard from '@/design-system/GameCard.vue'
 import { useCatalogStore } from '@/stores/catalog'
@@ -12,6 +14,9 @@ import { useMatchStore } from '@/stores/match'
 // Otherwise only the public table.
 const match = useMatchStore()
 const catalog = useCatalogStore()
+
+// The ability card shown full size when a spectator clicks its thumbnail.
+const zoomed = ref<string | null>(null)
 
 const watch = computed(() => match.view?.watch ?? null)
 const envelope = computed(() => {
@@ -64,16 +69,18 @@ const rows = computed(() =>
         <div class="player__head">
           <span class="player__name">{{ p.name }}</span>
           <span v-if="p.abilities.length" class="player__abilities">
-            <img
+            <button
               v-for="id in p.abilities"
               :key="id"
-              class="ability"
+              type="button"
+              class="thumb"
               :class="{ 'is-armed': p.armed.some((e) => e.ability_id === id) }"
-              :src="`/assets/abilities/${id}.webp`"
-              :alt="catalog.ability(id).name"
               :title="`${catalog.ability(id).name}: ${catalog.ability(id).description}`"
-              draggable="false"
-            />
+              :aria-label="`Ver ${catalog.ability(id).name}`"
+              @click="zoomed = id"
+            >
+              <img :src="`/assets/abilities/${id}.webp`" alt="" draggable="false" />
+            </button>
           </span>
         </div>
         <span class="cards hand" :style="{ '--cols': columns(p.hand.length + (p.hidden ?? 0)) }">
@@ -90,6 +97,16 @@ const rows = computed(() =>
     <p v-else class="body-sm muted">
       Com pessoas jogando, as mãos ficam escondidas para ninguém estragar o caso.
     </p>
+
+    <DialogRoot :open="zoomed !== null" @update:open="(v: boolean) => !v && (zoomed = null)">
+      <DialogPortal>
+        <DialogOverlay class="zoom__overlay" />
+        <DialogContent class="zoom" :aria-describedby="undefined" @click="zoomed = null">
+          <DialogTitle class="sr-only">{{ zoomed ? catalog.ability(zoomed).name : '' }}</DialogTitle>
+          <AbilityCard v-if="zoomed" :ability-id="zoomed" />
+        </DialogContent>
+      </DialogPortal>
+    </DialogRoot>
   </section>
 </template>
 
@@ -166,15 +183,60 @@ const rows = computed(() =>
   grid-template-columns: repeat(var(--cols), auto);
   justify-content: center;
 }
-.ability {
+.thumb {
   width: 36px;
   aspect-ratio: 4 / 3;
-  object-fit: cover;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
+  background: none;
+  cursor: zoom-in;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.thumb:hover,
+.thumb:focus-visible {
+  transform: scale(1.12);
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 /* Armed (waiting to fire): an accent edge. */
-.ability.is-armed {
+.thumb.is-armed {
   border: 2px solid var(--accent);
+}
+/* Full-size ability card over the table; any click or Esc closes it. */
+.zoom__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  animation: zoom-fade var(--dur-base) var(--ease-out);
+}
+.zoom {
+  position: fixed;
+  z-index: 61;
+  left: 50%;
+  top: 50%;
+  width: min(300px, calc(100vw - 32px));
+  transform: translate(-50%, -50%);
+  cursor: zoom-out;
+  outline: none;
+  animation: zoom-in var(--dur-base) var(--ease-out);
+}
+@keyframes zoom-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.92);
+  }
 }
 </style>
