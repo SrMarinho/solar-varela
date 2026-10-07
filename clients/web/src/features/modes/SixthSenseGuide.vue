@@ -65,7 +65,7 @@ const count = (id: string) => all.value.filter((a) => a.category === id).length
           :aria-pressed="category === null"
           @click="category = null"
         >
-          Todas
+          Todos
         </button>
         <button
           v-for="c in CATEGORIES"
@@ -161,5 +161,17 @@ const count = (id: string) => all.value.filter((a) => a.category === id).length
   margin: 0;
   padding: var(--space-2) 0 0;
   list-style: none;
+}
+/* Narrow columns: the card drops its fixed 5:7 shape and grows to the row's height, so
+   long descriptions and the footer are never cut off. */
+.grid > li {
+  display: flex;
+}
+.grid :deep(.ability.has-art) {
+  flex: 1;
+  aspect-ratio: auto;
+}
+.grid :deep(.ability__title h3) {
+  white-space: normal;
 }
 </style>
