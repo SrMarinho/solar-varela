@@ -44,8 +44,8 @@ const rows = computed(() =>
         !watch?.full
           ? 'Visão pública da mesa.'
           : match.view?.settings.broadcast
-            ? 'Modo transmissão: habilidades à vista, mãos só no fim.'
-            : 'Mesa só de bots: habilidades à vista, mãos só no fim.'
+            ? 'Modo transmissão: trunfos à vista, mãos só no fim.'
+            : 'Mesa só de bots: trunfos à vista, mãos só no fim.'
       }}</span>
     </header>
 

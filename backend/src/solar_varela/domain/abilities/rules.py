@@ -34,20 +34,20 @@ class AbilityRules:
     def usable(self, state: MatchState, player_id: str, ability_id: str) -> Denial | None:
         """Why ``ability_id`` cannot be used right now (``None`` if it can)."""
         if not enabled(state) or state.phase is not MatchPhase.EM_ANDAMENTO:
-            return ErrorCode.MODE_DISABLED, "Habilidades não estão ativas nesta partida."
+            return ErrorCode.MODE_DISABLED, "Trunfos não estão ativos nesta partida."
         if ability_id not in EFFECTS:
-            return ErrorCode.UNKNOWN_ABILITY, "Habilidade desconhecida."
+            return ErrorCode.UNKNOWN_ABILITY, "Trunfo desconhecido."
         held = armed.slot(state, player_id, ability_id)
         if held is None:
-            return ErrorCode.ABILITY_NOT_HELD, "Você não tem essa habilidade."
+            return ErrorCode.ABILITY_NOT_HELD, "Você não tem esse trunfo."
         turn = state.turn
         if turn is None or turn.active_player_id != player_id:
-            return ErrorCode.NOT_YOUR_TURN, "Habilidades só podem ser usadas na sua vez."
+            return ErrorCode.NOT_YOUR_TURN, "Trunfos só podem ser usados na sua vez."
         if turn.state not in USABLE_STATES:
             return ErrorCode.INVALID_PHASE, "Indisponível neste momento do turno."
         _, ready_at, uses_left = held
         if uses_left == 0:
-            return ErrorCode.ABILITY_SPENT, "Já usada nesta partida."
+            return ErrorCode.ABILITY_SPENT, "Já usado nesta partida."
         intuition = armed.intuition(state, player_id)
         assert intuition is not None
         if intuition.turns < ready_at:
@@ -57,7 +57,7 @@ class AbilityRules:
                 f"Recarregando: disponível em {wait} turno{'s' if wait > 1 else ''}.",
             )
         if armed.active(state, player_id, armed.BLOCKED) is not None:
-            return ErrorCode.ABILITY_UNAVAILABLE, "Bloqueio: sem habilidades neste turno."
+            return ErrorCode.ABILITY_UNAVAILABLE, "Bloqueio: sem trunfos neste turno."
         cost = ABILITIES_BY_ID[ability_id].cost
         if intuition.points < cost:
             return ErrorCode.NOT_ENOUGH_INTUITION, f"Precisa de {cost} de Intuição."
@@ -103,5 +103,5 @@ def _shape_error(
     if kind is TargetKind.ABILITY and (
         t.ability_id is None or armed.slot(state, player_id, t.ability_id) is None
     ):
-        return "Escolha uma das suas habilidades."
+        return "Escolha um dos seus trunfos."
     return None

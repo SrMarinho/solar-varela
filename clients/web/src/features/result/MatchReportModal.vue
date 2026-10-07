@@ -64,21 +64,21 @@ const summaryCards = computed(() => {
   const abilities = abilitiesMode.value
     ? [
         {
-          label: 'Habilidades usadas',
+          label: 'Trunfos usados',
           value: String(s.abilities_used ?? 0),
           hint: `${s.intuition_spent ?? 0} de Intuição gasta`,
         },
         ...(top
           ? [
               {
-                label: 'Mais usada',
+                label: 'Mais usado',
                 value: catalog.ability(top.card_id).name,
                 hint: `${top.count}×`,
               },
             ]
           : []),
         {
-          label: 'Barradas',
+          label: 'Barrados',
           value: String(s.abilities_blocked ?? 0),
           hint: `${s.second_chances ?? 0} segunda${s.second_chances === 1 ? '' : 's'} chance${s.second_chances === 1 ? '' : 's'}`,
         },
@@ -125,11 +125,11 @@ function accusation(p: PlayerReport): string {
 type Column = { key: keyof PlayerReport; label: string; title: string }
 
 const ABILITY_COLUMNS: Column[] = [
-  { key: 'abilities_used', label: 'Habilidades', title: 'Habilidades usadas' },
+  { key: 'abilities_used', label: 'Trunfos', title: 'Trunfos usados' },
   { key: 'intuition_spent', label: 'Intuição gasta', title: 'Pontos de Intuição gastos' },
-  { key: 'ability_clues', label: 'Pistas', title: 'Respostas obtidas por habilidades' },
-  { key: 'targeted', label: 'Alvo', title: 'Habilidades usadas contra este jogador' },
-  { key: 'blocks', label: 'Barrou', title: 'Habilidades de outros que ele barrou' },
+  { key: 'ability_clues', label: 'Pistas', title: 'Respostas obtidas por trunfos' },
+  { key: 'targeted', label: 'Alvo', title: 'Trunfos usados contra este jogador' },
+  { key: 'blocks', label: 'Barrou', title: 'Trunfos de outros que ele barrou' },
 ]
 
 const BASE_COLUMNS: Column[] = [
@@ -253,7 +253,7 @@ function close() {
       </section>
 
       <section v-if="abilitiesMode" aria-labelledby="r-abilities">
-        <h2 id="r-abilities" class="label muted">Habilidades</h2>
+        <h2 id="r-abilities" class="label muted">Trunfos</h2>
         <div class="kits">
           <div v-for="p in report.players" :key="p.player_id" class="kit">
             <p class="kit__who">
@@ -273,7 +273,7 @@ function close() {
               >
                 <img :src="`/assets/abilities/${a.ability_id}.webp`" alt="" draggable="false" />
                 <span class="kit__name">{{ catalog.ability(a.ability_id).name }}</span>
-                <span class="kit__uses">{{ a.uses ? `${a.uses}×` : 'não usada' }}</span>
+                <span class="kit__uses">{{ a.uses ? `${a.uses}×` : 'não usado' }}</span>
               </li>
             </ul>
           </div>
@@ -310,7 +310,7 @@ function close() {
             <span class="muted">· {{ report.most_suggested.count }}×</span>
           </li>
           <li v-if="report.most_used_ability">
-            Habilidade mais usada:
+            Trunfo mais usado:
             <strong>{{ catalog.ability(report.most_used_ability.card_id).name }}</strong>
             <span class="muted">· {{ report.most_used_ability.count }}×</span>
           </li>

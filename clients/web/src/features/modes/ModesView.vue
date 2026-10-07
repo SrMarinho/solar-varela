@@ -27,11 +27,11 @@ const MODES = computed(() => [
   {
     id: 'sexto-sentido',
     name: 'Sexto Sentido',
-    tagline: 'As regras clássicas, mais habilidades pagas com Intuição.',
+    tagline: 'As regras clássicas, mais trunfos pagos com Intuição.',
     traits: [
-      `${catalog.abilities.size} habilidades em 5 categorias`,
+      `${catalog.abilities.size} trunfos em 5 categorias`,
       'Intuição: +1 por turno, até 6',
-      'Acusação errada dá habilidade nova',
+      'Acusação errada dá trunfo novo',
     ],
   },
 ])
@@ -88,7 +88,7 @@ function pick(id: string) {
       <section v-else role="tabpanel" aria-label="Sexto Sentido">
         <p class="muted lead">
           Tudo do Clássico continua valendo. Por cima disso, cada detetive guarda até três
-          habilidades secretas e as ativa pagando Intuição.
+          trunfos secretos e os ativa pagando Intuição.
         </p>
         <SixthSenseGuide />
       </section>

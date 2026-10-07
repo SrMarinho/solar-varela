@@ -103,11 +103,11 @@ def main(argv: list[str] | None = None) -> int:
 
     sim = sub.add_parser("simulate", help="bots jogam partidas e cada uma é arquivada")
     sim.add_argument("--batch", required=True)
-    sim.add_argument("--matches", type=int, default=100, help="seeds (por habilidade no A/B)")
+    sim.add_argument("--matches", type=int, default=100, help="seeds (por trunfo no A/B)")
     sim.add_argument("--mode", choices=MODES, default=MODE_ABILITIES)
     sim.add_argument("--players", default="3-6", help="ex.: 4 ou 3-6")
     sim.add_argument("--difficulty", choices=("normal", "facil"), default="normal")
-    sim.add_argument("--force", help="habilidade(s) da cadeira testada, ou 'all' (A/B)")
+    sim.add_argument("--force", help="trunfo(s) da cadeira testada, ou 'all' (A/B)")
     sim.add_argument("--seed", type=int, default=0)
     sim.add_argument("--workers", type=int, default=multiprocessing.cpu_count())
     sim.add_argument("--every", type=int, default=200, help="progresso a cada N partidas")

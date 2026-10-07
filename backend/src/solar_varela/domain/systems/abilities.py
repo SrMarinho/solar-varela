@@ -28,12 +28,12 @@ class AbilitySystem(System):
         state = d.state
         require_phase(state, MatchPhase.EM_ANDAMENTO)
         if not enabled(state):
-            raise fail(ErrorCode.MODE_DISABLED, "Habilidades não estão ativas nesta partida.")
+            raise fail(ErrorCode.MODE_DISABLED, "Trunfos não estão ativos nesta partida.")
         pending = armed.offer(state, c.player_id)
         if pending is None:
-            raise fail(ErrorCode.NO_OFFER, "Você não tem habilidades para escolher.")
+            raise fail(ErrorCode.NO_OFFER, "Você não tem trunfos para escolher.")
         if c.ability_id not in pending.options:
-            raise fail(ErrorCode.INVALID_TARGET, "Essa habilidade não está entre as sorteadas.")
+            raise fail(ErrorCode.INVALID_TARGET, "Esse trunfo não está entre os sorteados.")
         d.emit(ev.AbilityChosen(player_id=c.player_id, ability_id=c.ability_id))
 
     def _use(self, d: Decision, c: cmd.UseAbility) -> None:

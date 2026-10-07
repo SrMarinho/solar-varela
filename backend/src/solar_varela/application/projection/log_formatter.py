@@ -223,14 +223,14 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ev.MatchWon: lambda e, c: f"{c.who(e.winner_id)} resolveu o caso.",
     ev.MatchEndedNoWinner: lambda e, c: "Ninguém resolveu o caso.",
     ev.MatchClosed: lambda e, c: "A sala foi fechada.",
-    ev.AbilitiesOffered: lambda e, c: "Escolha sua habilidade entre as três sorteadas.",
+    ev.AbilitiesOffered: lambda e, c: "Escolha seu trunfo entre os três sorteados.",
     ev.AbilityChosen: lambda e, c: (
         f"Você ficou com {_ability(e.ability_id)}"
         + (" (escolha automática)." if e.automatic else ".")
     ),
     ev.AbilityDrawn: _drawn,
     ev.AbilitiesDealt: lambda e, c: (
-        "Quem ainda está no caso recebeu uma habilidade nova." if e.reason == "acusacao" else None
+        "Quem ainda está no caso recebeu um trunfo novo." if e.reason == "acusacao" else None
     ),
     ev.AbilityUsed: _used,
     ev.EffectTriggered: _triggered,
@@ -261,7 +261,7 @@ _FORMATTERS: dict[type[ev.Event], Formatter] = {
     ),
     ev.SuggestionGranted: lambda e, c: f"{c.who(e.player_id)} pode fazer mais um palpite.",
     ev.AbilityBlocked: _blocked,
-    ev.CooldownReduced: lambda e, c: "Inspiração: suas outras habilidades recarregam mais rápido.",
+    ev.CooldownReduced: lambda e, c: "Inspiração: seus outros trunfos recarregam mais rápido.",
     ev.IntuitionCapRaised: lambda e, c: (
         f"O máximo de Intuição de {c.whom(e.player_id)} subiu {e.amount}."
     ),

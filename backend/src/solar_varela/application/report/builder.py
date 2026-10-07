@@ -408,17 +408,17 @@ def _highlights(players: list[PlayerReport]) -> list[Highlight]:
     best("muralha", "Muralha", lambda p: p.cards_shown, "%d cartas mostradas")
     best("andarilho", "Andarilho", lambda p: p.squares_walked, "%d casas")
     best("sortudo", "Sortudo", lambda p: p.dice_avg, "%.1f nos dados")
-    best("estrategista", "Estrategista", lambda p: p.abilities_used, _times("usada", "usadas"))
+    best("estrategista", "Estrategista", lambda p: p.abilities_used, _times("usado", "usados"))
     best("alvo", "Alvo preferido", lambda p: p.targeted, _times("contra si", "contra si"))
-    best("escudo", "Escudo", lambda p: p.blocks, _times("barrada", "barradas"))
+    best("escudo", "Escudo", lambda p: p.blocks, _times("barrado", "barrados"))
     return picks
 
 
 def _times(one: str, many: str) -> Callable[[float], str]:
-    """'1 habilidade usada', '3 habilidades usadas'."""
+    """'1 trunfo usado', '3 trunfos usados'."""
 
     def fmt(n: float) -> str:
-        return f"1 habilidade {one}" if n == 1 else f"{n:.0f} habilidades {many}"
+        return f"1 trunfo {one}" if n == 1 else f"{n:.0f} trunfos {many}"
 
     return fmt
 

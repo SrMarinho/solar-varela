@@ -46,7 +46,7 @@ const count = (id: string) => all.value.filter((a) => a.category === id).length
         :aria-selected="current === 'abilities'"
         @click="current = 'abilities'"
       >
-        Habilidades <span class="muted">({{ all.length }})</span>
+        Trunfos <span class="muted">({{ all.length }})</span>
       </button>
     </div>
 

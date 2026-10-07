@@ -96,7 +96,7 @@ function shownStatus(p: {
             <span
               v-if="p.intuition != null"
               class="player__intuition"
-              :title="`Intuição ${p.intuition} · ${p.ability_count} habilidade(s)`"
+              :title="`Intuição ${p.intuition} · ${p.ability_count} trunfo(s)`"
               >✦{{ p.intuition }} ·
             </span>
             {{ p.suspect_id ? catalog.card(p.suspect_id).shortName : '' }} ·
