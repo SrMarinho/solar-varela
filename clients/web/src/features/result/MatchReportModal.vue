@@ -55,9 +55,35 @@ function duration(seconds: number): string {
 }
 const secs = (value: number | null | undefined) => (value == null ? '—' : `${value.toFixed(1)}s`)
 
+const abilitiesMode = computed(() => report.value?.mode === 'habilidades')
+
 const summaryCards = computed(() => {
   const s = report.value?.summary
   if (!s) return []
+  const top = report.value?.most_used_ability
+  const abilities = abilitiesMode.value
+    ? [
+        {
+          label: 'Habilidades usadas',
+          value: String(s.abilities_used ?? 0),
+          hint: `${s.intuition_spent ?? 0} de Intuição gasta`,
+        },
+        ...(top
+          ? [
+              {
+                label: 'Mais usada',
+                value: catalog.ability(top.card_id).name,
+                hint: `${top.count}×`,
+              },
+            ]
+          : []),
+        {
+          label: 'Barradas',
+          value: String(s.abilities_blocked ?? 0),
+          hint: `${s.second_chances ?? 0} segunda${s.second_chances === 1 ? '' : 's'} chance${s.second_chances === 1 ? '' : 's'}`,
+        },
+      ]
+    : []
   return [
     { label: 'Duração', value: duration(s.duration_seconds) },
     { label: 'Turnos', value: String(s.turns), hint: `${s.rounds} rodadas` },
@@ -80,6 +106,7 @@ const summaryCards = computed(() => {
       hint: `${s.accusations_wrong} errada${s.accusations_wrong === 1 ? '' : 's'}`,
     },
     { label: 'Tempos esgotados', value: String(s.timeouts) },
+    ...abilities,
   ]
 })
 
@@ -95,7 +122,17 @@ function accusation(p: PlayerReport): string {
   return '—'
 }
 
-const columns: { key: keyof PlayerReport; label: string; title: string }[] = [
+type Column = { key: keyof PlayerReport; label: string; title: string }
+
+const ABILITY_COLUMNS: Column[] = [
+  { key: 'abilities_used', label: 'Habilidades', title: 'Habilidades usadas' },
+  { key: 'intuition_spent', label: 'Intuição gasta', title: 'Pontos de Intuição gastos' },
+  { key: 'ability_clues', label: 'Pistas', title: 'Respostas obtidas por habilidades' },
+  { key: 'targeted', label: 'Alvo', title: 'Habilidades usadas contra este jogador' },
+  { key: 'blocks', label: 'Barrou', title: 'Habilidades de outros que ele barrou' },
+]
+
+const BASE_COLUMNS: Column[] = [
   { key: 'turns', label: 'Turnos', title: 'Turnos jogados' },
   { key: 'avg_turn_seconds', label: 'Turno médio', title: 'Tempo médio por turno' },
   { key: 'suggestions', label: 'Palpites', title: 'Palpites feitos' },
@@ -109,6 +146,10 @@ const columns: { key: keyof PlayerReport; label: string; title: string }[] = [
   { key: 'summoned', label: 'Convocado', title: 'Vezes que o peão foi chamado por palpite' },
   { key: 'timeouts', label: 'Tempo esgotado', title: 'Turnos que estouraram o tempo' },
 ]
+
+const columns = computed(() =>
+  abilitiesMode.value ? [...BASE_COLUMNS, ...ABILITY_COLUMNS] : BASE_COLUMNS,
+)
 
 function cell(p: PlayerReport, key: keyof PlayerReport): string {
   const value = p[key]
@@ -211,6 +252,34 @@ function close() {
         </div>
       </section>
 
+      <section v-if="abilitiesMode" aria-labelledby="r-abilities">
+        <h2 id="r-abilities" class="label muted">Habilidades</h2>
+        <div class="kits">
+          <div v-for="p in report.players" :key="p.player_id" class="kit">
+            <p class="kit__who">
+              {{ nameOf(p.player_id) }}
+              <span class="muted">
+                · {{ p.abilities_used ?? 0 }} uso{{ p.abilities_used === 1 ? '' : 's' }} ·
+                {{ p.intuition_spent ?? 0 }} INT
+              </span>
+            </p>
+            <ul class="kit__list">
+              <li
+                v-for="a in p.abilities ?? []"
+                :key="a.ability_id"
+                class="kit__item"
+                :class="{ 'is-idle': !a.uses }"
+                :title="`${catalog.ability(a.ability_id).name}: ${catalog.ability(a.ability_id).description}`"
+              >
+                <img :src="`/assets/abilities/${a.ability_id}.webp`" alt="" draggable="false" />
+                <span class="kit__name">{{ catalog.ability(a.ability_id).name }}</span>
+                <span class="kit__uses">{{ a.uses ? `${a.uses}×` : 'não usada' }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="r-hands">
         <h2 id="r-hands" class="label muted">Mãos reveladas</h2>
         <div class="hands">
@@ -239,6 +308,11 @@ function close() {
             Carta mais citada:
             <strong>{{ catalog.card(report.most_suggested.card_id).name }}</strong>
             <span class="muted">· {{ report.most_suggested.count }}×</span>
+          </li>
+          <li v-if="report.most_used_ability">
+            Habilidade mais usada:
+            <strong>{{ catalog.ability(report.most_used_ability.card_id).name }}</strong>
+            <span class="muted">· {{ report.most_used_ability.count }}×</span>
           </li>
           <li v-if="report.most_visited_room">
             Cômodo mais visitado:
@@ -451,5 +525,58 @@ ol {
 }
 .tl--failed {
   color: var(--danger);
+}
+.tl--ability {
+  color: #c4a3e0;
+}
+.tl--blocked,
+.tl--forgiven {
+  color: var(--info);
+}
+.kits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--space-3);
+}
+.kit__who {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+  font-size: 13px;
+}
+.kit__who .muted {
+  font-weight: 400;
+}
+.kit__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.kit__item {
+  display: flex;
+  flex-direction: column;
+  width: 84px;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.kit__item img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+.kit__item.is-idle img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.kit__name {
+  font-weight: 600;
+}
+.kit__uses {
+  color: var(--accent);
+}
+.kit__item.is-idle .kit__uses {
+  color: var(--text-subtle);
 }
 </style>

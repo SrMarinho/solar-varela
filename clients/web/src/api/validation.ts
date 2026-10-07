@@ -174,7 +174,10 @@ const num = z.number()
 const optNum = z.number().nullable()
 const cardCount = z.object({ card_id: z.string(), count: z.number().int() }).nullable()
 
+const int = z.number().int()
+
 const report = z.object({
+  mode: z.string().optional(),
   winner_id: z.string().nullable(),
   reason: z.string(),
   envelope: solution,
@@ -191,6 +194,10 @@ const report = z.object({
     timeouts: z.number().int(),
     accusations_right: z.number().int(),
     accusations_wrong: z.number().int(),
+    abilities_used: int.optional(),
+    intuition_spent: int.optional(),
+    abilities_blocked: int.optional(),
+    second_chances: int.optional(),
   }),
   players: z.array(
     z.object({
@@ -215,6 +222,13 @@ const report = z.object({
       summoned: z.number().int(),
       timeouts: z.number().int(),
       hand: z.array(z.string()),
+      abilities: z.array(z.object({ ability_id: z.string(), uses: int })).optional(),
+      abilities_used: int.optional(),
+      intuition_spent: int.optional(),
+      ability_clues: int.optional(),
+      targeted: int.optional(),
+      blocked: int.optional(),
+      blocks: int.optional(),
     }),
   ),
   highlights: z.array(
@@ -230,6 +244,7 @@ const report = z.object({
   ),
   most_suggested: cardCount,
   most_visited_room: cardCount,
+  most_used_ability: cardCount.optional(),
   timeline: z.array(
     z.object({
       turn: z.number().int(),
