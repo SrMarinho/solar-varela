@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from solar_varela.domain import events as ev
 from solar_varela.domain.abilities import armed
 from solar_varela.domain.abilities.appliers import enabled
-from solar_varela.domain.abilities.catalog import MAX_ABILITIES, OFFER_SIZE
+from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID, MAX_ABILITIES, OFFER_SIZE
 from solar_varela.domain.abilities.effects import playable_ids
 from solar_varela.domain.state import MatchState
 
@@ -17,24 +17,42 @@ if TYPE_CHECKING:
     from solar_varela.domain.systems.base import Decision
 
 
-def pool(state: MatchState) -> list[str]:
-    """Abilities nobody holds or is being offered."""
+def pool(state: MatchState, player_id: str | None = None, without: Iterable[str] = ()) -> list[str]:
+    """Abilities nobody holds or is being offered. For ``player_id``, Intuition economy
+    is left out unless they keep another ability to spend it on (``without``: abilities
+    about to be spent or given up); if that leaves nothing, the whole pool."""
     taken = armed.taken(state)
-    return [a for a in playable_ids() if a not in taken]
+    free = [a for a in playable_ids() if a not in taken]
+    if player_id is None or has_spender(state, player_id, frozenset(without)):
+        return free
+    useful = [a for a in free if not ABILITIES_BY_ID[a].needs_spender]
+    return useful or free
+
+
+def has_spender(state: MatchState, player_id: str, without: frozenset[str] = frozenset()) -> bool:
+    """Holds an ability, still usable, that costs Intuition for something other than
+    more Intuition."""
+    held = armed.hand(state, player_id)
+    return held is not None and any(
+        a not in without and uses != 0 and not ABILITIES_BY_ID[a].needs_spender
+        for a, _, uses in held.slots
+    )
 
 
 def offer_all(d: Decision, order: Iterable[str]) -> None:
     """Start of the match: three abilities to choose from, for each player.
 
     Offers never overlap while the pool allows it; with too few playable abilities for
-    the table, later seats draw from the whole set instead.
+    the table, later seats draw from the whole set instead. Nobody holds anything yet, so
+    Intuition economy is never offered here.
     """
     if not enabled(d.state):
         return
+    openers = [a for a in playable_ids() if not ABILITIES_BY_ID[a].needs_spender]
     for player_id in order:
-        candidates = pool(d.state)
+        candidates = pool(d.state, player_id)
         if len(candidates) < OFFER_SIZE:
-            candidates = playable_ids()
+            candidates = openers
         options = tuple(d.rng.sample(candidates, min(OFFER_SIZE, len(candidates))))
         d.emit(ev.AbilitiesOffered(player_id=player_id, options=options))
 
@@ -59,7 +77,7 @@ def draw(d: Decision, player_ids: Iterable[str], reason: str) -> list[str]:
     for player_id in player_ids:
         if not can_receive(d.state, player_id):
             continue
-        candidates = pool(d.state)
+        candidates = pool(d.state, player_id)
         if not candidates:
             break
         ability = d.rng.choice(candidates)
