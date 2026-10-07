@@ -141,6 +141,7 @@ const view = z.object({
           z.object({
             player_id: z.string(),
             hand: z.array(z.string()),
+            hidden: z.number().int().nonnegative().optional(),
             abilities: z.array(z.string()),
             armed: z.array(
               z.object({ kind: z.string(), ability_id: z.string(), target: z.string().nullable() }),

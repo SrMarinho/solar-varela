@@ -59,12 +59,19 @@ const seats = computed(() => {
     }))
 })
 const myHand = computed(() => match.me?.hand ?? [])
+/** Broadcast mode or a table of bots: the spectator sees every seat's cards dealt face up. */
+const handsBySeat = computed(() =>
+  match.view?.watch?.full
+    ? new Map(match.view.watch.players.map((p) => [p.player_id, p.hand]))
+    : null,
+)
 const publicCards = computed(() => match.view?.public_cards ?? [])
 
 /**
  * After the shuffle each card element is given the face it will show at the end: the
- * viewer's own cards for the ones dealt to them, the public cards for the leftovers.
- * Nobody else's card is ever turned, so their faces stay whatever they were.
+ * viewer's own cards for the ones dealt to them, the public cards for the leftovers and,
+ * for a spectator with the full view, every seat's real cards. Otherwise nobody else's
+ * card is ever turned, so their faces stay whatever they were.
  */
 const faces = ref<string[]>([])
 
@@ -126,7 +133,21 @@ function play(el: HTMLElement) {
     if (dealt.length === before) break
   }
   const leftovers = rest.slice(next)
-  const mine = dealt.filter((d) => d.seat === 0).map((d) => d.el)
+  const hands = handsBySeat.value
+  // A spectator has no seat of their own: with the full view every seat is turned over.
+  const mine = hands ? [] : dealt.filter((d) => d.seat === 0).map((d) => d.el)
+  // Faces known up front; the card hidden from spectators has none and stays down.
+  const reveal = new Map<HTMLElement, string>()
+  if (hands) {
+    const taken = new Map<number, number>()
+    dealt.forEach(({ el: card, seat }) => {
+      const k = taken.get(seat) ?? 0
+      taken.set(seat, k + 1)
+      const id = hands.get(seatsList[seat]!.id)?.[k]
+      if (id) reveal.set(card, id)
+    })
+  }
+  const opened = [...reveal.keys()]
 
   const tl = gsap.timeline({ onComplete: () => window.setTimeout(finish, 1400) })
   timeline = tl
@@ -215,6 +236,7 @@ function play(el: HTMLElement) {
     leftovers.forEach(
       (card, i) => (ids[cards.indexOf(card)] = publicCards.value[i] ?? ids[cards.indexOf(card)]!),
     )
+    reveal.forEach((id, card) => (ids[cards.indexOf(card)] = id))
     faces.value = ids
   })
   // 5. Deal round the table.
@@ -223,12 +245,13 @@ function play(el: HTMLElement) {
   const handSpread = (k: number, total: number) => k - (total - 1) / 2
   dealt.forEach(({ el: card, seat }, k) => {
     const pos = seatAt(seat, n)
-    const own = seat === 0
+    const own = !hands && seat === 0
     const index = dealt.slice(0, k).filter((d) => d.seat === seat).length
     tl.to(
       card,
       {
-        x: own ? handSpread(index, mine.length) * 72 : pos.x + index * 6,
+        // Face-up hands (full view) fan out so every card can be read.
+        x: own ? handSpread(index, mine.length) * 72 : pos.x + index * (hands ? 30 : 6),
         y: own ? pos.y - 70 : pos.y - 10 - index * 3,
         rotation: own ? handSpread(index, mine.length) * 4 : gsap.utils.random(-8, 8),
         scale: own ? 1 : 0.7,
@@ -246,9 +269,14 @@ function play(el: HTMLElement) {
     )
   })
   // 6. The viewer's cards and the public ones turn over.
-  tl.to([...mine, ...leftovers], { rotateY: 0, duration: 0.4, stagger: 0.08 }, '+=0.2')
+  tl.to(
+    [...mine, ...opened, ...leftovers],
+    { rotateY: 0, duration: 0.4, stagger: hands ? 0.03 : 0.08 },
+    '+=0.2',
+  )
   tl.call(() => {
-    caption.value = `Você recebeu ${mine.length} cartas${leftovers.length ? ` · ${leftovers.length} públicas no centro` : ''}`
+    const extra = leftovers.length ? ` · ${leftovers.length} públicas no centro` : ''
+    caption.value = hands ? `Cartas distribuídas${extra}` : `Você recebeu ${mine.length} cartas${extra}`
   })
 }
 

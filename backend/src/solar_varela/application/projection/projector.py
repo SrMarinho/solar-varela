@@ -6,7 +6,9 @@ for the viewer; the leak tests in ``tests/application`` guard this module.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterable, Mapping
+from dataclasses import fields, replace
 
 from solar_varela.application.projection.log_formatter import LogContext, format_event
 from solar_varela.application.projection.view import (
@@ -31,6 +33,7 @@ from solar_varela.application.projection.view import (
     WatchedPlayerView,
     WatchView,
 )
+from solar_varela.domain import events as ev
 from solar_varela.domain.abilities import armed
 from solar_varela.domain.board import Pos, coords, room_of
 from solar_varela.domain.catalog import RECONNECT_GRACE_SECONDS
@@ -81,6 +84,42 @@ def full_view(state: MatchState, viewer_id: str) -> bool:
     return state.settings.broadcast or all(state.is_bot(p.player_id) for p in state.players())
 
 
+# Private events that probe the envelope itself: never shown to a spectator mid-match.
+ENVELOPE_PROBES = frozenset({"EnvelopeSealed", "EnvelopeRevealed", "TheoryScored"})
+
+
+def hidden_card(state: MatchState, player_id: str) -> str | None:
+    """The card of a hand kept face down for spectators: a fixed per-match pick, so it
+    does not change from one view to the next."""
+    hand = state.hand(player_id)
+    if not hand:
+        return None
+    return min(hand, key=lambda card: hashlib.sha256(f"{state.seed}:{card}".encode()).digest())
+
+
+def spectator_secrets(state: MatchState) -> frozenset[str]:
+    """Cards a spectator must not see while the match runs: the envelope and one card per
+    hand (otherwise the envelope would follow by elimination). Empty once it is over."""
+    if state.phase is not MatchPhase.EM_ANDAMENTO:
+        return frozenset()
+    hidden = {hidden_card(state, p.player_id) for p in state.players()}
+    return frozenset({*envelope(state), *(c for c in hidden if c)})
+
+
+def redact(event: ev.Event, secrets: frozenset[str]) -> tuple[ev.Event, bool]:
+    """Drops secret cards from list fields; reports whether a single-card field names one
+    (then the event is shown only as "hidden")."""
+    changes: dict[str, object] = {}
+    named = False
+    for field in fields(event):
+        value = getattr(event, field.name)
+        if isinstance(value, tuple) and any(x in secrets for x in value):
+            changes[field.name] = tuple(x for x in value if x not in secrets)
+        elif isinstance(value, str) and value in secrets:
+            named = True
+    return (replace(event, **changes) if changes else event), named
+
+
 class Projector:
     def __init__(self, engine: GameEngine) -> None:
         self._engine = engine
@@ -123,33 +162,54 @@ class Projector:
     ) -> list[EventView]:
         ctx = LogContext(state, viewer_id)
         full = full_view(state, viewer_id)
+        secrets = spectator_secrets(state) if full else frozenset()
         views: list[EventView] = []
         for record in records:
             if record.version < state.round_start_version:
                 continue
             if not is_visible(record, viewer_id, full=full):
                 continue
-            audience = record.event.audience()
+            event = record.event
+            audience = event.audience()
+            text: str | None
+            data = _jsonable(event.payload())
+            if secrets and audience and viewer_id not in audience:
+                # Someone else's private event read from the spectator seat.
+                if event.type in ENVELOPE_PROBES:
+                    continue
+                event, named = redact(event, secrets)
+                owner = sorted(audience)[0]
+                text = (
+                    f"[{ctx.who(owner)}] viu uma carta que fica oculta para quem assiste."
+                    if named
+                    else self._text(event, ctx, viewer_id)
+                )
+                data = {
+                    k: (None if isinstance(v, str) and v in secrets else v)
+                    for k, v in _jsonable(event.payload()).items()
+                }
+            else:
+                text = self._text(event, ctx, viewer_id)
             views.append(
                 EventView(
                     version=record.version,
                     at=record.at,
-                    type=record.event.type,
-                    data=_jsonable(record.event.payload()),
+                    type=event.type,
+                    data=data,
                     private=audience is not None,
-                    text=self._text(record, ctx, viewer_id),
+                    text=text,
                 )
             )
         return views
 
     @staticmethod
-    def _text(record: RecordedEvent, ctx: LogContext, viewer_id: str) -> str | None:
-        audience = record.event.audience()
+    def _text(event: ev.Event, ctx: LogContext, viewer_id: str) -> str | None:
+        audience = event.audience()
         if not audience or viewer_id in audience:
-            return format_event(record.event, ctx)
+            return format_event(event, ctx)
         # A spectator reading someone's private event: in that player's words, signed.
         owner = sorted(audience)[0]
-        text = format_event(record.event, LogContext(ctx.state, owner))
+        text = format_event(event, LogContext(ctx.state, owner))
         return None if text is None else f"[{ctx.who(owner)}] {text}"
 
     @staticmethod
@@ -158,10 +218,12 @@ class Projector:
             return None
         if not full_view(state, viewer_id) or state.phase is MatchPhase.LOBBY:
             return WatchView(full=False)
+        secrets = spectator_secrets(state)
         players = [
             WatchedPlayerView(
                 player_id=p.player_id,
-                hand=sorted(state.hand(p.player_id)),
+                hand=sorted(c for c in state.hand(p.player_id) if c not in secrets),
+                hidden=sum(1 for c in state.hand(p.player_id) if c in secrets),
                 abilities=[
                     slot[0] for slot in getattr(armed.hand(state, p.player_id), "slots", ())
                 ],
@@ -172,8 +234,9 @@ class Projector:
             )
             for p in state.players()
         ]
+        # The answer only shows once the match is decided (the outcome carries it too).
         solution = None
-        if state.phase is not MatchPhase.ENCERRADA:
+        if state.phase is MatchPhase.FINALIZADA:
             s, w, r = envelope(state)
             solution = SolutionView(suspect_id=s, weapon_id=w, room_id=r)
         return WatchView(full=True, players=players, envelope=solution)

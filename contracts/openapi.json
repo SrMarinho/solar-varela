@@ -2792,7 +2792,7 @@
         "type": "object"
       },
       "WatchView": {
-        "description": "What a spectator sees beyond the public table. ``full`` only when no person is\nseated (bots only): then hands, abilities, private events and the envelope are open,\nsince there is nobody to spoil.",
+        "description": "What a spectator sees beyond the public table. ``full`` with a table of bots or the\nbroadcast mode: hands, abilities and private events are open, except that while the\nmatch runs one card of each hand stays face down and the envelope is never shown, so\nthe answer cannot be read (nor deduced by elimination) from the spectator seat.",
         "properties": {
           "envelope": {
             "anyOf": [
@@ -2845,6 +2845,11 @@
             },
             "title": "Hand",
             "type": "array"
+          },
+          "hidden": {
+            "default": 0,
+            "title": "Hidden",
+            "type": "integer"
           },
           "player_id": {
             "title": "Player Id",
