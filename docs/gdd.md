@@ -529,14 +529,16 @@ Cada evento tem `version` (incremental), `timestamp` e um **escopo de visibilida
 
 | Informação | Próprio jogador | Palpitador | Outros | Espectador |
 |---|---|---|---|---|
-| Própria mão | ✓ | — | ✗ | ✗ (opção "modo transmissão") |
+| Própria mão | ✓ | — | ✗ | ✗ (✓ no modo transmissão ou mesa só de bots) |
 | Cartas públicas | ✓ | ✓ | ✓ | ✓ |
-| Conteúdo do envelope | só ao fim ou ao errar acusação | — | — | ao fim |
+| Conteúdo do envelope | só ao fim ou ao errar acusação | — | — | ao fim (✓ no modo transmissão ou mesa só de bots) |
 | Que alguém refutou | ✓ | ✓ | ✓ | ✓ |
-| Qual carta foi mostrada | se foi quem mostrou | ✓ | ✗ | ✗ |
+| Qual carta foi mostrada | se foi quem mostrou | ✓ | ✗ | ✗ (✓ no modo transmissão ou mesa só de bots) |
 | Quantas cartas o refutador tinha | ✗ | ✗ | ✗ | ✗ |
 | Bloco do detetive | ✓ | ✗ | ✗ | ✗ |
 | Posições, armas, log público | ✓ | ✓ | ✓ | ✓ |
+
+> **Modo transmissão** (`broadcast`, desligado por padrão): o anfitrião abre aos espectadores as mãos, as habilidades, os eventos privados e o envelope mesmo com pessoas na mesa — para transmitir ou assistir partidas de agentes. Quem está sentado continua vendo só a própria projeção; o risco aceito é alguém sentado espiar entrando também como espectador.
 
 > **Regra de segurança:** o servidor monta uma **projeção** por jogador. O cliente nunca recebe o estado completo para "esconder no front".
 
@@ -899,6 +901,7 @@ flowchart TB
 | `botOnDisconnect` | `false` | `true`/`false` |
 | `notebookAutoMark` | `true` | por jogador, não por sala |
 | `spectators` | `false` | `true`/`false` |
+| `broadcast` (modo transmissão) | `false` | `true`/`false` |
 
 ### 10.3 Itens em aberto
 

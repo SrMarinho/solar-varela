@@ -74,8 +74,11 @@ def is_visible(record: RecordedEvent, viewer_id: str, *, full: bool = False) -> 
 
 
 def full_view(state: MatchState, viewer_id: str) -> bool:
-    """A spectator sees everything when no person is seated (a table of bots)."""
-    return state.is_spectator(viewer_id) and all(state.is_bot(p.player_id) for p in state.players())
+    """A spectator sees everything when no person is seated (a table of bots) or when the
+    host turned on the broadcast mode ("modo transmissão")."""
+    if not state.is_spectator(viewer_id):
+        return False
+    return state.settings.broadcast or all(state.is_bot(p.player_id) for p in state.players())
 
 
 class Projector:

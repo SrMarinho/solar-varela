@@ -902,6 +902,8 @@ export interface components {
             auto_refute_single?: boolean | null;
             /** Bot On Disconnect */
             bot_on_disconnect?: boolean | null;
+            /** Broadcast */
+            broadcast?: boolean | null;
             /** Last Standing Wins */
             last_standing_wins?: boolean | null;
             /** Mode */
@@ -922,6 +924,11 @@ export interface components {
              * @default false
              */
             bot_on_disconnect: boolean;
+            /**
+             * Broadcast
+             * @default false
+             */
+            broadcast: boolean;
             /** Last Standing Wins */
             last_standing_wins: boolean;
             /**

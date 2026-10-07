@@ -102,3 +102,24 @@ class TestWhatTheyWatch:
         events = projector.events(game.state, game.log, "s1")
         assert not any(e.private for e in events)
         assert not any(e.type == "HandDealt" for e in events)
+
+    def test_broadcast_mode_opens_the_table_with_people_seated(self) -> None:
+        game = started(3, broadcast=True, mode="habilidades")
+        game.run(c.JoinAsSpectator, "s1", name="Vó")
+        projector = Projector(game.engine)
+        view = projector.view(game.state, "s1", "X", game.now, {})
+        assert view.settings.broadcast
+        assert view.watch is not None and view.watch.full and view.watch.envelope is not None
+        assert all(p.hand for p in view.watch.players)
+        events = projector.events(game.state, game.log, "s1")
+        assert any(e.type == "HandDealt" for e in events)
+        assert any(e.type == "AbilitiesOffered" for e in events)
+
+    def test_broadcast_mode_never_opens_a_seated_players_view(self) -> None:
+        def seen_by_p2(**settings: object) -> list[tuple[str, bool]]:
+            game = started(3, **settings)
+            projector = Projector(game.engine)
+            assert projector.view(game.state, "p2", "X", game.now, {}).watch is None
+            return [(e.type, e.private) for e in projector.events(game.state, game.log, "p2")]
+
+        assert seen_by_p2(broadcast=True) == seen_by_p2(broadcast=False)

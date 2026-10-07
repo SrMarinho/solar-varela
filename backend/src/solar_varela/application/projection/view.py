@@ -149,6 +149,7 @@ class SettingsView(ViewModel):
     last_standing_wins: bool
     bot_on_disconnect: bool = False
     mode: str = "classico"
+    broadcast: bool = False
 
 
 class BoardView(ViewModel):
