@@ -636,6 +636,7 @@ Três perspectivas da mesma etapa:
 | **Demais** | Mesma linha de consulta, mas o final mostra "Íris mostrou uma carta a Otávio" com o verso da carta. |
 
 - **Estados:** `consultando(i)`, `aguardando_escolha`, `carta_revelada`, `nao_refutado`.
+- **Cena do palpite (para a mesa toda):** cada palpite abre uma cena curta (~2 s) antes de as peças serem trazidas. Uma faixa "Palpite!" mostra o retrato e o nome de quem sugere, as três cartas entram em leque e aparece a frase "Suspeito, com arma, em cômodo". Há as tags "à distância" e "sob cortina de fumaça". Com Cortina de fumaça, a mesa vê três versos na névoa; só quem sugeriu vê o trio. No fim da refutação vem um selo rápido (~1 s): "Íris mostrou uma carta a Otávio" ou "Ninguém pôde refutar!". O selo não aparece para quem sugeriu, porque a virada 3D da carta já cumpre esse papel. As duas entram na fila de animações e fecham sozinhas; clique ou Esc pulam, e com movimento reduzido ficam estáticas.
 
 #### Acusação
 - Acesso pelo botão "Acusar" (estilo vinho).
