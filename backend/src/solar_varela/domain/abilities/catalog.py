@@ -58,6 +58,9 @@ class Ability:
     uses: int | None = None
     # Higher is picked first by bots when choosing among an offer.
     bot_priority: int = 5
+    # Pure Intuition economy: worthless without another ability to spend it on, so it is
+    # never offered at the start nor drawn by someone who has nothing else to use.
+    needs_spender: bool = False
 
 
 _I, _M, _P, _D, _N = (
@@ -454,6 +457,7 @@ ABILITIES: tuple[Ability, ...] = (
         _T.NONE,
         "Ganhe 2 de Intuição, mas não se mova neste turno.",
         bot_priority=3,
+        needs_spender=True,
     ),
     Ability(
         "inspiracao",
@@ -463,6 +467,7 @@ ABILITIES: tuple[Ability, ...] = (
         4,
         _T.NONE,
         "Ganhe 1 de Intuição e reduza em 2 a recarga das suas outras habilidades.",
+        needs_spender=True,
     ),
     Ability(
         "cronometrista",
@@ -475,10 +480,25 @@ ABILITIES: tuple[Ability, ...] = (
         bot_priority=1,
     ),
     Ability(
-        "cafe", "Café forte", _N, 2, 4, _T.NONE, "No seu próximo turno, ganhe 2 de Intuição a mais."
+        "cafe",
+        "Café forte",
+        _N,
+        2,
+        4,
+        _T.NONE,
+        "No seu próximo turno, ganhe 2 de Intuição a mais.",
+        needs_spender=True,
     ),
     Ability(
-        "concentracao", "Concentração", _N, 3, 1, _T.NONE, "Seu máximo de Intuição sobe 2.", uses=1
+        "concentracao",
+        "Concentração",
+        _N,
+        3,
+        1,
+        _T.NONE,
+        "Seu máximo de Intuição sobe 2.",
+        uses=1,
+        needs_spender=True,
     ),
     Ability(
         "heranca",

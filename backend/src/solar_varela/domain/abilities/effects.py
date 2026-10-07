@@ -593,11 +593,11 @@ class Concentracao(AbilityEffect):
         d.emit(ev.IntuitionCapRaised(player_id=player_id, amount=CAP_RAISE))
 
 
-def _pool(state: MatchState) -> list[str]:
+def _pool(state: MatchState, player_id: str | None = None, without: str = "") -> list[str]:
     # Imported here: the dealer reads ``playable_ids`` from this module.
     from solar_varela.domain.abilities import dealer  # noqa: PLC0415
 
-    return dealer.pool(state)
+    return dealer.pool(state, player_id, (without,) if without else ())
 
 
 class Heranca(AbilityEffect):
@@ -608,7 +608,8 @@ class Heranca(AbilityEffect):
         return None if _pool(state) else "Não sobrou habilidade para sortear."
 
     def apply(self, d: Decision, player_id: str, target: AbilityTarget) -> None:
-        ability = d.rng.choice(_pool(d.state))
+        # Herança is spent by this use: it does not count as something to spend on.
+        ability = d.rng.choice(_pool(d.state, player_id, "heranca"))
         d.emit(
             ev.AbilityDrawn(player_id=player_id, ability_id=ability, reason="heranca"),
             ev.AbilitiesDealt(player_ids=(player_id,), reason="heranca"),
@@ -624,7 +625,7 @@ class Troca(AbilityEffect):
         d.emit(
             ev.AbilityDrawn(
                 player_id=player_id,
-                ability_id=d.rng.choice(_pool(d.state)),
+                ability_id=d.rng.choice(_pool(d.state, player_id, target.ability_id)),
                 reason="troca",
                 replaces=target.ability_id,
             )

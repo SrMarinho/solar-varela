@@ -4,7 +4,7 @@ import pytest
 
 from solar_varela.domain import commands as c
 from solar_varela.domain import events as ev
-from solar_varela.domain.abilities import armed
+from solar_varela.domain.abilities import armed, dealer
 from solar_varela.domain.abilities.catalog import ABILITIES_BY_ID, MAX_ABILITIES
 from solar_varela.domain.board import tile
 from solar_varela.domain.catalog import CardKind, card_kind
@@ -77,6 +77,22 @@ class TestMode:
         assert all(len(o.options) == 3 for o in offers)
         assert len(seen) == len(set(seen))
         assert all(o.audience() == frozenset({o.player_id}) for o in offers)
+
+    @pytest.mark.parametrize("seed", range(30))
+    def test_intuition_economy_is_never_in_the_opening_offer(self, seed: int) -> None:
+        game = match(6, seed)
+        offers = [e for e in (r.event for r in game.log) if isinstance(e, ev.AbilitiesOffered)]
+        assert not any(ABILITIES_BY_ID[a].needs_spender for o in offers for a in o.options)
+
+    def test_economy_is_only_drawn_with_something_to_spend_on(self) -> None:
+        game = match()
+        player = game.active
+        give(game, player, "heranca")
+        assert not any(
+            ABILITIES_BY_ID[a].needs_spender for a in dealer.pool(game.state, player, ("heranca",))
+        )
+        give(game, player, "heranca", "lupa")
+        assert {"cafe", "meditacao"} <= set(dealer.pool(game.state, player, ("heranca",)))
 
     def test_choose_one_of_the_offer(self) -> None:
         game = match()

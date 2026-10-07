@@ -270,6 +270,10 @@ No modo Habilidades, valem todas as regras clássicas, mais:
 - **Escolha inicial:** no começo da partida, cada detetive recebe 3 habilidades sorteadas e fica
   com 1. As outras voltam ao baralho. Não há fase de espera: pode-se escolher a qualquer
   momento, e quem encerra um turno sem ter escolhido recebe uma das três sorteada.
+- **Habilidades de economia** (Café forte, Meditação, Inspiração, Concentração) só geram ou
+  guardam Intuição, então sozinhas não servem para nada. Por isso nunca entram na escolha
+  inicial e só são sorteadas (Herança do Barão, Troca, acusação errada) para quem ainda tem
+  outra habilidade utilizável onde gastar.
 - **Uso:** só na própria vez, fora de refutação e de acusação. Cada habilidade tem custo em
   Intuição e recarga (em turnos do próprio jogador); algumas valem uma vez por partida.
   Habilidades de reação são **armadas** na sua vez e disparam depois (ex.: Imunidade,
