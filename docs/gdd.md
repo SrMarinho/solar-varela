@@ -216,7 +216,7 @@ Um turno pertence ao **jogador ativo** e segue esta ordem:
 | Todos os humanos saíram | Partida abandonada. |
 
 **Relatório da partida:** ao fim, todos podem abrir o relatório (resumo, destaques, números por
-jogador, mãos reveladas, como o envelope foi descoberto e linha do tempo). No modo Habilidades ele
+jogador, mãos reveladas, como o envelope foi descoberto e linha do tempo). No modo Sexto Sentido ele
 ganha: habilidades usadas e Intuição gasta, a mais usada, quantas foram barradas e as segundas
 chances; por jogador, as habilidades que teve (quantas vezes usou cada uma, as não usadas em cinza),
 pistas obtidas por habilidade, quantas vezes foi alvo e quantas barrou; destaques Estrategista,
@@ -260,10 +260,15 @@ O motor deve garantir em qualquer estado válido:
 7. Uma refutação pendente bloqueia todas as outras ações da partida.
 8. Nenhum evento enviado a um jogador contém informação privada de outro.
 
-### 3.12 Modo Habilidades (opcional)
+### 3.12 Modo Sexto Sentido (opcional)
 
-O anfitrião escolhe no lobby entre **Clássico** (as regras acima, intactas) e **Habilidades**.
-No modo Habilidades, valem todas as regras clássicas, mais:
+O anfitrião escolhe no lobby entre **Clássico** (as regras acima, intactas) e **Sexto Sentido**
+(id interno `habilidades`). No Sexto Sentido, valem todas as regras clássicas, mais:
+
+O menu principal tem a tela **Modos de jogo** (`/modos`): cada modo com o que o distingue e como
+se joga; no Sexto Sentido também todas as cartas de habilidade, filtráveis por categoria. No
+lobby, com o Sexto Sentido escolhido, "Como jogar" e "Ver as habilidades" abrem o mesmo guia.
+
 
 - **Intuição:** recurso com que se pagam as habilidades. Começa em 1, ganha +1 no início de cada
   turno do jogador e tem máximo 6. É pública, como o tamanho da mão.
@@ -320,7 +325,7 @@ Balanceamento (outubro de 2026). O método e os relatórios ficam em `docs/balan
 Foram 24 mil partidas simuladas só com bots Normais, de 3 a 6 jogadores, em três rodadas de
 teste A/B pareado (cada habilidade nas mesmas 200 seeds):
 
-- **Ritmo:** o modo Habilidades termina em ~23 turnos, contra ~25 no clássico.
+- **Ritmo:** o Sexto Sentido termina em ~23 turnos, contra ~25 no clássico.
 - **Rodada 1 (custos originais):** Interrogatório e Contraprova davam +11 pp de vitória, Lupa
   +9 e Boato +8. Inspiração e Troca não serviam como única habilidade da mão.
 - **Ajustes da rodada 2:**
