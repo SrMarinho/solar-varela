@@ -63,6 +63,8 @@ const rows = computed(() =>
         class="player"
         :class="{ 'is-active': p.active }"
         :style="{ '--sc': catalog.suspectColor(p.suspect) }"
+        @mouseenter="match.spotlight = p.suspect"
+        @mouseleave="match.spotlight = null"
       >
         <div class="player__head">
           <span class="player__name">{{ p.name }}</span>

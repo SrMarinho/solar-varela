@@ -26,6 +26,8 @@ const ABILITY_ANSWERS = new Set([
  */
 export const useMatchStore = defineStore('match', () => {
   const view = shallowRef<PlayerView | null>(null)
+  /** Suspect whose pawn the board points out (a player hovered in a list). */
+  const spotlight = ref<string | null>(null)
   const events = shallowRef<EventView[]>([])
   const clockOffset = ref(0)
   const sending = ref(false)
@@ -137,6 +139,7 @@ export const useMatchStore = defineStore('match', () => {
 
   return {
     view,
+    spotlight,
     events,
     version,
     me,

@@ -74,6 +74,8 @@ function shownStatus(p: {
         :key="p.player_id"
         :data-player="p.player_id"
         class="player"
+        @mouseenter="match.spotlight = p.suspect_id ?? null"
+        @mouseleave="match.spotlight = null"
         :class="{
           'is-active': match.turn?.active_player_id === p.player_id,
           'is-me': p.player_id === match.myId,
