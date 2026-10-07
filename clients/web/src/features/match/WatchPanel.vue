@@ -136,10 +136,16 @@ const rows = computed(() =>
 .player__abilities {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px;
 }
+/* Compact thumbnails: the panel lists every seat at once. */
+.cards :deep(.card--xs),
+.cards :deep(.back--xs) {
+  --w: 46px;
+}
 .ability {
-  width: 64px;
+  width: 52px;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border: 1px solid var(--border-strong);
