@@ -19,6 +19,7 @@ import RefuterModal from '@/features/refutation/RefuterModal.vue'
 import MatchReportModal from '@/features/result/MatchReportModal.vue'
 import ResultOverlay from '@/features/result/ResultOverlay.vue'
 import SuggestionPanel from '@/features/suggestion/SuggestionPanel.vue'
+import SuggestionScene from '@/features/suggestion/SuggestionScene.vue'
 import { useMatchStore } from '@/stores/match'
 
 import ActionBar from './ActionBar.vue'
@@ -233,6 +234,7 @@ async function openAccusation() {
     <RefuterModal />
     <CardRevealOverlay />
     <AccusationFlow />
+    <SuggestionScene />
     <AbilityActivation />
     <AccusationReveal @finished="finished && (resultOpen = true)" />
     <ResultOverlay v-model:open="resultOpen" @report="openReport" />

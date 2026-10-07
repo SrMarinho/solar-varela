@@ -6,6 +6,7 @@ import type { EventView } from '@/api/types'
 import BaseButton from '@/design-system/BaseButton.vue'
 import CardBack from '@/design-system/CardBack.vue'
 import GameCard from '@/design-system/GameCard.vue'
+import { crimeLine } from '@/features/suggestion/crimeLine'
 import { useAnimationStore } from '@/stores/animation'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
@@ -50,7 +51,7 @@ const accusedLine = computed(() => {
   const a = scene.value?.accused
   if (!a) return ''
   const [s, w, r] = a.map((id) => catalog.card(id).name) as Triple
-  return `${s}, com ${w.charAt(0).toLowerCase()}${w.slice(1)}, em ${r}`
+  return crimeLine(s, w, r)
 })
 const verdict = computed(() => {
   const s = scene.value
