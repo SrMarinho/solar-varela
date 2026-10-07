@@ -49,6 +49,7 @@ class SettingsPatch(BaseModel):
     public_failed_accusation: bool | None = None
     last_standing_wins: bool | None = None
     bot_on_disconnect: bool | None = None
+    broadcast: bool | None = None
     mode: Literal["classico", "habilidades"] | None = None
 
 

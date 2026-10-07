@@ -38,6 +38,11 @@ const TOGGLES: { key: keyof SettingsView; label: string; hint: string }[] = [
     label: 'Bot assume quem cair',
     hint: 'Após 2 min desconectado, um bot joga até a pessoa voltar.',
   },
+  {
+    key: 'broadcast',
+    label: 'Modo transmissão',
+    hint: 'Espectadores veem mãos, habilidades e o envelope. Quem joga também pode espiar entrando como espectador.',
+  },
 ]
 
 function update(patch: SettingsPatch) {

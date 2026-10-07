@@ -21,6 +21,9 @@ class RoomSettings:
     last_standing_wins: bool = False
     # A bot plays for whoever stays disconnected past the reconnect grace (GDD 3.9).
     bot_on_disconnect: bool = False
+    # "Modo transmissão": spectators see every hand, ability and the envelope even with
+    # people seated (GDD 5.3). Off by default: a seated player could peek as a spectator.
+    broadcast: bool = False
     # "classico" or "habilidades" (abilities paid with Intuição).
     mode: str = MODE_CLASSIC
 

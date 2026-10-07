@@ -4,8 +4,8 @@ import { computed } from 'vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
-// What a spectator sees instead of a notebook: with a table of bots, every hand, every
-// ability and the envelope; with people playing, only the public table.
+// What a spectator sees instead of a notebook: with a table of bots or the broadcast mode
+// on, every hand, every ability and the envelope; otherwise only the public table.
 const match = useMatchStore()
 const catalog = useCatalogStore()
 
@@ -29,7 +29,11 @@ const rows = computed(() =>
     <header class="watch__head">
       <h2 class="label">Assistindo</h2>
       <span class="body-sm muted">{{
-        watch?.full ? 'Mesa só de bots: você vê tudo.' : 'Visão pública da mesa.'
+        !watch?.full
+          ? 'Visão pública da mesa.'
+          : match.view?.settings.broadcast
+            ? 'Modo transmissão: você vê tudo.'
+            : 'Mesa só de bots: você vê tudo.'
       }}</span>
     </header>
 

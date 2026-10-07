@@ -79,6 +79,7 @@ const view = z.object({
     last_standing_wins: z.boolean(),
     bot_on_disconnect: z.boolean().optional(),
     mode: z.enum(['classico', 'habilidades']).optional(),
+    broadcast: z.boolean().optional(),
   }),
   turn_order: z.array(z.string()),
   turn: z
