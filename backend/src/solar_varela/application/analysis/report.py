@@ -302,7 +302,7 @@ MARK = {
 def markdown(result: dict[str, Any], title: str) -> str:
     lines = [f"# {title}", ""]
     lines.append(
-        f"{result['matches']} partidas ({result['ability_matches']} no modo Habilidades). "
+        f"{result['matches']} partidas ({result['ability_matches']} no modo Sexto Sentido). "
         f"Margem: ±{result['margin'] * 100:.0f} pp. Lift em pontos percentuais de vitória."
     )
     lines += ["", "## Ritmo", "", "| Modo | Turnos (média) | Mediana | Por nº de jogadores |"]
