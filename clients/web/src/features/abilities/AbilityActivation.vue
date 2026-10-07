@@ -12,7 +12,7 @@ import AbilityCard from './AbilityCard.vue'
 
 /**
  * Anyone's ability, announced to the whole table like a trading-card activation: the card
- * spins in, the screen flashes and shakes, and a banner says who activated what (and on
+ * spins in, a glow bursts behind it and the screen shakes, and a banner says who activated what (and on
  * whom). It waits its turn in the presentation queue and closes by itself; a click or Esc
  * cuts it short.
  */
@@ -87,8 +87,9 @@ async function play(next: Scene) {
         0.05,
       )
       .to(q('.act__card'), { scale: 1, duration: 0.14, ease: 'power2.in' })
-      // Impact: white flash, a shockwave ring and the whole screen shaking.
-      .fromTo(q('.act__flash'), { opacity: 0.9 }, { opacity: 0, duration: 0.4 }, '>')
+      // Impact: a soft glow in the ability's colour (no white flash), a shockwave ring
+      // and the whole screen shaking.
+      .fromTo(q('.act__flash'), { opacity: 0.55 }, { opacity: 0, duration: 0.6 }, '>')
       .fromTo(
         q('.act__ring'),
         { scale: 0.4, opacity: 1 },
@@ -290,10 +291,13 @@ function close() {
 .act__flash {
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--tone) 70%, transparent),
+    transparent 45%
+  );
   opacity: 0;
   pointer-events: none;
-  mix-blend-mode: screen;
 }
 @keyframes act-spin {
   to {
