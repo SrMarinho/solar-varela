@@ -175,14 +175,17 @@ class SpectatorView(ViewModel):
 class WatchedPlayerView(ViewModel):
     player_id: str
     hand: list[str]
+    # Cards kept face down for the spectator while the match runs (never the answer).
+    hidden: int = 0
     abilities: list[str]
     armed: list[ArmedEffectView]
 
 
 class WatchView(ViewModel):
-    """What a spectator sees beyond the public table. ``full`` only when no person is
-    seated (bots only): then hands, abilities, private events and the envelope are open,
-    since there is nobody to spoil."""
+    """What a spectator sees beyond the public table. ``full`` with a table of bots or the
+    broadcast mode: hands, abilities and private events are open, except that while the
+    match runs one card of each hand stays face down and the envelope is never shown, so
+    the answer cannot be read (nor deduced by elimination) from the spectator seat."""
 
     full: bool
     players: list[WatchedPlayerView] = []

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import CardBack from '@/design-system/CardBack.vue'
+import GameCard from '@/design-system/GameCard.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
-// What a spectator sees instead of a notebook: with a table of bots or the broadcast mode
-// on, every hand, every ability and the envelope; otherwise only the public table.
+// What a spectator sees instead of a notebook. With a table of bots or the broadcast mode:
+// every hand and ability, drawn as the cards themselves, but one card of each hand stays
+// face down and the envelope only opens at the end, so the answer is never given away.
+// Otherwise only the public table.
 const match = useMatchStore()
 const catalog = useCatalogStore()
 
@@ -39,9 +43,9 @@ const rows = computed(() =>
 
     <div v-if="envelope.length" class="watch__envelope">
       <span class="label">Envelope</span>
-      <span v-for="id in envelope" :key="id" class="chip chip--envelope">{{
-        catalog.card(id).name
-      }}</span>
+      <span class="cards">
+        <GameCard v-for="id in envelope" :key="id" :card-id="id" size="xs" />
+      </span>
     </div>
 
     <ol v-if="rows.length" class="watch__players">
@@ -53,24 +57,26 @@ const rows = computed(() =>
         :style="{ '--sc': catalog.suspectColor(p.suspect) }"
       >
         <span class="player__name">{{ p.name }}</span>
-        <span class="player__cards">
-          <span v-for="id in p.hand" :key="id" class="chip">{{ catalog.card(id).shortName }}</span>
+        <span class="cards">
+          <GameCard v-for="id in p.hand" :key="id" :card-id="id" size="xs" />
+          <CardBack
+            v-for="n in p.hidden ?? 0"
+            :key="`hidden-${n}`"
+            size="xs"
+            title="Carta oculta para quem assiste"
+          />
         </span>
         <span v-if="p.abilities.length" class="player__abilities">
-          <span
+          <img
             v-for="id in p.abilities"
             :key="id"
-            class="chip chip--ability"
-            :title="catalog.ability(id).description"
-            >{{ catalog.ability(id).name }}</span
-          >
-          <span
-            v-for="effect in p.armed"
-            :key="effect.kind + effect.ability_id"
-            class="chip chip--armed"
-            :title="`Armada: ${catalog.ability(effect.ability_id).name}`"
-            >⚑ {{ catalog.ability(effect.ability_id).name }}</span
-          >
+            class="ability"
+            :class="{ 'is-armed': p.armed.some((e) => e.ability_id === id) }"
+            :src="`/assets/abilities/${id}.webp`"
+            :alt="catalog.ability(id).name"
+            :title="`${catalog.ability(id).name}: ${catalog.ability(id).description}`"
+            draggable="false"
+          />
         </span>
       </li>
     </ol>
@@ -126,27 +132,21 @@ const rows = computed(() =>
 .player__name {
   font-weight: 600;
 }
-.player__cards,
+.cards,
 .player__abilities {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.chip {
-  font-size: 0.78rem;
-  padding: 1px 7px;
-  border-radius: 999px;
+.ability {
+  width: 64px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
   border: 1px solid var(--border-strong);
-  color: var(--text-muted);
+  border-radius: 4px;
 }
-.chip--envelope {
-  border-color: var(--accent, #c9a14a);
-  color: var(--accent, #c9a14a);
-}
-.chip--ability {
-  border-style: dashed;
-}
-.chip--armed {
-  border-color: var(--accent, #c9a14a);
+/* Armed (waiting to fire): an accent edge. */
+.ability.is-armed {
+  border: 2px solid var(--accent);
 }
 </style>

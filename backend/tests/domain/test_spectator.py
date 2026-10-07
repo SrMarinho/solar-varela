@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
-from solar_varela.application.projection.projector import Projector
+from solar_varela.application.projection.projector import Projector, redact, spectator_secrets
 from solar_varela.domain import commands as c
+from solar_varela.domain import events as ev
 from solar_varela.domain.errors import DomainError, ErrorCode
 from solar_varela.domain.state import MatchPhase, MatchState
 
@@ -16,6 +19,21 @@ def expect(code: ErrorCode, game: Game, kind: type[c.Command], player: str, **kw
     with pytest.raises(DomainError) as info:
         game.run(kind, player, **kw)
     assert info.value.code is code
+
+
+def assert_no_answer(game: Game, projector: Projector, viewer: str) -> None:
+    """Mid-match, the spectator never sees the envelope nor every card of a hand, and no
+    private event they receive names a hidden card or an envelope card."""
+    view = projector.view(game.state, viewer, "X", game.now, {})
+    assert view.watch is not None and view.watch.envelope is None
+    assert all(p.hidden == 1 and p.hand for p in view.watch.players)
+    shown = {card for p in view.watch.players for card in p.hand}
+    secrets = spectator_secrets(game.state)
+    assert len(secrets) == 3 + len(view.watch.players) and not shown & secrets
+    # Public events name pawns and rooms that share ids with cards; only private ones count.
+    private = [e for e in projector.events(game.state, game.log, viewer) if e.private]
+    dump = json.dumps([e.model_dump() for e in private])
+    assert not any(f'"{card}"' in dump for card in secrets)
 
 
 def bots_watched_by_host(bots: int = 3) -> Game:
@@ -85,8 +103,7 @@ class TestWhatTheyWatch:
         projector = Projector(game.engine)
         view = projector.view(game.state, "p1", "X", game.now, {})
         assert view.me.spectator and view.watch is not None and view.watch.full
-        assert view.watch.envelope is not None
-        assert all(p.hand for p in view.watch.players)
+        assert_no_answer(game, projector, "p1")
         events = projector.events(game.state, game.log, "p1")
         offers = [e for e in events if e.type == "AbilitiesOffered"]
         assert len(offers) == 3 and all(e.text and e.text.startswith("[") for e in offers)
@@ -109,11 +126,25 @@ class TestWhatTheyWatch:
         projector = Projector(game.engine)
         view = projector.view(game.state, "s1", "X", game.now, {})
         assert view.settings.broadcast
-        assert view.watch is not None and view.watch.full and view.watch.envelope is not None
-        assert all(p.hand for p in view.watch.players)
+        assert view.watch is not None and view.watch.full
+        assert_no_answer(game, projector, "s1")
         events = projector.events(game.state, game.log, "s1")
         assert any(e.type == "HandDealt" for e in events)
         assert any(e.type == "AbilitiesOffered" for e in events)
+
+    def test_a_card_shown_from_the_hidden_ones_stays_hidden(self) -> None:
+        game = started(3, broadcast=True)
+        secret = sorted(spectator_secrets(game.state))[0]
+        shown = ev.CardRevealed(
+            card_id=secret, refuter_id="p2", suggester_id="p1", turn=1, automatic=False, reason=""
+        )
+        event, named = redact(shown, spectator_secrets(game.state))
+        assert named and event == shown
+
+    def test_the_answer_opens_when_the_match_is_over(self) -> None:
+        game = started(3, broadcast=True)
+        game.state.phase = MatchPhase.FINALIZADA
+        assert spectator_secrets(game.state) == frozenset()
 
     def test_broadcast_mode_never_opens_a_seated_players_view(self) -> None:
         def seen_by_p2(**settings: object) -> list[tuple[str, bool]]:
