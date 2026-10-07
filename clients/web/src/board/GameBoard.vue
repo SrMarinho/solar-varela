@@ -133,6 +133,7 @@ onMounted(async () => {
   renderer.value = instance
   if (snapshot.value) instance.update(snapshot.value)
   instance.setFollowed(activeSuspect.value)
+  instance.setSpotlight(match.spotlight)
   await instance.init()
 })
 
@@ -154,6 +155,10 @@ function toggleCamera() {
 
 watch(snapshot, (value) => value && renderer.value?.update(value))
 watch(activeSuspect, (suspect) => renderer.value?.setFollowed(suspect))
+watch(
+  () => match.spotlight,
+  (suspect) => renderer.value?.setSpotlight(suspect),
+)
 watch(
   () => preferences.resolvedTheme,
   () => requestAnimationFrame(() => renderer.value?.setTheme(readColors())),

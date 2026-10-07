@@ -26,6 +26,8 @@ const ROOM_INSET = 2
 const WALL_RATIO = 0.065
 const WALL_COLOR = 0x15171c
 const PAWN = 34
+/** A pawn pointed at from the players list grows by this much. */
+const SPOT_SCALE = 1.3
 /** Weapon token: the icon sits on an ivory disc with a gold ring so it reads over any floor. */
 const WEAPON = 38
 const WEAPON_ICON = 32
@@ -99,6 +101,11 @@ export class BoardRenderer {
   private highlightLayer = new Graphics()
   private pathLayer = new Graphics()
   private focusLayer = new Graphics()
+  /** Under the pawns: the ring of a pawn pointed at from the players list. */
+  private spotLayer = new Container()
+  private spotSuspect: string | null = null
+  private spotRing: Container | null = null
+  private spotTween: gsap.core.Animation | null = null
   private weaponsLayer = new Container()
   private pawnsLayer = new Container()
   private pawnSprites = new Map<string, Sprite>()
@@ -189,8 +196,10 @@ export class BoardRenderer {
       this.pathLayer,
       this.focusLayer,
       this.weaponsLayer,
+      this.spotLayer,
       this.pawnsLayer,
     )
+    this.app.ticker.add(this.followSpot)
     this.drawStatic()
     this.bindPointer()
     this.app.renderer.on('resize', (w: number, h: number) => {
@@ -198,6 +207,7 @@ export class BoardRenderer {
       this.applyCamera(false)
     })
     this.ready = true
+    this.drawSpotlight()
     if (this.snapshot) this.update(this.snapshot)
     this.applyCamera(false)
   }
@@ -588,6 +598,59 @@ export class BoardRenderer {
     }
   }
 
+  /**
+   * Points out one pawn (hovering its player): a ring in the suspect's colour that keeps
+   * breathing under it and a slightly bigger pawn. Unlike the turn highlight (gold pawn
+   * art), it is temporary and coloured per suspect.
+   */
+  setSpotlight(suspect: string | null) {
+    if (suspect === this.spotSuspect) return
+    this.spotSuspect = suspect
+    if (this.ready) this.drawSpotlight()
+  }
+
+  private drawSpotlight() {
+    this.spotTween?.kill()
+    this.spotTween = null
+    this.spotRing?.destroy({ children: true })
+    this.spotRing = null
+    for (const [id, sprite] of this.pawnSprites) {
+      const size = id === this.spotSuspect ? (PAWN + 8) * SPOT_SCALE : PAWN + 8
+      sprite.width = sprite.height = size
+    }
+    const suspect = this.spotSuspect
+    const sprite = suspect ? this.pawnSprites.get(suspect) : undefined
+    if (!suspect || !sprite) return
+    const color = SUSPECT_COLORS[suspect] ?? this.colors.accent
+    const r = PAWN * 0.95
+    const ring = new Container()
+    ring.addChild(
+      new Graphics().circle(0, 0, r).fill({ color, alpha: 0.28 }),
+      new Graphics().circle(0, 0, r).stroke({ color, width: 4 }),
+      new Graphics().circle(0, 0, r + 9).stroke({ color, width: 2, alpha: 0.7 }),
+    )
+    ring.position.set(sprite.x, sprite.y)
+    this.spotLayer.addChild(ring)
+    this.spotRing = ring
+    // The pawn rises above its neighbours while pointed at.
+    this.pawnsLayer.setChildIndex(sprite, this.pawnsLayer.children.length - 1)
+    if (this.reducedMotion) return
+    this.spotTween = gsap
+      .timeline({ repeat: -1, yoyo: true })
+      .fromTo(
+        ring.scale,
+        { x: 0.9, y: 0.9 },
+        { x: 1.15, y: 1.15, duration: 0.6, ease: 'sine.inOut' },
+      )
+      .fromTo(ring, { alpha: 1 }, { alpha: 0.55, duration: 0.6, ease: 'sine.inOut' }, '<')
+  }
+
+  /** The ring rides along while the pawn slides. */
+  private followSpot = () => {
+    const sprite = this.spotSuspect ? this.pawnSprites.get(this.spotSuspect) : undefined
+    if (sprite && this.spotRing) this.spotRing.position.set(sprite.x, sprite.y)
+  }
+
   private pawnTexture(suspect: string) {
     const s = this.snapshot!
     const state = s.inactiveSuspects.has(suspect)
@@ -614,7 +677,7 @@ export class BoardRenderer {
       const texture = this.pawnTexture(suspect)
       if (texture && sprite.texture !== texture) {
         sprite.texture = texture
-        sprite.width = sprite.height = PAWN + 8
+        sprite.width = sprite.height = (PAWN + 8) * (suspect === this.spotSuspect ? SPOT_SCALE : 1)
       }
       sprite.alpha = s.inactiveSuspects.has(suspect) ? 0.6 : 1
       if (!this.isBusy(`pawn:${suspect}`)) this.settle(sprite, this.center(key, 'pawn', suspect))
@@ -842,6 +905,7 @@ export class BoardRenderer {
 
   destroy() {
     this.destroyed = true
+    this.spotTween?.kill()
     for (const tween of this.tweens) tween.kill()
     this.tweens.clear()
     if (this.ready) this.app.destroy(true, { children: true })
