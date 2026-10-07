@@ -271,6 +271,9 @@ No modo Habilidades, valem todas as regras clássicas, mais:
   habilidade, sem escolha, entre as que ninguém tem. Máximo de 3 habilidades por jogador.
 - **Privacidade:** quais habilidades cada um tem é privado (os outros veem só a quantidade).
   Usar uma habilidade é público (quem, qual e em quem); o que ela revela chega só a quem usou.
+  Toda ativação vira uma cena para a mesa inteira (jogadores e espectadores): a carta entra
+  girando, a tela pisca e treme e uma faixa anuncia "Ativação!" com quem usou, qual e em quem.
+  Entra na fila de animações, fecha sozinha (~3 s) e Esc ou clique pulam.
 - **Segunda chance:** se armada, uma acusação errada não elimina, não revela o envelope e não
   dispara o sorteio extra; o jogador só fica sabendo que errou e pode acusar de novo depois.
 - **Autoridade:** o servidor valida custo, recarga, usos, vez e alvo de toda habilidade; toda

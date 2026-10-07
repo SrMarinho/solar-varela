@@ -10,6 +10,7 @@ import SvIcon from '@/design-system/SvIcon.vue'
 import TimerRing from '@/design-system/TimerRing.vue'
 import AccusationFlow from '@/features/accusation/AccusationFlow.vue'
 import AbilityBar from '@/features/abilities/AbilityBar.vue'
+import AbilityActivation from '@/features/abilities/AbilityActivation.vue'
 import AccusationReveal from '@/features/accusation/AccusationReveal.vue'
 import AppHeader from '@/features/common/AppHeader.vue'
 import CardRevealOverlay from '@/features/refutation/CardRevealOverlay.vue'
@@ -232,6 +233,7 @@ async function openAccusation() {
     <RefuterModal />
     <CardRevealOverlay />
     <AccusationFlow />
+    <AbilityActivation />
     <AccusationReveal @finished="finished && (resultOpen = true)" />
     <ResultOverlay v-model:open="resultOpen" @report="openReport" />
     <MatchReportModal v-model:open="reportOpen" />
