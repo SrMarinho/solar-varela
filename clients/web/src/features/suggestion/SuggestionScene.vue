@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { EventView } from '@/api/types'
 import CardBack from '@/design-system/CardBack.vue'
 import GameCard from '@/design-system/GameCard.vue'
+import ActorCard from '@/features/common/ActorCard.vue'
 import { useAnimationStore } from '@/stores/animation'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
@@ -13,10 +14,10 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { crimeLine } from './crimeLine'
 
 /**
- * Every suggestion, announced to the table: a banner with who suggests, the three cards
- * fanned out and the sentence. Shorter and lighter than an ability's activation, since
- * suggestions come often. When the refutation ends, a stamp says how: someone showed a card,
- * or nobody could. Waits its turn in the presentation queue; a click or Esc cuts it short.
+ * Every suggestion, announced to the table: the suggester's character card, big, next to
+ * the three cards fanned out, and the sentence. Shorter and lighter than an ability's activation, since
+ * suggestions come often. When the refutation ends, a short scene says how: a card back
+ * flies from the refuter's card to the suggester's, or a stamp says nobody could refute. Waits its turn in the presentation queue; a click or Esc cuts it short.
  */
 const animation = useAnimationStore()
 const match = useMatchStore()
@@ -49,15 +50,11 @@ function suspectOf(playerId: string) {
   return match.playersById.get(playerId)?.suspect_id ?? null
 }
 
-/** Whose portrait leads the scene: the suggester, or the refuter for a shown card. */
+/** Whose colour leads the scene: the suggester, or the refuter for a shown card. */
 const lead = computed(() => {
   const s = scene.value
   if (!s) return null
   return s.kind === 'shown' ? s.refuterId : s.kind === 'suggestion' ? s.playerId : s.suggesterId
-})
-const portrait = computed(() => {
-  const suspect = lead.value ? suspectOf(lead.value) : null
-  return suspect ? catalog.card(suspect).image : null
 })
 const sentence = computed(() => {
   const s = scene.value
@@ -127,6 +124,13 @@ async function play(next: Scene) {
         { xPercent: 0, skewX: 0, duration: 0.3, ease: 'power3.out' },
         0,
       )
+        // The suggester steps in first, then lays the three cards down.
+        .from(
+          q('.sug__actor'),
+          { x: -200, rotation: -6, opacity: 0, duration: 0.35, ease: 'back.out(1.4)' },
+          0.1,
+        )
+        .from(q('.sug__arrow'), { x: -16, opacity: 0, duration: 0.2 }, '-=0.1')
         .from(
           q('.sug__card'),
           {
@@ -136,17 +140,34 @@ async function play(next: Scene) {
             stagger: 0.12,
             ease: 'back.out(1.4)',
           },
-          0.15,
+          '-=0.05',
         )
         .from(q('.sug__line'), { y: 10, opacity: 0, duration: 0.2 }, '-=0.1')
         .to(root.value, { opacity: 0, duration: 0.25 }, '+=1')
     } else {
-      // The outcome: a stamp slammed onto the table.
+      tl.from(q('.sug__actor'), {
+        scale: 0.7,
+        opacity: 0,
+        duration: 0.3,
+        stagger: 0.1,
+        ease: 'back.out(1.6)',
+      })
+      // A shown card: its back flies from the refuter to the suggester.
+      if (next.kind === 'shown') {
+        // Across the gap between the two cards, whatever the screen width.
+        const half = (q('.sug__flight')[0]?.clientWidth ?? 140) / 2 - 10
+        tl.fromTo(
+          q('.sug__flying'),
+          { x: -half, rotation: -12, opacity: 0 },
+          { x: half, rotation: 10, opacity: 1, duration: 0.5, ease: 'power2.inOut' },
+        )
+      }
+      // Then a stamp slammed onto the table.
       tl.fromTo(
         q('.sug__stamp'),
         { scale: 2.4, rotation: -14, opacity: 0 },
-        { scale: 1, rotation: -4, opacity: 1, duration: 0.3, ease: 'power3.in' },
-        0,
+        { scale: 1, rotation: -3, opacity: 1, duration: 0.3, ease: 'power3.in' },
+        '-=0.1',
       )
         .to(q('.sug__stamp'), { scale: 1.04, duration: 0.08, yoyo: true, repeat: 1 })
         .to(root.value, { opacity: 0, duration: 0.25 }, '+=0.8')
@@ -178,7 +199,6 @@ function close() {
     <template v-if="scene.kind === 'suggestion'">
       <div v-if="scene.smoke" class="sug__fog" aria-hidden="true" />
       <div class="sug__banner">
-        <img v-if="portrait" class="sug__portrait" :src="portrait" alt="" draggable="false" />
         <span class="sug__shout">Palpite!</span>
         <span class="sug__who">
           <strong>{{ name(scene.playerId) }}</strong> sugere…
@@ -186,16 +206,20 @@ function close() {
         <span v-if="scene.remote" class="sug__tag">à distância</span>
         <span v-if="scene.smoke" class="sug__tag">sob cortina de fumaça</span>
       </div>
-      <ul class="sug__cards" aria-label="Cartas do palpite">
-        <template v-if="scene.cards">
-          <li v-for="id in scene.cards" :key="id" class="sug__card">
-            <GameCard :card-id="id" size="md" />
-          </li>
-        </template>
-        <template v-else>
-          <li v-for="i in 3" :key="i" class="sug__card"><CardBack size="md" /></li>
-        </template>
-      </ul>
+      <div class="sug__row">
+        <ActorCard class="sug__actor" :player-id="scene.playerId" size="lg" />
+        <span class="sug__arrow" aria-hidden="true">›</span>
+        <ul class="sug__cards" aria-label="Cartas do palpite">
+          <template v-if="scene.cards">
+            <li v-for="id in scene.cards" :key="id" class="sug__card">
+              <GameCard :card-id="id" size="md" />
+            </li>
+          </template>
+          <template v-else>
+            <li v-for="i in 3" :key="i" class="sug__card"><CardBack size="md" /></li>
+          </template>
+        </ul>
+      </div>
       <p class="sug__line">
         {{
           scene.cards
@@ -205,17 +229,26 @@ function close() {
       </p>
     </template>
 
-    <div v-else class="sug__stamp" :class="{ 'sug__stamp--none': scene.kind === 'unrefuted' }">
-      <template v-if="scene.kind === 'shown'">
-        <img v-if="portrait" class="sug__portrait" :src="portrait" alt="" draggable="false" />
-        <CardBack size="xs" class="sug__back" />
-        <span>
-          <strong>{{ name(scene.refuterId) }}</strong> mostrou uma carta a
-          <strong>{{ name(scene.suggesterId, false) }}</strong>
-        </span>
-      </template>
-      <span v-else class="sug__none">Ninguém pôde refutar!</span>
-    </div>
+    <template v-else-if="scene.kind === 'shown'">
+      <div class="sug__duel">
+        <ActorCard class="sug__actor" :player-id="scene.refuterId" size="md" label="mostrou" />
+        <div class="sug__flight" aria-hidden="true">
+          <CardBack size="sm" class="sug__flying" />
+        </div>
+        <ActorCard class="sug__actor" :player-id="scene.suggesterId" size="md" label="para" />
+      </div>
+      <p class="sug__stamp">
+        <strong>{{ name(scene.refuterId) }}</strong> mostrou uma carta a
+        <strong>{{ name(scene.suggesterId, false) }}</strong>
+      </p>
+    </template>
+
+    <template v-else>
+      <ActorCard class="sug__actor" :player-id="scene.suggesterId" size="md" label="sugeriu" />
+      <p class="sug__stamp sug__stamp--none">
+        <span class="sug__none">Ninguém pôde refutar!</span>
+      </p>
+    </template>
   </div>
 </template>
 
@@ -235,10 +268,28 @@ function close() {
   color: #f3efe6;
   cursor: pointer;
 }
-/* The outcome barely dims the table: it is a quick stamp, not a scene. */
-.sug--shown,
-.sug--unrefuted {
-  background: rgb(4 4 6 / 0.35);
+.sug__row,
+.sug__duel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5, 24px);
+}
+.sug__arrow {
+  color: var(--sc);
+  font: 700 64px/1 var(--font-display);
+  text-shadow: 0 0 16px var(--sc);
+}
+/* Above both character cards: the back lands on the suggester's. */
+.sug__flight {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 180px;
+}
+.sug__flying {
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.6));
 }
 .sug__banner {
   display: flex;
@@ -256,14 +307,6 @@ function close() {
     transparent
   );
   border-block: 1px solid color-mix(in srgb, var(--sc) 70%, #fff);
-}
-.sug__portrait {
-  width: 44px;
-  height: 44px;
-  object-fit: cover;
-  border: 2px solid var(--sc);
-  border-radius: 50%;
-  flex-shrink: 0;
 }
 .sug__shout {
   font: 700 clamp(26px, 5vw, 42px) / 1 var(--font-display);
@@ -325,8 +368,11 @@ function close() {
 }
 .sug__stamp {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 0 6px;
+  margin: 0;
   max-width: min(560px, 100%);
   padding: 12px 20px;
   border: 3px double var(--sc);
@@ -336,9 +382,6 @@ function close() {
     0 0 0 1px rgb(0 0 0 / 0.6),
     0 16px 40px rgb(0 0 0 / 0.6);
   font-size: clamp(15px, 2.4vw, 19px);
-}
-.sug__back {
-  flex-shrink: 0;
 }
 .sug__stamp strong {
   white-space: nowrap;
@@ -362,5 +405,27 @@ function close() {
 }
 :root[data-reduced-motion='true'] .sug__fog {
   animation: none;
+}
+/* Phones: the suggester's card above the fan; the duel stays in a row, tighter. */
+@media (width < 640px) {
+  .sug__row {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .sug__arrow {
+    display: none;
+  }
+  .sug__card :deep(.card) {
+    --w: 92px;
+  }
+  .sug__duel {
+    gap: var(--space-2);
+  }
+  .sug__flight {
+    width: 70px;
+  }
+  .sug__flying {
+    --w: 54px;
+  }
 }
 </style>
