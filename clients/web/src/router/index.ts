@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useCatalogStore } from '@/stores/catalog'
+import { useAccountStore } from '@/stores/account'
 import { useSessionStore } from '@/stores/session'
 
 const router = createRouter({
@@ -8,6 +9,45 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'menu', component: () => import('@/features/menu/MenuView.vue') },
     { path: '/modos', name: 'modes', component: () => import('@/features/modes/ModesView.vue') },
+    {
+      path: '/entrar',
+      name: 'login',
+      component: () => import('@/features/account/AuthView.vue'),
+      props: { mode: 'login' },
+      meta: { anonymousOnly: true },
+    },
+    {
+      path: '/criar-conta',
+      name: 'register',
+      component: () => import('@/features/account/AuthView.vue'),
+      props: { mode: 'register' },
+      meta: { anonymousOnly: true },
+    },
+    {
+      path: '/recuperar-senha',
+      name: 'forgot-password',
+      component: () => import('@/features/account/AuthView.vue'),
+      props: { mode: 'forgot' },
+      meta: { anonymousOnly: true },
+    },
+    {
+      path: '/verificar-email',
+      name: 'verify-email',
+      component: () => import('@/features/account/TokenActionView.vue'),
+      props: { action: 'verify' },
+    },
+    {
+      path: '/redefinir-senha',
+      name: 'reset-password',
+      component: () => import('@/features/account/TokenActionView.vue'),
+      props: { action: 'reset' },
+    },
+    {
+      path: '/perfil',
+      name: 'profile',
+      component: () => import('@/features/account/ProfileView.vue'),
+      meta: { requiresAccount: true },
+    },
     {
       path: '/partida/:matchId',
       name: 'match',
@@ -20,6 +60,16 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  const account = useAccountStore()
+  try {
+    await account.restore()
+  } catch {
+    // Account restoration is optional; public and guest play stay available.
+  }
+  if (to.meta.requiresAccount && !account.authenticated) {
+    return { name: 'login', query: { next: to.fullPath } }
+  }
+  if (to.meta.anonymousOnly && account.authenticated) return { name: 'profile' }
   const catalog = useCatalogStore()
   try {
     await catalog.ensureLoaded()

@@ -7,10 +7,13 @@ import AppModal from '@/design-system/AppModal.vue'
 import BaseButton from '@/design-system/BaseButton.vue'
 import SvIcon from '@/design-system/SvIcon.vue'
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
+import { TUTORIAL_SETTINGS } from '@/features/tutorial/tutorial'
 import { useCatalogStore } from '@/stores/catalog'
+import { useAccountStore } from '@/stores/account'
 import { useMatchStore } from '@/stores/match'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSessionStore } from '@/stores/session'
+import { useTutorialStore } from '@/stores/tutorial'
 
 import RulesModal from '@/features/rules/RulesModal.vue'
 
@@ -20,8 +23,10 @@ const router = useRouter()
 const route = useRoute()
 const session = useSessionStore()
 const catalog = useCatalogStore()
+const account = useAccountStore()
 const match = useMatchStore()
 const preferences = usePreferencesStore()
+const tutorial = useTutorialStore()
 const { show: showSettings } = useSettingsDialog()
 const rulesOpen = ref(false)
 
@@ -40,9 +45,9 @@ function settle() {
   tilt.value = { x: 0, y: 0 }
 }
 
-type Dialog = 'create' | 'join' | null
+type Dialog = 'create' | 'join' | 'tutorial' | null
 const dialog = ref<Dialog>(null)
-const name = ref(session.playerName)
+const name = ref(account.account?.username ?? session.playerName)
 const code = ref(typeof route.query.codigo === 'string' ? route.query.codigo.toUpperCase() : '')
 const spectator = ref(false)
 const loading = ref(false)
@@ -65,12 +70,17 @@ async function submit() {
   error.value = null
   try {
     const creds =
-      dialog.value === 'create'
-        ? await api.createMatch(name.value.trim())
-        : await api.joinMatch(code.value, name.value.trim(), spectator.value)
+      dialog.value === 'join'
+        ? await api.joinMatch(code.value, name.value.trim(), spectator.value)
+        : await api.createMatch(
+            name.value.trim(),
+            dialog.value === 'tutorial' ? TUTORIAL_SETTINGS : undefined,
+          )
     session.playerName = name.value.trim()
     match.reset()
     session.signIn(creds)
+    if (dialog.value === 'tutorial') tutorial.start(creds.match_id)
+    else tutorial.stop()
     await router.push({ name: 'match', params: { matchId: creds.match_id } })
   } catch (e) {
     error.value = e instanceof ApiError ? e.reason : 'Não foi possível conectar.'
@@ -106,6 +116,26 @@ async function retryConnection() {
       />
       <p class="label menu__tagline">Rio de Janeiro · 1927 · 3–6 jogadores</p>
 
+      <div class="menu__account">
+        <template v-if="account.authenticated">
+          <span class="body-sm"
+            >Investigador: <strong>{{ account.account?.username }}</strong></span
+          >
+          <BaseButton size="sm" variant="ghost" @click="router.push({ name: 'profile' })">
+            Perfil e histórico
+          </BaseButton>
+        </template>
+        <template v-else>
+          <span class="body-sm muted">Jogue como convidado ou salve seu histórico.</span>
+          <BaseButton size="sm" variant="ghost" @click="router.push({ name: 'login' })">
+            Entrar
+          </BaseButton>
+          <BaseButton size="sm" variant="ghost" @click="router.push({ name: 'register' })">
+            Criar conta
+          </BaseButton>
+        </template>
+      </div>
+
       <div v-if="connectionError" class="menu__error" role="alert">
         <SvIcon name="connection-lost" />
         <span>Sem conexão com o servidor.</span>
@@ -134,6 +164,16 @@ async function retryConnection() {
         >
           Criar sala
         </BaseButton>
+        <BaseButton
+          v-if="!tutorial.completedVersion"
+          size="lg"
+          block
+          icon="help"
+          :disabled="connectionError"
+          @click="open('tutorial')"
+        >
+          Aprender jogando
+        </BaseButton>
         <BaseButton size="lg" block icon="invite" :disabled="connectionError" @click="open('join')">
           Entrar com código
         </BaseButton>
@@ -151,15 +191,25 @@ async function retryConnection() {
 
     <AppModal
       :open="dialog !== null"
-      :title="dialog === 'create' ? 'Criar sala' : 'Entrar com código'"
+      :title="
+        dialog === 'create'
+          ? 'Criar sala'
+          : dialog === 'tutorial'
+            ? 'Aprender jogando'
+            : 'Entrar com código'
+      "
       :description="
-        dialog === 'create' ? 'Você será o anfitrião da partida.' : 'Peça o código ao anfitrião.'
+        dialog === 'create'
+          ? 'Você será o anfitrião da partida.'
+          : dialog === 'tutorial'
+            ? 'Uma partida guiada contra dois bots fáceis.'
+            : 'Peça o código ao anfitrião.'
       "
       width="440px"
       @update:open="(v) => !v && (dialog = null)"
     >
       <form class="form" @submit.prevent="submit">
-        <label class="field">
+        <label v-if="!account.authenticated" class="field">
           <span class="label">Seu nome</span>
           <input
             v-model="name"
@@ -169,6 +219,10 @@ async function retryConnection() {
             placeholder="Como os outros vão te chamar"
           />
         </label>
+        <p v-else class="signed-name">
+          Você entrará como <strong>{{ account.account?.username }}</strong
+          >.
+        </p>
         <label v-if="dialog === 'join'" class="field">
           <span class="label">Código da sala</span>
           <input
@@ -195,7 +249,13 @@ async function retryConnection() {
           :loading="loading"
           :disabled="!nameValid || (dialog === 'join' && !codeValid)"
         >
-          {{ dialog === 'create' ? 'Criar e entrar' : 'Entrar na sala' }}
+          {{
+            dialog === 'create'
+              ? 'Criar e entrar'
+              : dialog === 'tutorial'
+                ? 'Começar tutorial'
+                : 'Entrar na sala'
+          }}
         </BaseButton>
       </form>
     </AppModal>
@@ -252,6 +312,13 @@ async function retryConnection() {
 .menu__tagline {
   color: var(--text-muted);
 }
+.menu__account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
 .menu__actions {
   display: flex;
   flex-direction: column;
@@ -304,6 +371,11 @@ async function retryConnection() {
 .form__error {
   color: var(--danger);
   font-size: 14px;
+}
+.signed-name {
+  padding: var(--space-3);
+  border-left: 2px solid var(--accent);
+  background: var(--surface-2);
 }
 @media (max-width: 767px) {
   .menu {

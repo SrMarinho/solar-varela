@@ -3,7 +3,7 @@ import SvIcon from '@/design-system/SvIcon.vue'
 import { useMatchStore } from '@/stores/match'
 
 /** Opens the hand. ``compact`` drops the label so it fits in a corner of the board. */
-defineProps<{ open: boolean; compact?: boolean }>()
+defineProps<{ open: boolean; compact?: boolean; tutorial?: string }>()
 
 const match = useMatchStore()
 </script>
@@ -16,6 +16,7 @@ const match = useMatchStore()
     aria-controls="hand"
     :aria-label="`Sua mão · ${match.me?.hand.length ?? 0} cartas`"
     :title="open ? 'Guardar cartas' : 'Ver suas cartas'"
+    :data-tutorial="tutorial"
   >
     <SvIcon name="show-card" :size="18" />
     <span v-if="!compact">Cartas</span>

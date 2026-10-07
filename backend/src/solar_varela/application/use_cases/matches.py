@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from solar_varela.application.client_commands import CommandEnvelope
-from solar_varela.application.errors import NotFound
+from solar_varela.application.errors import Conflict, NotFound
 from solar_varela.application.ports import Clock, IdGenerator, TokenService, UnitOfWork
 from solar_varela.application.projection.view import ViewUpdate
 from solar_varela.application.use_cases.common import (
@@ -48,7 +48,9 @@ class CreateMatch:
             tokens,
         )
 
-    async def __call__(self, name: str, settings: dict[str, Any]) -> Credentials:
+    async def __call__(
+        self, name: str, settings: dict[str, Any], *, account_id: str | None = None
+    ) -> Credentials:
         now = self._clock.now()
         match_id, player_id = self._ids.new_id(), self._ids.new_id()
         code = await self._unique_code()
@@ -58,7 +60,7 @@ class CreateMatch:
         )
         token, token_hash = self._tokens.issue()
         await self._uow.matches.add(state, code, events)
-        await self._uow.players.add(player_id, match_id, token_hash, now)
+        await self._uow.players.add(player_id, match_id, token_hash, now, account_id)
         await self._uow.commit()
         return Credentials(match_id=match_id, code=code, player_id=player_id, token=token)
 
@@ -87,7 +89,14 @@ class JoinMatch:
             tokens,
         )
 
-    async def __call__(self, code: str, name: str, *, spectator: bool = False) -> Credentials:
+    async def __call__(
+        self,
+        code: str,
+        name: str,
+        *,
+        spectator: bool = False,
+        account_id: str | None = None,
+    ) -> Credentials:
         now = self._clock.now()
         match_id = await self._uow.matches.id_by_code(code.upper())
         if match_id is None:
@@ -95,6 +104,10 @@ class JoinMatch:
         state = await self._uow.matches.get_for_update(match_id)
         if state is None:
             raise NotFound()
+        if account_id is not None and await self._uow.players.account_in_match(
+            account_id, match_id
+        ):
+            raise Conflict("Sua conta já está nesta partida.")
         player_id = self._ids.new_id()
         join: dc.Command = (
             dc.JoinAsSpectator(player_id=player_id, now=now, name=name)
@@ -104,7 +117,7 @@ class JoinMatch:
         state, events = self._engine.execute(state, join)
         token, token_hash = self._tokens.issue()
         await self._uow.matches.save(state, events)
-        await self._uow.players.add(player_id, match_id, token_hash, now)
+        await self._uow.players.add(player_id, match_id, token_hash, now, account_id)
         await self._uow.commit()
         return Credentials(match_id=match_id, code=code.upper(), player_id=player_id, token=token)
 

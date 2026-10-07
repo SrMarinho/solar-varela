@@ -20,7 +20,7 @@ src/
   board/          renderer Pixi isolado do Vue + GameBoard.vue
   design-system/  componentes base (botão, carta, modal, timer, dados, avatar…)
   domain/         lógica de cliente pura (auto-marcação do bloco)
-  features/       menu, lobby, partida, palpite, refutação, acusação, resultado, regras, config
+  features/       menu, lobby, partida, tutorial, palpite, refutação, acusação, resultado, regras
   stores/         Pinia
   styles/         tokens.css (tema escuro/claro) e base
 ```

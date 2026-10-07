@@ -14,6 +14,7 @@ from solar_varela.application.client_commands import CommandEnvelope
 from solar_varela.application.notebook import NotebookData
 from solar_varela.application.projection.view import ViewUpdate
 from solar_varela.application.report.view import MatchReport
+from solar_varela.application.use_cases.accounts import AccountAuthenticator
 from solar_varela.application.use_cases.matches import (
     CreateMatch,
     GetView,
@@ -44,9 +45,21 @@ ERRORS: dict[int | str, dict[str, object]] = {
 )
 @limiter.limit(lambda: get_settings().rate_limit_create)
 async def create_match(
-    request: Request, body: CreateMatchIn, use_case: FromDishka[CreateMatch]
+    request: Request,
+    body: CreateMatchIn,
+    auth: Bearer,
+    account_auth: FromDishka[AccountAuthenticator],
+    use_case: FromDishka[CreateMatch],
 ) -> CredentialsOut:
-    return _out(await use_case(body.name, body.settings.model_dump(exclude_unset=True)))
+    account = await account_auth.optional(bearer_token(auth) if auth else None)
+    name = account.username if account else body.name
+    return _out(
+        await use_case(
+            name,
+            body.settings.model_dump(exclude_unset=True),
+            account_id=account.account_id if account else None,
+        )
+    )
 
 
 @router.post(
@@ -54,9 +67,22 @@ async def create_match(
 )
 @limiter.limit(lambda: get_settings().rate_limit_join)
 async def join_match(
-    request: Request, body: JoinMatchIn, use_case: FromDishka[JoinMatch]
+    request: Request,
+    body: JoinMatchIn,
+    auth: Bearer,
+    account_auth: FromDishka[AccountAuthenticator],
+    use_case: FromDishka[JoinMatch],
 ) -> CredentialsOut:
-    return _out(await use_case(body.code, body.name, spectator=body.spectator))
+    account = await account_auth.optional(bearer_token(auth) if auth else None)
+    name = account.username if account else body.name
+    return _out(
+        await use_case(
+            body.code,
+            name,
+            spectator=body.spectator,
+            account_id=account.account_id if account else None,
+        )
+    )
 
 
 @router.post(

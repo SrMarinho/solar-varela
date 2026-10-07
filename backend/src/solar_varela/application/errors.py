@@ -35,3 +35,15 @@ class NotFinished(ApplicationError):
     code = "MATCH_NOT_FINISHED"
     reason = "O relatório fica disponível quando a partida termina."
     status = 409
+
+
+class Conflict(ApplicationError):
+    code = "CONFLICT"
+    status = 409
+    reason = "Este dado já está em uso."
+
+
+class InvalidToken(ApplicationError):
+    code = "INVALID_TOKEN"
+    status = 400
+    reason = "O link é inválido ou expirou."

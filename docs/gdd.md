@@ -571,6 +571,8 @@ Cada evento tem `version` (incremental), `timestamp` e um **escopo de visibilida
 ```mermaid
 flowchart LR
     Menu --> Lobby
+    Menu --> Tutorial
+    Tutorial --> Lobby
     Menu --> Regras
     Menu --> Configuracoes
     Lobby --> Preparacao
@@ -588,7 +590,7 @@ flowchart LR
 ### 6.2 Telas
 
 #### Menu principal
-- **Conteúdo:** logotipo, fundo com chuva em desfoque, botões "Criar sala", "Entrar com código", "Como jogar", "Configurações".
+- **Conteúdo:** logotipo, fundo com chuva em desfoque, botões "Criar sala", "Aprender jogando", "Entrar com código", "Como jogar", "Configurações".
 - **Estados:** `default`, `carregando` (ao criar sala), `erro_conexao`.
 
 #### Lobby
@@ -651,7 +653,11 @@ Três perspectivas da mesma etapa:
 - **Para o eliminado durante a partida:** banner persistente "Você está fora — continue refutando" e o envelope visível só para ele num painel recolhível.
 
 #### Como jogar
-- Tutorial interativo em 6 passos (mover, entrar em cômodo, palpitar, refutar, anotar, acusar) contra bots, mais a referência de regras em texto.
+- **Entrada:** "Aprender jogando" cria uma partida Clássica real, sem limite de turno, contra dois bots fáceis. O jogador escolhe o personagem e confirma o início pelo lobby normal.
+- **Percurso:** explica envelope, informação privada, mão, dados, movimento, palpite, refutação, bloco e a diferença entre palpite e acusação. Se o primeiro movimento não alcançar um cômodo, retoma no turno seguinte até o primeiro palpite.
+- **Consistência:** a orientação deriva da projeção, dos eventos e das `affordances`; não decide regras nem usa um estado de jogo paralelo. Refresh, reconexão e ações legais fora da ordem retomam no passo compatível.
+- **Saída:** pode ser pulado a qualquer momento. Ao concluir, a partida continua normalmente; a conclusão fica local e pode ser zerada nas configurações.
+- A referência completa de regras continua disponível em texto.
 
 #### Configurações
 - Tema (escuro/claro/sistema), volume de música e efeitos, reduzir movimento, confirmação de acusação (segurar/digitar), auto-marcação do bloco, idioma.

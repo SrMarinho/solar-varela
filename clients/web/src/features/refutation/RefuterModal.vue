@@ -41,7 +41,7 @@ async function show() {
     :dismissible="false"
     width="860px"
   >
-    <div class="refute">
+    <div class="refute" data-tutorial="refute">
       <TimerRing :deadline="request?.deadline" :total="match.view?.settings.refute_timer" />
       <p class="body-sm muted">
         Se o tempo acabar, uma carta válida será mostrada automaticamente.

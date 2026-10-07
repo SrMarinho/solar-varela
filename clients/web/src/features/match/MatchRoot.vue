@@ -8,6 +8,7 @@ import { useAttentionTitle } from '@/composables/useAttentionTitle'
 import { useMatchSync } from '@/composables/useMatchSync'
 import LobbyView from '@/features/lobby/LobbyView.vue'
 import SetupTransition from '@/features/setup/SetupTransition.vue'
+import TutorialCoach from '@/features/tutorial/TutorialCoach.vue'
 import { useAnimationStore } from '@/stores/animation'
 import { useMatchStore } from '@/stores/match'
 import { useNotebookStore } from '@/stores/notebook'
@@ -83,6 +84,7 @@ function leaveClosed() {
       <BaseButton variant="primary" @click="leaveClosed">Voltar ao menu</BaseButton>
     </div>
     <SetupTransition />
+    <TutorialCoach />
   </div>
 </template>
 

@@ -58,6 +58,7 @@ const noMoves = computed(
         variant="primary"
         icon="dice"
         :loading="busy"
+        tutorial="roll"
         @click="match.send({ type: 'RollDice' })"
       >
         Rolar dados
@@ -85,6 +86,7 @@ const noMoves = computed(
         icon="suggest"
         :disabled="!a.can_suggest || busy"
         :reason="a.reasons.suggest"
+        tutorial="suggest"
         @click="$emit('suggest')"
       >
         Fazer palpite
@@ -102,6 +104,7 @@ const noMoves = computed(
         variant="ghost"
         icon="pass-turn"
         :disabled="!a.can_end_turn || busy"
+        tutorial="end-turn"
         @click="match.send({ type: 'EndTurn' })"
       >
         Encerrar vez
@@ -109,7 +112,13 @@ const noMoves = computed(
     </template>
     <!-- Pinned to the corner so it never moves as the turn's buttons come and go. Docked in
          the side column, the toggle sits on the board instead. -->
-    <HandToggle v-if="!docked" class="hand-toggle" :open="!!handOpen" @click="$emit('hand')" />
+    <HandToggle
+      v-if="!docked"
+      class="hand-toggle"
+      :open="!!handOpen"
+      tutorial="hand"
+      @click="$emit('hand')"
+    />
   </div>
 </template>
 

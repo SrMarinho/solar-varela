@@ -13,8 +13,10 @@ from solar_varela.application.bots.runner import BotRunner
 from solar_varela.application.ports import (
     ChangeBus,
     Clock,
+    EmailSender,
     IdGenerator,
     Notifier,
+    PasswordHasher,
     TokenService,
     UnitOfWork,
     UnitOfWorkFactory,
@@ -22,6 +24,18 @@ from solar_varela.application.ports import (
 from solar_varela.application.projection.projector import Projector
 from solar_varela.application.realtime.hub import RealtimeHub
 from solar_varela.application.realtime.supervisor import MatchSupervisor
+from solar_varela.application.use_cases.accounts import (
+    AccountAuthenticator,
+    ForgotPassword,
+    LoginAccount,
+    LogoutAccount,
+    RefreshAccountSession,
+    RegisterAccount,
+    RenameAccount,
+    ResendVerification,
+    ResetPassword,
+    VerifyEmail,
+)
 from solar_varela.application.use_cases.common import Authenticator, TimeoutGuard, ViewAssembler
 from solar_varela.application.use_cases.matches import (
     CreateMatch,
@@ -39,7 +53,13 @@ from solar_varela.infrastructure.realtime.bus import (
     PostgresChangeBus,
     asyncpg_dsn,
 )
-from solar_varela.infrastructure.services import SecureIdGenerator, Sha256TokenService, SystemClock
+from solar_varela.infrastructure.services import (
+    Argon2PasswordHasher,
+    SecureIdGenerator,
+    Sha256TokenService,
+    SmtpEmailSender,
+    SystemClock,
+)
 from solar_varela.infrastructure.settings import Settings
 
 
@@ -67,6 +87,11 @@ class AppProvider(Provider):
     clock = provide(SystemClock, scope=Scope.APP, provides=Clock)
     ids = provide(SecureIdGenerator, scope=Scope.APP, provides=IdGenerator)
     tokens = provide(Sha256TokenService, scope=Scope.APP, provides=TokenService)
+    passwords = provide(Argon2PasswordHasher, scope=Scope.APP, provides=PasswordHasher)
+
+    @provide(scope=Scope.APP)
+    def email_sender(self, settings: Settings) -> EmailSender:
+        return SmtpEmailSender(settings)
 
     # -- realtime (adapters chosen by settings) --------------------------------------
     @provide(scope=Scope.APP)
@@ -125,6 +150,7 @@ class RequestProvider(Provider):
         return SqlUnitOfWork(session, notifier)
 
     authenticator = provide(Authenticator)
+    account_authenticator = provide(AccountAuthenticator)
     timeouts = provide(TimeoutGuard)
     views = provide(ViewAssembler)
     create_match = provide(CreateMatch)
@@ -134,3 +160,12 @@ class RequestProvider(Provider):
     get_notebook = provide(GetNotebook)
     save_notebook = provide(SaveNotebook)
     get_report = provide(GetMatchReport)
+    register_account = provide(RegisterAccount)
+    login_account = provide(LoginAccount)
+    refresh_account = provide(RefreshAccountSession)
+    logout_account = provide(LogoutAccount)
+    verify_email = provide(VerifyEmail)
+    resend_verification = provide(ResendVerification)
+    forgot_password = provide(ForgotPassword)
+    reset_password = provide(ResetPassword)
+    rename_account = provide(RenameAccount)

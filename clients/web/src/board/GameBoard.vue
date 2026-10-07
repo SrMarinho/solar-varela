@@ -232,7 +232,7 @@ const focusedLabel = computed(() => {
 </script>
 
 <template>
-  <div class="board">
+  <div class="board" data-tutorial="move">
     <div
       ref="host"
       class="board__canvas"

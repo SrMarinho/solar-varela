@@ -3,7 +3,11 @@ import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from './schema'
 import { parseMatchReport, parseViewUpdate } from './validation'
 import type {
+  Account,
+  AccountHistory,
+  AccountMetrics,
   ApiErrorBody,
+  AuthSession,
   Catalog,
   ClientCommand,
   Credentials,
@@ -32,22 +36,34 @@ const NETWORK_ERROR = new ApiError(0, 'NETWORK', 'Sem conexão com o servidor.')
 
 type TokenProvider = () => string | null
 
-let tokenProvider: TokenProvider = () => null
+let matchTokenProvider: TokenProvider = () => null
+let accountTokenProvider: TokenProvider = () => null
 
 export function setTokenProvider(provider: TokenProvider): void {
-  tokenProvider = provider
+  matchTokenProvider = provider
 }
 
-const authMiddleware: Middleware = {
-  onRequest({ request }) {
-    const token = tokenProvider()
-    if (token) request.headers.set('Authorization', `Bearer ${token}`)
-    return request
-  },
+export function setAccountTokenProvider(provider: TokenProvider): void {
+  accountTokenProvider = provider
+}
+
+function authMiddleware(provider: TokenProvider): Middleware {
+  return {
+    onRequest({ request }) {
+      const token = provider()
+      if (token) request.headers.set('Authorization', `Bearer ${token}`)
+      return request
+    },
+  }
 }
 
 const http = createClient<paths>({ baseUrl: import.meta.env.VITE_API_BASE ?? '' })
-http.use(authMiddleware)
+http.use(authMiddleware(() => matchTokenProvider()))
+const accountHttp = createClient<paths>({
+  baseUrl: import.meta.env.VITE_API_BASE ?? '',
+  credentials: 'include',
+})
+accountHttp.use(authMiddleware(() => accountTokenProvider()))
 
 function toError(status: number, body: unknown): ApiError {
   const err = body as Partial<ApiErrorBody> | undefined
@@ -74,13 +90,13 @@ export const api = {
   },
 
   async createMatch(name: string, settings: SettingsPatch = {}): Promise<Credentials> {
-    const { data } = await call(http.POST('/api/matches', { body: { name, settings } }))
+    const { data } = await call(accountHttp.POST('/api/matches', { body: { name, settings } }))
     return data as Credentials
   },
 
   async joinMatch(code: string, name: string, spectator = false): Promise<Credentials> {
     const { data } = await call(
-      http.POST('/api/matches/join', { body: { code, name, spectator } }),
+      accountHttp.POST('/api/matches/join', { body: { code, name, spectator } }),
     )
     return data as Credentials
   },
@@ -138,5 +154,66 @@ export const api = {
       http.GET('/api/matches/{match_id}/report', { params: { path: { match_id: matchId } } }),
     )
     return parseMatchReport(data)
+  },
+}
+
+export const accountApi = {
+  async register(email: string, username: string, password: string): Promise<AuthSession> {
+    const { data } = await call(
+      accountHttp.POST('/api/auth/register', { body: { email, username, password } }),
+    )
+    return data as AuthSession
+  },
+
+  async login(email: string, password: string): Promise<AuthSession> {
+    const { data } = await call(accountHttp.POST('/api/auth/login', { body: { email, password } }))
+    return data as AuthSession
+  },
+
+  async refresh(): Promise<AuthSession> {
+    const { data } = await call(accountHttp.POST('/api/auth/refresh'))
+    return data as AuthSession
+  },
+
+  async logout(): Promise<void> {
+    await call(accountHttp.POST('/api/auth/logout'))
+  },
+
+  async me(): Promise<Account> {
+    const { data } = await call(accountHttp.GET('/api/me'))
+    return data as Account
+  },
+
+  async rename(username: string): Promise<Account> {
+    const { data } = await call(accountHttp.PATCH('/api/me', { body: { username } }))
+    return data as Account
+  },
+
+  async stats(): Promise<AccountMetrics> {
+    const { data } = await call(accountHttp.GET('/api/me/stats'))
+    return data as AccountMetrics
+  },
+
+  async history(before?: number, limit = 20): Promise<AccountHistory> {
+    const { data } = await call(
+      accountHttp.GET('/api/me/history', { params: { query: { before, limit } } }),
+    )
+    return data as AccountHistory
+  },
+
+  async verifyEmail(token: string): Promise<void> {
+    await call(accountHttp.POST('/api/auth/verify-email', { body: { token } }))
+  },
+
+  async resendVerification(): Promise<void> {
+    await call(accountHttp.POST('/api/auth/resend-verification'))
+  },
+
+  async forgotPassword(email: string): Promise<void> {
+    await call(accountHttp.POST('/api/auth/forgot-password', { body: { email } }))
+  },
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    await call(accountHttp.POST('/api/auth/reset-password', { body: { token, password } }))
   },
 }

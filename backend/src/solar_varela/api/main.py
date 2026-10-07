@@ -15,11 +15,11 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from solar_varela.api.di import AppProvider, RequestProvider
 from solar_varela.api.errors import install_error_handlers
-from solar_varela.api.routers import catalog, matches, realtime
+from solar_varela.api.routers import accounts, catalog, matches, realtime
 from solar_varela.api.security import limiter, security_headers
 from solar_varela.application.analysis.live import MatchArchiver
 from solar_varela.application.bots.runner import BotRunner
-from solar_varela.application.ports import ChangeBus
+from solar_varela.application.ports import ChangeBus, UnitOfWorkFactory
 from solar_varela.application.realtime.hub import RealtimeHub
 from solar_varela.application.realtime.supervisor import MatchSupervisor
 from solar_varela.infrastructure.settings import Settings, get_settings
@@ -58,6 +58,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         bus.subscribe(hub.on_change)
         bus.subscribe(supervisor.on_change)
         await bus.start()
+        uows = await container.get(UnitOfWorkFactory)
+        async with uows() as uow:
+            reconciled = await uow.results.reconcile()
+            await uow.commit()
+        if reconciled:
+            logging.getLogger(__name__).info("reconciled %d match results", reconciled)
         await supervisor.start()
         try:
             yield
@@ -84,13 +90,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH"],
         allow_headers=["Authorization", "Content-Type"],
         max_age=600,
     )
 
     app.include_router(catalog.router)
+    app.include_router(accounts.router)
     app.include_router(matches.router)
     if settings.ws_enabled:
         app.include_router(realtime.router)

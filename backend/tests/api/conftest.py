@@ -58,7 +58,13 @@ async def app(database_url: str, archive_dir: Path) -> AsyncIterator[Any]:
 async def clean_db(database_url: str) -> AsyncIterator[None]:
     engine = create_async_engine(database_url)
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE matches, match_events, players, notebooks CASCADE"))
+        await conn.execute(
+            text(
+                "TRUNCATE matches, match_events, players, notebooks, accounts, "
+                "account_sessions, account_tokens, match_results, "
+                "match_participant_results, account_metrics CASCADE"
+            )
+        )
     await engine.dispose()
     yield
 

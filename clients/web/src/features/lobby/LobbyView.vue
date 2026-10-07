@@ -171,7 +171,9 @@ async function leave() {
       </section>
 
       <section class="lobby__right">
-        <h1 class="display-lg">{{ me.spectator ? 'Você vai assistir' : 'Escolha seu personagem' }}</h1>
+        <h1 class="display-lg">
+          {{ me.spectator ? 'Você vai assistir' : 'Escolha seu personagem' }}
+        </h1>
         <p class="muted">
           {{
             me.spectator
@@ -180,7 +182,13 @@ async function leave() {
           }}
         </p>
         <DecoDivider />
-        <div v-if="!me.spectator" class="suspects" role="radiogroup" aria-label="Personagens">
+        <div
+          v-if="!me.spectator"
+          class="suspects"
+          role="radiogroup"
+          aria-label="Personagens"
+          data-tutorial="suspect"
+        >
           <button
             v-for="suspect in catalog.suspects"
             :key="suspect.id"
@@ -234,6 +242,7 @@ async function leave() {
               :disabled="!a.can_set_ready"
               :reason="a.reasons.ready"
               :loading="match.sending"
+              tutorial="ready"
               @click="match.send({ type: 'SetReady', ready: !me.ready })"
             >
               {{ me.ready ? 'Cancelar pronto' : 'Estou pronto' }}
@@ -245,6 +254,7 @@ async function leave() {
               :disabled="!a.can_start"
               :reason="a.reasons.start"
               :loading="match.sending"
+              tutorial="start"
               @click="match.send({ type: 'StartMatch' })"
             >
               Iniciar partida

@@ -60,7 +60,7 @@ function cellLabel(card: CardInfo) {
 </script>
 
 <template>
-  <section class="notebook" aria-labelledby="nb-title">
+  <section class="notebook" aria-labelledby="nb-title" data-tutorial="notebook">
     <header class="notebook__header">
       <div>
         <h2 id="nb-title" class="label">Bloco do detetive</h2>

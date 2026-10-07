@@ -15,6 +15,7 @@ const props = withDefaults(
     reason?: string | null
     type?: 'button' | 'submit'
     block?: boolean
+    tutorial?: string
   }>(),
   { variant: 'secondary', size: 'md', type: 'button' },
 )
@@ -42,6 +43,7 @@ function onClick(event: MouseEvent) {
         :aria-disabled="inactive || undefined"
         :aria-busy="loading || undefined"
         :aria-describedby="disabled && reason ? reasonId : undefined"
+        :data-tutorial="tutorial"
         @click="onClick"
       >
         <SvIcon v-if="loading" name="spinner" :size="20" />

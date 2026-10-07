@@ -1,3 +1,6 @@
+/* Random dice and dealt cards create multiple valid server outcomes. These branches drive
+   each outcome to an assertion; they do not make an assertion optional. */
+/* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 const SUSPECTS = ['Condessa Celeste Varela', 'Coronel Otávio Brandão', 'Dr. Henrique Salles']
@@ -162,7 +165,7 @@ test('suggestion is refuted privately', async ({ browser }) => {
     }
     await active.getByRole('button', { name: 'Encerrar vez' }).click()
   }
-  test.skip(!suggester, 'dice never reached a room')
+  expect(suggester, 'a player should reach a room within 15 turns').not.toBeNull()
 
   const s = suggester!
   await s.getByRole('button', { name: 'Fazer palpite' }).click()

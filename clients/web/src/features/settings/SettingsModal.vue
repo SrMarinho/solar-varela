@@ -2,10 +2,12 @@
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
 import AppModal from '@/design-system/AppModal.vue'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useTutorialStore } from '@/stores/tutorial'
 
 /** Preferences as an overlay over whatever screen is open; they apply as they change. */
 const { open } = useSettingsDialog()
 const preferences = usePreferencesStore()
+const tutorial = useTutorialStore()
 </script>
 
 <template>
@@ -75,6 +77,14 @@ const preferences = usePreferencesStore()
         <p class="body-sm subtle">
           Idioma: Português (Brasil). Som e música chegam numa próxima versão.
         </p>
+        <button
+          v-if="tutorial.completedVersion"
+          type="button"
+          class="tutorial-reset"
+          @click="tutorial.resetCompletion"
+        >
+          Reexibir tutorial no menu
+        </button>
       </section>
     </div>
   </AppModal>
@@ -121,5 +131,15 @@ const preferences = usePreferencesStore()
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tutorial-reset {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
 }
 </style>

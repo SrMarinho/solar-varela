@@ -21,6 +21,34 @@ class PlayerRecord:
     match_id: str
     last_seen: float
     last_client_seq: int
+    account_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AccountRecord:
+    account_id: str
+    email: str
+    username: str
+    password_hash: str
+    email_verified_at: float | None
+    disabled: bool
+
+
+@dataclass(frozen=True, slots=True)
+class AccountSessionRecord:
+    session_id: str
+    account_id: str
+    access_expires_at: float
+    refresh_expires_at: float
+    revoked_at: float | None
+    refresh_reused: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class AccountTokenRecord:
+    account_id: str
+    purpose: str
+    expires_at: float
 
 
 class Clock(Protocol):
@@ -66,11 +94,20 @@ class MatchRepository(Protocol):
 
 
 class PlayerRepository(Protocol):
-    async def add(self, player_id: str, match_id: str, token_hash: str, now: float) -> None: ...
+    async def add(
+        self,
+        player_id: str,
+        match_id: str,
+        token_hash: str,
+        now: float,
+        account_id: str | None = None,
+    ) -> None: ...
 
     async def by_token_hash(self, token_hash: str) -> PlayerRecord | None: ...
 
     async def list_for_match(self, match_id: str) -> list[PlayerRecord]: ...
+
+    async def account_in_match(self, account_id: str, match_id: str) -> bool: ...
 
     async def touch(self, player_id: str, now: float) -> None: ...
 
@@ -85,6 +122,89 @@ class NotebookRepository(Protocol):
     async def save(self, player_id: str, data: dict[str, Any], now: float) -> None: ...
 
 
+class AccountRepository(Protocol):
+    async def add(
+        self, account_id: str, email: str, username: str, password_hash: str, now: float
+    ) -> AccountRecord: ...
+
+    async def by_id(self, account_id: str) -> AccountRecord | None: ...
+
+    async def by_email(self, email: str) -> AccountRecord | None: ...
+
+    async def username_exists(self, username_key: str, *, except_id: str | None = None) -> bool: ...
+
+    async def rename(self, account_id: str, username: str, now: float) -> AccountRecord: ...
+
+    async def verify_email(self, account_id: str, now: float) -> None: ...
+
+    async def set_password(self, account_id: str, password_hash: str, now: float) -> None: ...
+
+
+class AccountSessionRepository(Protocol):
+    async def add(
+        self,
+        session_id: str,
+        account_id: str,
+        access_hash: str,
+        refresh_hash: str,
+        now: float,
+        access_expires_at: float,
+        refresh_expires_at: float,
+    ) -> None: ...
+
+    async def by_access_hash(self, token_hash: str) -> AccountSessionRecord | None: ...
+
+    async def by_refresh_hash(self, token_hash: str) -> AccountSessionRecord | None: ...
+
+    async def rotate(
+        self,
+        session_id: str,
+        access_hash: str,
+        refresh_hash: str,
+        now: float,
+        access_expires_at: float,
+        refresh_expires_at: float,
+    ) -> None: ...
+
+    async def revoke(self, session_id: str, now: float) -> None: ...
+
+    async def revoke_all(self, account_id: str, now: float) -> None: ...
+
+
+class AccountTokenRepository(Protocol):
+    async def replace(
+        self, account_id: str, purpose: str, token_hash: str, now: float, expires_at: float
+    ) -> None: ...
+
+    async def consume(
+        self, token_hash: str, purpose: str, now: float
+    ) -> AccountTokenRecord | None: ...
+
+
+class ResultRepository(Protocol):
+    async def record_finished(self, state: MatchState) -> bool: ...
+
+    async def reconcile(self) -> int: ...
+
+    async def history(
+        self, account_id: str, *, before: float | None, limit: int
+    ) -> list[dict[str, Any]]: ...
+
+    async def metrics(self, account_id: str) -> dict[str, Any]: ...
+
+
+class PasswordHasher(Protocol):
+    def hash(self, password: str) -> str: ...
+
+    def verify(self, password_hash: str, password: str) -> bool: ...
+
+
+class EmailSender(Protocol):
+    async def verification(self, email: str, username: str, token: str) -> None: ...
+
+    async def password_reset(self, email: str, username: str, token: str) -> None: ...
+
+
 class UnitOfWork(Protocol):
     @property
     def matches(self) -> MatchRepository: ...
@@ -94,6 +214,18 @@ class UnitOfWork(Protocol):
 
     @property
     def notebooks(self) -> NotebookRepository: ...
+
+    @property
+    def accounts(self) -> AccountRepository: ...
+
+    @property
+    def account_sessions(self) -> AccountSessionRepository: ...
+
+    @property
+    def account_tokens(self) -> AccountTokenRepository: ...
+
+    @property
+    def results(self) -> ResultRepository: ...
 
     async def commit(self) -> None: ...
 

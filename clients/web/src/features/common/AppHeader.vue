@@ -5,12 +5,14 @@ import { useRouter } from 'vue-router'
 import { useSettingsDialog } from '@/composables/useSettingsDialog'
 import SvIcon from '@/design-system/SvIcon.vue'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useAccountStore } from '@/stores/account'
 
 defineProps<{ subtitle?: string; meta?: string }>()
 defineEmits<{ leave: [] }>()
 
 const router = useRouter()
 const preferences = usePreferencesStore()
+const account = useAccountStore()
 const { show: showSettings } = useSettingsDialog()
 const logo = computed(
   () =>
@@ -34,6 +36,12 @@ const logo = computed(
     <div v-if="$slots.title" class="header__title"><slot name="title" /></div>
     <div class="header__actions">
       <slot />
+      <button
+        class="account-link"
+        @click="router.push({ name: account.authenticated ? 'profile' : 'login' })"
+      >
+        {{ account.account?.username ?? 'Entrar' }}
+      </button>
       <button class="icon-btn" aria-label="Configurações" @click="showSettings">
         <SvIcon name="settings" />
       </button>
@@ -104,6 +112,14 @@ const logo = computed(
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.account-link {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
   color: var(--text-muted);
   cursor: pointer;
 }

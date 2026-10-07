@@ -167,6 +167,7 @@ async function openAccusation() {
             class="board-hand"
             compact
             :open="handOpen"
+            tutorial="hand"
             @click="handOpen = !handOpen"
           />
         </div>
@@ -210,7 +211,7 @@ async function openAccusation() {
 
     <nav v-if="isMobile" class="fab" aria-label="Painéis">
       <button aria-label="Jogadores" @click="sheet = 'players'"><SvIcon name="host" /></button>
-      <button aria-label="Bloco do detetive" @click="sheet = 'notebook'">
+      <button aria-label="Bloco do detetive" data-tutorial="notebook" @click="sheet = 'notebook'">
         <SvIcon name="notebook" />
       </button>
       <button aria-label="Registro" @click="sheet = 'log'"><SvIcon name="log" /></button>

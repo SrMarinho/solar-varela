@@ -31,8 +31,14 @@ Novo comando = novo handler num *system* (o engine não muda).
 | WS | `/api/matches/{id}/ws` | Push da view a cada mudança (alternativa ao polling) |
 | GET/PUT | `/api/matches/{id}/notebook` | Bloco do detetive (privado) |
 | GET | `/api/matches/{id}/report` | Relatório de fim de partida (409 `MATCH_NOT_FINISHED` antes) |
+| POST | `/api/auth/register`, `/login`, `/refresh`, `/logout` | Conta e sessão do jogador |
+| POST | `/api/auth/verify-email`, `/forgot-password`, `/reset-password` | Verificação e recuperação |
+| GET/PATCH | `/api/me` | Perfil privado e alteração do apelido |
+| GET | `/api/me/stats`, `/api/me/history` | Métricas agregadas e histórico paginado |
 
-Autenticação: `Authorization: Bearer <token>`.
+Existem duas credenciais distintas: o access token da conta autentica `/api/me` e vincula
+`POST /matches`; o token retornado pela partida autentica comandos, views e WebSocket. O refresh
+token da conta fica em cookie `HttpOnly` e é rotacionado a cada uso.
 
 Comandos de sala: `AddBot {difficulty: "facil"|"normal"}` e `RemoveBot {bot_id}` (anfitrião,
 no lobby). Bots não têm token: só o servidor joga por eles (`application/bots`).
@@ -66,6 +72,13 @@ jogador, `4413` mensagem grande, `4429` flood, `1013` servidor cheio.
 | `SV_WS_EXTRA_ORIGINS` | `[]` | Origens extras aceitas no socket (ex.: URL do ngrok) |
 | `SV_WS_MAX_CONNECTIONS` | `500` | Limite de sockets por processo |
 | `SV_BOT_THINK_SECONDS` | `[0.8, 2.0]` | Pausa dos bots antes de agir |
+| `SV_RATE_LIMIT_AUTH` | `10/minute` | Limite dos endpoints sensíveis de autenticação |
+| `SV_WEB_BASE_URL` | `http://localhost:5173` | Base dos links enviados por e-mail |
+| `SV_SMTP_HOST` | vazio | Servidor SMTP; vazio registra os links no log de desenvolvimento |
+| `SV_SMTP_PORT` | `587` | Porta SMTP |
+| `SV_SMTP_USERNAME` / `SV_SMTP_PASSWORD` | vazio | Credenciais SMTP |
+| `SV_SMTP_FROM` | `Solar Varela <no-reply@solar-varela.local>` | Remetente |
+| `SV_SMTP_STARTTLS` | `true` | Ativa STARTTLS |
 
 ## Banco local (cluster do projeto, sem Docker)
 

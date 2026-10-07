@@ -1,3 +1,6 @@
+/* The scenario advances an event-driven game until the human has acted; branches respond
+   to whichever legal server state is visible, rather than making conditional assertions. */
+/* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 const SUSPECTS = ['Condessa Celeste Varela', 'Coronel Otávio Brandão', 'Dr. Henrique Salles']

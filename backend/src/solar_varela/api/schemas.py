@@ -10,6 +10,11 @@ from solar_varela.application.client_commands import SettingsPatch
 
 Name = Annotated[str, Field(min_length=1, max_length=24)]
 MatchCode = Annotated[str, Field(min_length=6, max_length=6, pattern=r"^[A-Za-z0-9]{6}$")]
+Email = Annotated[str, Field(min_length=3, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
+Username = Annotated[
+    str, Field(min_length=3, max_length=24, pattern=r"^[A-Za-z0-9_]+$")
+]
+Password = Annotated[str, Field(min_length=10, max_length=128)]
 
 
 class StrictModel(BaseModel):
@@ -38,6 +43,84 @@ class CredentialsOut(BaseModel):
 class ErrorOut(BaseModel):
     code: str
     reason: str
+
+
+class RegisterIn(StrictModel):
+    email: Email
+    username: Username
+    password: Password
+
+
+class LoginIn(StrictModel):
+    email: Email
+    password: str = Field(min_length=1, max_length=128)
+
+
+class TokenIn(StrictModel):
+    token: str = Field(min_length=20, max_length=128)
+
+
+class EmailIn(StrictModel):
+    email: Email
+
+
+class ResetPasswordIn(TokenIn):
+    password: Password
+
+
+class RenameAccountIn(StrictModel):
+    username: Username
+
+
+class AccountOut(BaseModel):
+    id: str
+    email: str
+    username: str
+    email_verified: bool
+
+
+class AuthOut(BaseModel):
+    account: AccountOut
+    access_token: str
+    access_expires_at: float
+
+
+class AccountMetricsOut(BaseModel):
+    matches: int = 0
+    wins: int = 0
+    win_rate: float = 0
+    turns: int = 0
+    suggestions: int = 0
+    unrefuted: int = 0
+    cards_received: int = 0
+    cards_shown: int = 0
+    squares_walked: int = 0
+    timeouts: int = 0
+    accusations_right: int = 0
+    accusations_wrong: int = 0
+    duration_seconds: float = 0
+    avg_duration_seconds: float = 0
+    avg_turns: float = 0
+
+
+class HistoryItemOut(BaseModel):
+    result_id: str
+    match_id: str
+    mode: str
+    ranked: bool
+    finished_at: float
+    duration_seconds: float
+    reason: str
+    username: str
+    suspect_id: str | None
+    winner: bool
+    bot_took_over: bool
+    metrics: dict[str, object]
+
+
+class HistoryOut(BaseModel):
+    items: list[HistoryItemOut]
+    next_cursor: float | None
 
 
 class SuspectOut(BaseModel):

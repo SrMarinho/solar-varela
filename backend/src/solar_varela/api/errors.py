@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.exc import IntegrityError
 
 from solar_varela.application.errors import ApplicationError
 from solar_varela.domain.errors import DomainError, ErrorCode
@@ -46,6 +47,11 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RateLimitExceeded)
     async def rate_limited(request: Request, exc: RateLimitExceeded) -> JSONResponse:
         return _error(429, "RATE_LIMITED", "Muitas requisições. Aguarde um instante.")
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
+        log.warning("database_conflict", path=request.url.path, exc_info=exc)
+        return _error(409, "CONFLICT", "Este dado já está em uso.")
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception) -> JSONResponse:

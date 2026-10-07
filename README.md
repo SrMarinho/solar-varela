@@ -107,8 +107,9 @@ cd clients/web && pnpm e2e                             # Playwright: 3 jogadores
 |---|---|
 | Sincronização | Adapters: WebSocket (push) com fallback para polling 1 s; versão incremental, retomada por `since` |
 | Bots | Fácil/Normal no servidor, só com a projeção do próprio assento; substituto opcional de quem cai |
-| Escopo | Sem tutorial interativo, som, espectadores, pausa |
-| Identidade | Anônima: token Bearer aleatório (256 bits) por jogador; só o hash SHA-256 é salvo |
+| Onboarding | Tutorial opcional numa partida Clássica real contra dois bots fáceis; retoma pelo estado do servidor |
+| Escopo pendente | Sem som/trilha e pausa |
+| Identidade | Conta opcional por e-mail/senha (Argon2id), perfil privado e histórico; casual continua aceitando convidados com token próprio da partida |
 | Passagens secretas | GDD literal: Cozinha ↔ Escritório do Barão, Observatório ↔ Adega |
 | Movimento | BFS até o valor dos dados (GDD 3.4 "BFS limitado"); pode parar antes em qualquer casa |
 | Tabuleiro | 25×32, cômodos 7×7 (mesma escala da arte) com portas nas aberturas da arte, Saguão com entradas só ao norte e ao sul; servido em `GET /api/catalog` (fonte única p/ todos os clientes) |
@@ -130,5 +131,5 @@ cd clients/web && pnpm e2e                             # Playwright: 3 jogadores
 
 ## Próximos passos sugeridos
 
-Tutorial interativo contra bots, som/trilha, pausa e espectadores, revanche no mesmo lobby,
-cliente Godot (ver `clients/godot/README.md`), storage de rate limit em Redis.
+Som/trilha, pausa, cliente Godot (ver `clients/godot/README.md`), storage de rate limit em
+Redis e métricas de produção.

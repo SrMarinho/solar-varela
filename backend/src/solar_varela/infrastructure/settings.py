@@ -14,11 +14,14 @@ class Settings(BaseSettings):
 
     env: str = "development"
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/solar_varela"
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    cors_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
+    )
     rate_limit_create: str = "10/minute"
     rate_limit_join: str = "20/minute"
     rate_limit_commands: str = "180/minute"
     rate_limit_view: str = "300/minute"
+    rate_limit_auth: str = "10/minute"
     trust_proxy_headers: bool = False
     db_pool_size: int = 10
     log_json: bool = False
@@ -33,6 +36,13 @@ class Settings(BaseSettings):
     bot_think_seconds: tuple[float, float] = (0.8, 2.0)
     # Every finished match is saved here as JSON for the balance report; empty disables.
     archive_dir: str = "var/matches/live"
+    web_base_url: str = "http://localhost:5173"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "Solar Varela <no-reply@solar-varela.local>"
+    smtp_starttls: bool = True
 
     @property
     def ws_origins(self) -> set[str]:

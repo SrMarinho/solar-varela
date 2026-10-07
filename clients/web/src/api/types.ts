@@ -54,3 +54,53 @@ export type TurnState =
   | 'acusando'
 
 export type MatchPhase = 'lobby' | 'em_andamento' | 'finalizada' | 'encerrada'
+export interface Account {
+  id: string
+  email: string
+  username: string
+  email_verified: boolean
+}
+
+export interface AuthSession {
+  account: Account
+  access_token: string
+  access_expires_at: number
+}
+
+export interface AccountMetrics {
+  matches: number
+  wins: number
+  win_rate: number
+  turns: number
+  suggestions: number
+  unrefuted: number
+  cards_received: number
+  cards_shown: number
+  squares_walked: number
+  timeouts: number
+  accusations_right: number
+  accusations_wrong: number
+  duration_seconds: number
+  avg_duration_seconds: number
+  avg_turns: number
+}
+
+export interface HistoryItem {
+  result_id: string
+  match_id: string
+  mode: string
+  ranked: boolean
+  finished_at: number
+  duration_seconds: number
+  reason: string
+  username: string
+  suspect_id: string | null
+  winner: boolean
+  bot_took_over: boolean
+  metrics: Record<string, unknown>
+}
+
+export interface AccountHistory {
+  items: HistoryItem[]
+  next_cursor: number | null
+}
