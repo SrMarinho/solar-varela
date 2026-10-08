@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 
 import AbilityCard from '@/features/abilities/AbilityCard.vue'
 import GameCard from '@/design-system/GameCard.vue'
+import { useAnimationStore } from '@/stores/animation'
 import { useCatalogStore } from '@/stores/catalog'
 import { useMatchStore } from '@/stores/match'
 
@@ -12,12 +13,18 @@ import { useMatchStore } from '@/stores/match'
 // neither read nor guessed. Otherwise only the public table.
 const match = useMatchStore()
 const catalog = useCatalogStore()
+const animation = useAnimationStore()
+
+// The view already holds the final state while the scenes still replay: keep the reveal
+// (envelope and hands) back until they finish, or the panel spoils the case.
+const revealed = computed(() => !animation.running)
 
 // The ability card shown full size when a spectator clicks its thumbnail.
 const zoomed = ref<string | null>(null)
 
 const watch = computed(() => match.view?.watch ?? null)
 const envelope = computed(() => {
+  if (!revealed.value) return []
   const e = watch.value?.envelope ?? match.view?.outcome?.envelope
   return e ? [e.suspect_id, e.weapon_id, e.room_id] : []
 })
@@ -83,11 +90,11 @@ const rows = computed(() =>
             </button>
           </span>
         </div>
-        <span v-if="p.hand.length" class="cards hand" :style="{ '--cols': columns(p.hand.length) }">
+        <span v-if="revealed && p.hand.length" class="cards hand" :style="{ '--cols': columns(p.hand.length) }">
           <GameCard v-for="id in p.hand" :key="id" :card-id="id" size="xs" />
         </span>
-        <span v-else-if="p.hidden" class="body-sm muted"
-          >{{ p.hidden }} {{ p.hidden === 1 ? 'carta' : 'cartas' }} na mão</span
+        <span v-else-if="p.hidden || p.hand.length" class="body-sm muted"
+          >{{ p.hidden || p.hand.length }} {{ (p.hidden || p.hand.length) === 1 ? 'carta' : 'cartas' }} na mão</span
         >
       </li>
     </ol>
