@@ -3,6 +3,8 @@
 Jogo de dedução digital para 3–6 jogadores (Rio de Janeiro, 1927). Implementa o
 [GDD](docs/gdd.md) seguindo o [design system](docs/design-system.md).
 
+![Partida contra dois bots: criação da sala, lobby, distribuição das cartas e turnos no tabuleiro](docs/media/gameplay.gif)
+
 ```
 solar-varela/
   backend/            Python 3.11 + FastAPI + Postgres — motor de regras e API HTTP (camada comum)
