@@ -3,7 +3,20 @@
 Jogo de dedução digital para 3–6 jogadores (Rio de Janeiro, 1927). Implementa o
 [GDD](docs/gdd.md) seguindo o [design system](docs/design-system.md).
 
-![Partida contra dois bots: criação da sala, lobby, distribuição das cartas e turnos no tabuleiro](docs/media/gameplay.gif)
+<table>
+  <tr>
+    <th width="50%">Clássico</th>
+    <th width="50%">Sexto Sentido</th>
+  </tr>
+  <tr>
+    <td><img src="docs/media/gameplay.gif" alt="Partida clássica contra dois bots: criação da sala, lobby, distribuição das cartas e turnos no tabuleiro"></td>
+    <td><img src="docs/media/sixth-sense.gif" alt="Partida no modo Sexto Sentido: escolha do trunfo e ativação do Furto"></td>
+  </tr>
+  <tr>
+    <td>Sala com bots, distribuição das cartas, movimento, palpites e refutações.</td>
+    <td>Escolha de 1 entre 3 trunfos, Intuição acumulando e um trunfo ativado (Furto).</td>
+  </tr>
+</table>
 
 ```
 solar-varela/
